@@ -747,6 +747,7 @@
 }
 
 </style>
+<link rel="stylesheet" href="{{ url_for('static', filename='home_destinations.css') }}?v=597564e0cfba">
 <script src="{{ url_for('static', filename='personality_brain.js') }}?v=18e7aaa11483" defer></script>
 {% endblock %}
 
@@ -802,57 +803,21 @@
                 and continue your story.
             </p>
 
-            <a href="{{ url_for('journal') }}"
-               class="legacy-button legacy-button-primary">
-                Continue your story
-                <span aria-hidden="true">→</span>
-            </a>
+
         </div>
     </header>
 
-    <nav class="home-actions" aria-label="Your primary destinations">
-
-        <a href="{{ url_for('journal') }}" class="home-action">
-            <span class="home-action-icon">{{ nav_icon("book") }}</span>
-            <span class="home-action-copy">
-                <strong>Journal</strong>
-                <small>Capture what matters</small>
-            </span>
-        </a>
-
-        <a href="{{ url_for('identity') }}" class="home-action">
-            <span class="home-action-icon">{{ nav_icon("identity") }}</span>
-            <span class="home-action-copy">
-                <strong>Identity</strong>
-                <small>Understand yourself</small>
-            </span>
-        </a>
-
-        <a href="{{ url_for('guidance') }}" class="home-action">
-            <span class="home-action-icon">{{ nav_icon("chat") }}</span>
-            <span class="home-action-copy">
-                <strong>Ask Legacy</strong>
-                <small>Explore your personal history</small>
-            </span>
-        </a>
-
-    </nav>
-
-    <a class="home-ask" href="{{ url_for('guidance') }}">
-        <span class="home-ask-icon">{{ nav_icon("chat") }}</span>
-        <span class="home-ask-copy">
-            <strong>What is on your mind?</strong>
-            <small>Find perspective in your experiences.</small>
-        </span>
-        <span class="home-ask-arrow" aria-hidden="true">→</span>
-    </a>
 
 
-    <div class="home-main-grid">
 
-        <section class="home-journal">
 
-            <div class="eyebrow">PICK UP WHERE YOU LEFT OFF</div>
+
+
+<div class="home-main-grid">
+
+<section class="home-journal">
+
+            <div class="eyebrow">YOUR JOURNAL</div>
             <h3>Your story continues.</h3>
 
             {% if journal %}
@@ -910,11 +875,7 @@
 
             {% endif %}
 
-        </section>
-
-        <div class="home-side">
-
-            <section class="home-identity">
+        </section><section class="home-identity">
 
                 <div class="eyebrow">YOUR IDENTITY</div>
                 <h3>A developing portrait.</h3>
@@ -957,15 +918,198 @@
                 {% endif %}
 
             </section>
+<section class="home-archive home-destination">
+
+    <div class="eyebrow">YOUR ARCHIVE</div>
+    <h3>A lifetime preserved.</h3>
+
+    <a class="home-art-link"
+       href="{{ url_for('archive') }}"
+       aria-label="Explore your archive">
+
+        <svg class="home-vault-art"
+             viewBox="0 0 360 260"
+             aria-hidden="true">
+
+            <defs>
+                <linearGradient id="vaultFront"
+                                x1="0" y1="0" x2="1" y2="1">
+                    <stop stop-color="#8e7452"/>
+                    <stop offset="1" stop-color="#33291f"/>
+                </linearGradient>
+
+                <linearGradient id="vaultSide">
+                    <stop stop-color="#211d18"/>
+                    <stop offset="1" stop-color="#665139"/>
+                </linearGradient>
+
+                <linearGradient id="vaultTop"
+                                x1="0" y1="0" x2="1" y2="1">
+                    <stop stop-color="#b99b70"/>
+                    <stop offset="1" stop-color="#5e4b35"/>
+                </linearGradient>
+
+                <radialGradient id="vaultGlow">
+                    <stop stop-color="#c5ab85" stop-opacity=".19"/>
+                    <stop offset="1" stop-color="#c5ab85" stop-opacity="0"/>
+                </radialGradient>
+            </defs>
+
+            <ellipse cx="180" cy="130" rx="175" ry="125"
+                     fill="url(#vaultGlow)"/>
+
+            <ellipse cx="182" cy="226" rx="125" ry="15"
+                     fill="#000" opacity=".4"/>
+
+            <path d="M65 67L226 35L300 76L139 109Z"
+                  fill="url(#vaultTop)" stroke="#b99b70"/>
+
+            <path d="M65 67L139 109V230L65 188Z"
+                  fill="url(#vaultSide)" stroke="#8b7250"/>
+
+            <path d="M139 109L300 76V197L139 230Z"
+                  fill="url(#vaultFront)" stroke="#c5ab85"/>
+
+            <path d="M151 119L287 91V186L151 214Z"
+                  fill="#171614" stroke="#a88c64"/>
+
+            <g stroke="#b69a72">
+                <path d="M162 137L184 132V197L162 202Z"
+                      fill="#6c5138"/>
+                <path d="M190 121L213 116V191L190 196Z"
+                      fill="#51483b"/>
+                <path d="M219 126L243 121V185L219 190Z"
+                      fill="#876c48"/>
+                <path d="M249 110L275 105V179L249 184Z"
+                      fill="#57402f"/>
+            </g>
+
+            <g stroke="#d4b98f" opacity=".8">
+                <path d="M166 146L180 143M166 152L180 149"/>
+                <path d="M194 132L209 129M194 138L209 135"/>
+                <path d="M223 136L239 133M223 142L239 139"/>
+                <path d="M253 121L271 117M253 127L271 123"/>
+                <path d="M162 190L184 185"/>
+                <path d="M190 184L213 179"/>
+                <path d="M219 178L243 173"/>
+                <path d="M249 172L275 167"/>
+            </g>
+
+            <path d="M75 76V181L129 212V116Z"
+                  fill="none" stroke="#c5ab85" opacity=".35"/>
+
+            <path d="M79 67L226 38L285 72L139 101Z"
+                  fill="none" stroke="#e1c39a" opacity=".5"/>
+
+            <path d="M139 109V230"
+                  stroke="#e2c59d" opacity=".7"/>
+
+            <circle cx="103" cy="143" r="10"
+                    fill="none" stroke="#b99b70"/>
+
+            <path d="M103 137V149M97 143H109"
+                  stroke="#b99b70"/>
+
+        </svg>
+
+        <span class="home-destination-link">
+            Enter archive →
+        </span>
+
+    </a>
+
+    <p>
+        Preserve the photographs, documents,
+        recordings and memories that tell your story.
+    </p>
+
+</section>
+
+<section class="home-guidance home-destination">
+
+    <div class="eyebrow">PERSONAL GUIDANCE</div>
+    <h3>Find your perspective.</h3>
+
+    <a class="home-art-link"
+       href="{{ url_for('guidance') }}"
+       aria-label="Open personal guidance">
+
+        <svg class="home-guidance-art"
+             viewBox="0 0 360 260"
+             aria-hidden="true">
+
+            <defs>
+                <radialGradient id="guidanceGlow">
+                    <stop stop-color="#e5c394" stop-opacity=".35"/>
+                    <stop offset=".45"
+                          stop-color="#b89b70" stop-opacity=".12"/>
+                    <stop offset="1"
+                          stop-color="#b89b70" stop-opacity="0"/>
+                </radialGradient>
+
+                <linearGradient id="guidanceOrbit">
+                    <stop stop-color="#715b40"/>
+                    <stop offset=".5" stop-color="#e5c99d"/>
+                    <stop offset="1" stop-color="#715b40"/>
+                </linearGradient>
+            </defs>
+
+            <circle cx="180" cy="130" r="125"
+                    fill="url(#guidanceGlow)"/>
+
+            <g fill="none" stroke="#c5ab85">
+                <circle cx="180" cy="130" r="88" opacity=".12"/>
+                <circle cx="180" cy="130" r="68" opacity=".55"/>
+                <circle cx="180" cy="130" r="50"
+                        stroke-dasharray="2 7" opacity=".55"/>
+            </g>
+
+            <g class="guidance-orbits"
+               fill="none" stroke="url(#guidanceOrbit)">
+
+                <ellipse cx="180" cy="130" rx="115" ry="37"
+                         transform="rotate(-32 180 130)"/>
+
+                <ellipse cx="180" cy="130" rx="115" ry="37"
+                         transform="rotate(32 180 130)"/>
+
+                <ellipse cx="180" cy="130" rx="38" ry="99"
+                         opacity=".55"/>
+
+                <circle cx="84" cy="188" r="3" fill="#e5c99d"/>
+                <circle cx="275" cy="73" r="3" fill="#e5c99d"/>
+
+            </g>
+
+            <g class="guidance-core">
+
+                <path d="M180 91L188 122L219 130
+                         L188 138L180 169L172 138
+                         L141 130L172 122Z"
+                      fill="#e5c99d"/>
+
+                <circle cx="180" cy="130" r="5" fill="#fff1d8"/>
+
+            </g>
+
+        </svg>
+
+        <span class="home-guidance-prompt">
+            <span>What is on your mind?</span>
+            <span aria-hidden="true">↗</span>
+        </span>
+
+    </a>
+
+    <p>
+        Reflect on your past, understand your present
+        and find clarity in your experiences.
+    </p>
+
+</section>
 
 
-
-        </div>
-
-    </div>
-
-
-
+</div>
 </div>
 
 {% endblock %}
