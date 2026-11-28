@@ -353,6 +353,24 @@ def local_processing_allowed(profile):
 @login_required
 def index():
 
+    profiles = get_user_profiles(current_user.id)
+
+    if len(profiles) > 1:
+        abort(409, description="Multiple profiles require account review.")
+
+    if profiles:
+
+        record = get_profile(
+            profiles[0]["id"],
+            current_user.id,
+        )
+
+        load_or_create(record)
+
+        session["profile_id"] = record["id"]
+
+        return redirect(url_for("dashboard"))
+
     if request.method == "POST":
 
         subject = (
@@ -361,56 +379,28 @@ def index():
 
         if not subject or len(subject) > 120:
 
-            flash(
-                "Enter a profile name between "
-                "1 and 120 characters."
-            )
+            flash("Enter your name between 1 and 120 characters.")
 
             return redirect(url_for("index"))
 
-        record = create_profile(
-            current_user.id,
-            subject,
-        )
+        try:
+
+            record = create_profile(
+                current_user.id,
+                subject,
+            )
+
+        except ValueError:
+
+            return redirect(url_for("index"))
 
         load_or_create(record)
 
         session["profile_id"] = record["id"]
 
-        flash("Knowledge profile created.")
-
         return redirect(url_for("dashboard"))
 
-    profiles = get_user_profiles(
-        current_user.id
-    )
-
-    return render_template(
-        "profiles.html",
-        profiles=profiles,
-    )
-
-
-@app.route(
-    "/profiles/<profile_id>/select",
-    methods=["POST"],
-)
-@login_required
-def select_profile(profile_id):
-
-    record = get_profile(
-        profile_id,
-        current_user.id,
-    )
-
-    if record is None:
-        abort(404)
-
-    load_or_create(record)
-
-    session["profile_id"] = record["id"]
-
-    return redirect(url_for("dashboard"))
+    return render_template("profiles.html")
 
 
 # --------------------------------------------------

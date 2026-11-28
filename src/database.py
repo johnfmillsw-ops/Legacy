@@ -174,6 +174,22 @@ def create_profile(owner_id, display_name):
         with connection.cursor() as cursor:
 
             cursor.execute(
+                "SELECT id FROM users WHERE id = %s FOR UPDATE",
+                (owner_id,),
+            )
+
+            if cursor.fetchone() is None:
+                raise PermissionError("Account access denied.")
+
+            cursor.execute(
+                "SELECT id FROM profiles WHERE owner_id = %s LIMIT 1",
+                (owner_id,),
+            )
+
+            if cursor.fetchone() is not None:
+                raise ValueError("This account already has a profile.")
+
+            cursor.execute(
                 """
                 INSERT INTO profiles (
                     id,
