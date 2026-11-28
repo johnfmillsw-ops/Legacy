@@ -958,99 +958,13 @@
 
             </section>
 
-            <section class="home-discoveries">
 
-                <div class="eyebrow">PERSONAL DISCOVERIES</div>
-
-                {% for item in workspace.discoveries %}
-
-                    {% if loop.index <= 2 %}
-                    <article class="home-discovery">
-
-                        <div class="home-discovery-category">
-                            {{ item.dimension }}
-                        </div>
-
-                        <p>{{ item.text }}</p>
-
-                        <div class="home-discovery-source">
-                            {{ item.type }} · {{ item.source }}
-                        </div>
-
-                    </article>
-                    {% endif %}
-
-                {% else %}
-
-                    <p class="home-empty-state">
-                        Personal discoveries will appear here
-                        as authorized evidence becomes available.
-                    </p>
-
-                {% endfor %}
-
-                <a class="home-text-link"
-                   href="{{ url_for('identity') }}">
-                    Explore identity →
-                </a>
-
-            </section>
 
         </div>
 
     </div>
 
-    <section class="home-activity-section">
 
-        <div class="home-section-heading">
-            <h2>Recently active</h2>
-            <a href="{{ url_for('archive') }}">View archive →</a>
-        </div>
-
-        {% for item in workspace.activity %}
-
-            {% if loop.index <= 4 %}
-            <div class="home-activity-row">
-
-                <div class="home-activity-icon">
-                    {{ nav_icon("book") }}
-                </div>
-
-                <div class="home-activity-copy">
-
-                    {% if item.journal_id %}
-                        <a href="{{ url_for(
-                            'journal',
-                            journal_id=item.journal_id,
-                            entry_id=item.entry_id,
-                            resume='1'
-                        ) }}">
-                            {{ item.title }}
-                        </a>
-                    {% else %}
-                        <strong>{{ item.title }}</strong>
-                    {% endif %}
-
-                    <small>
-                        {{ item.activity_type }}
-                        · {{ item.activity_date.strftime('%b %d, %Y') }}
-                    </small>
-
-                </div>
-
-            </div>
-            {% endif %}
-
-        {% else %}
-
-            <p class="home-empty-state">
-                Your recent writing and archived material
-                will appear here.
-            </p>
-
-        {% endfor %}
-
-    </section>
 
 </div>
 
