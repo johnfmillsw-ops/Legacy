@@ -153,148 +153,13 @@
         aria-live="polite"
     ></div>
 
-    <!-- Saved journal history -->
 
-    <section
-        class="voice-history"
-        id="voiceJournalHistory"
-    >
-
-        <div class="voice-history-heading">
-
-            <div>
-                <h3>Journal History</h3>
-
-                <p>
-                    Revisit your recordings and review
-                    the memories Legacy has transcribed.
-                </p>
-            </div>
-
-            <button
-                type="button"
-                id="voiceRefreshHistory"
-                class="voice-button"
-            >
-                Refresh
-            </button>
-
-        </div>
-
-        <div
-            id="voiceHistoryMessage"
-            role="status"
-            aria-live="polite"
-        ></div>
-
-        <div id="voiceHistoryList">
-
-            <p class="voice-hint">
-                Loading your journal entries...
-            </p>
-
-        </div>
-
-    </section>
-
-    <!-- Individual journal review -->
-
-    <section
-        id="voiceJournalReview"
-        class="voice-journal-review"
-        hidden
-    >
-
-        <div class="voice-review-heading">
-
-            <h3 id="voiceReviewTitle">
-                Review Journal
-            </h3>
-
-            <button
-                type="button"
-                id="voiceCloseReview"
-                class="voice-button"
-            >
-                Close
-            </button>
-
-        </div>
-
-        <div
-            id="voiceReviewStatus"
-            class="voice-review-status"
-            role="status"
-        ></div>
-
-        <div
-            id="voiceReviewMetadata"
-            class="voice-review-metadata"
-        ></div>
-
-        <h4>Original Recording</h4>
-
-        <audio
-            id="voiceReviewAudio"
-            controls
-            preload="none"
-        ></audio>
-
-        <div id="voiceTranscriptSection" hidden>
-
-            <h4>Transcript</h4>
-
-            <p class="voice-hint">
-                Review the transcript and correct any errors
-                before approving it for Legacy's knowledge system.
-            </p>
-
-            <textarea
-                id="voiceTranscriptEditor"
-                rows="12"
-                maxlength="250000"
-                placeholder="Your transcript will appear here..."
-            ></textarea>
-
-            <div class="voice-transcript-actions">
-
-                <button
-                    type="button"
-                    id="voiceSaveTranscript"
-                    class="voice-button"
-                >
-                    Save Changes
-                </button>
-
-                <button
-                    type="button"
-                    id="voiceApproveTranscript"
-                    class="voice-button voice-primary"
-                >
-                    Approve Transcript
-                </button>
-
-            </div>
-
-            <details class="voice-original-transcript">
-
-                <summary>
-                    View Original Transcription
-                </summary>
-
-                <pre id="voiceOriginalTranscript"></pre>
-
-            </details>
-
-        </div>
-
-        <div
-            id="voiceReviewMessage"
-            role="status"
-            aria-live="polite"
-        ></div>
-
-    </section>
+    <div class="voice-actions">
+        <a class="voice-button"
+           href="{{ url_for('archive', room='oral') }}">
+            View saved recordings in Archive →
+        </a>
+    </div>
 
     {% else %}
 
@@ -309,5 +174,5 @@
 
 <script
     defer
-    src="{{ url_for('static', filename='voice_recorder.js') }}"
+    src="{{ url_for('static', filename='voice_recorder.js', v='02ccf715d150') }}"
 ></script>

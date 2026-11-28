@@ -180,9 +180,157 @@ document.addEventListener("DOMContentLoaded", () => {
                 }
             }
 
-            content.textContent =
-                journal.transcript ||
-                "A transcript is not currently available.";
+            content.replaceChildren();
+
+            const statusLabels = {
+                uploaded: "Awaiting transcription",
+                transcribing: "Transcribing",
+                transcribed: "Ready for review",
+                approved: "Approved",
+                indexing: "Indexing",
+                indexed: "Available to Legacy",
+                failed: "Processing failed"
+            };
+
+            content.append(element(
+                "p",
+                statusLabels[journal.status] || journal.status,
+                "archive-note"
+            ));
+
+            if (typeof journal.transcript !== "string") {
+                content.append(element(
+                    "p",
+                    "A transcript is not currently available."
+                ));
+                content.append(action(
+                    "Refresh recording",
+                    () => openRecording(record)
+                ));
+                return;
+            }
+
+            if (journal.status !== "transcribed") {
+                content.append(element(
+                    "p",
+                    journal.transcript
+                ));
+                return;
+            }
+
+            const editor = element("textarea");
+            editor.value = journal.transcript;
+            editor.rows = 14;
+            editor.maxLength = 250000;
+            editor.setAttribute("aria-label", "Recording transcript");
+            editor.style.width = "100%";
+            editor.style.boxSizing = "border-box";
+
+            const message = element("p", "", "archive-note");
+            message.setAttribute("role", "status");
+
+            let saving = false;
+
+            async function submitTranscript(approve) {
+
+                if (saving) return;
+
+                const transcript = editor.value.trim();
+
+                if (!transcript) {
+                    message.textContent = "Transcript cannot be empty.";
+                    return;
+                }
+
+                if (approve && !confirm(
+                    "Approve this transcript for Legacy's knowledge system?"
+                )) return;
+
+                const token = document.querySelector(
+                    'input[name="_csrf_token"]'
+                )?.value;
+
+                if (!token) {
+                    message.textContent = "Security token unavailable.";
+                    return;
+                }
+
+                saving = true;
+                editor.readOnly = true;
+                save.disabled = true;
+                approval.disabled = true;
+
+                try {
+
+                    const data = new FormData();
+                    data.append("_csrf_token", token);
+                    data.append("transcript", transcript);
+
+                    const endpoint = approve
+                        ? "approve"
+                        : "transcript";
+
+                    const response = await fetch(
+                        `/voice-journal/${encodeURIComponent(journal.id)}/${endpoint}`,
+                        {
+                            method: "POST",
+                            credentials: "same-origin",
+                            body: data
+                        }
+                    );
+
+                    const result = await response.json();
+
+                    if (!response.ok || !result.success) {
+                        throw new Error(
+                            result.error || "Unable to save transcript."
+                        );
+                    }
+
+                    if (version !== requestVersion) return;
+
+                    if (approve) {
+                        await openRecording(record);
+                        await loadRecordings();
+                    } else {
+                        editor.value = result.journal.transcript;
+                        message.textContent = "Transcript changes saved.";
+                    }
+
+                } catch (error) {
+                    message.textContent = error.message;
+                } finally {
+                    saving = false;
+                    editor.readOnly = false;
+                    save.disabled = false;
+                    approval.disabled = false;
+                }
+            }
+
+            const save = action(
+                "Save changes",
+                () => submitTranscript(false)
+            );
+
+            const approval = action(
+                "Approve transcript",
+                () => submitTranscript(true)
+            );
+
+            const original = element("details");
+
+            original.append(
+                element("summary", "View original transcription"),
+                element("p", journal.original_transcript || "")
+            );
+
+            content.append(
+                editor,
+                save,
+                approval,
+                message,
+                original
+            );
 
         } catch (error) {
 
@@ -258,7 +406,7 @@ document.addEventListener("DOMContentLoaded", () => {
                     "archive-note"
                 ),
                 action(
-                    "Listen & read transcript",
+                    "Listen & review transcript",
                     () => openRecording(record)
                 )
             );

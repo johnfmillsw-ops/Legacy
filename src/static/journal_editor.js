@@ -661,26 +661,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
             } else {
 
-                const draft = [...entries]
-                    .reverse()
-                    .find(
-                        entry => entry.status === "draft"
-                    );
-
-                if (draft) {
-
-                    await loadEntry(draft.id);
-
-                } else if (entries.length) {
-
-                    await loadEntry(
-                        entries[entries.length - 1].id
-                    );
-
-                } else {
-
-                    await createEntry();
-                }
+                await createEntry();
             }
 
         } catch (error) {

@@ -265,6 +265,70 @@
 
 {% block content %}
 
+<style>
+.journal-detail-navigation {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    padding-bottom: 18px;
+    margin-bottom: 26px;
+    border-bottom: 1px solid rgba(197,171,133,.18);
+}
+
+.journal-back-link {
+    background: transparent;
+    border: 0;
+    color: #c5ab85;
+    padding: 12px 0;
+    font-size: 14px;
+    font-weight: 500;
+    cursor: pointer;
+}
+
+.journal-back-link:hover {
+    color: #e3cfb1;
+}
+
+#journalSwitcher {
+    width: auto;
+    max-width: 55%;
+    min-height: 44px;
+    padding: 10px 14px;
+    background: #191c20;
+    color: #e8e5df;
+    border: 1px solid rgba(197,171,133,.25);
+    border-radius: 10px;
+    font-size: 14px;
+    cursor: pointer;
+}
+
+#journalDetail,
+#journalLibrarySection {
+    scroll-margin-top: 90px;
+}
+
+.journal-back-link:focus-visible,
+#journalSwitcher:focus-visible {
+    outline: 2px solid #c5ab85;
+    outline-offset: 4px;
+}
+
+@media (max-width: 600px) {
+    .journal-detail-navigation {
+        gap: 10px;
+        margin-bottom: 20px;
+    }
+
+    #journalSwitcher {
+        max-width: 58%;
+        font-size: 13px;
+    }
+}
+</style>
+
+
+
 <header class="legacy-page-header journal-header journal-editorial-hero">
     <div>
         <div class="legacy-eyebrow">
@@ -361,13 +425,21 @@
     class="journal-detail"
     hidden
 >
-    <button
-        type="button"
-        class="legacy-button"
-        id="backToJournals"
-    >
-        Back to journals
-    </button>
+    <nav class="journal-detail-navigation"
+         aria-label="Journal navigation">
+
+        <button type="button"
+                id="backToJournals"
+                class="journal-back-link">
+            ← All journals
+        </button>
+
+        <select id="journalSwitcher"
+                aria-label="Switch journal">
+            <option value="">Switch journal</option>
+        </select>
+
+    </nav>
 
     <h2 id="openedJournalTitle"></h2>
 
@@ -393,7 +465,7 @@
             class="legacy-button legacy-button-primary"
             id="openJournalEditor"
         >
-            Open journal and write
+            + Write new entry
         </button>
     </div>
     {% endif %}
@@ -502,7 +574,7 @@
 
 {% block scripts %}
 
-<script src="{{ url_for('static', filename='journal_editor.js', v='6') }}"></script>
+<script src="{{ url_for('static', filename='journal_editor.js', v='6079762c83da') }}"></script>
 
 <script src="{{ url_for('static', filename='journal_designer.js') }}"></script>
 
@@ -553,6 +625,41 @@ document.addEventListener("DOMContentLoaded", () => {
 
     let detailRequest = 0;
     let activeJournal = null;
+    let availableJournals = [];
+
+    const journalSwitcher =
+        document.getElementById("journalSwitcher");
+
+    function updateJournalSwitcher() {
+
+        journalSwitcher.replaceChildren();
+
+        const placeholder = new Option(
+            "Switch journal", ""
+        );
+
+        placeholder.disabled = true;
+        journalSwitcher.append(placeholder);
+
+        for (const journal of availableJournals) {
+            journalSwitcher.append(
+                new Option(journal.title, journal.id)
+            );
+        }
+
+        journalSwitcher.value =
+            activeJournal ? activeJournal.id : "";
+    }
+
+    journalSwitcher.addEventListener("change", async () => {
+
+        const selected = journalSwitcher.value;
+
+        if (!selected) return;
+
+        await openJournal(selected);
+        updateJournalSwitcher();
+    });
 
     const emblems = {
         compass: "✧",
@@ -743,6 +850,9 @@ document.addEventListener("DOMContentLoaded", () => {
             empty.hidden = data.journals.length !== 0;
             library.hidden = data.journals.length === 0;
 
+            availableJournals = data.journals;
+            updateJournalSwitcher();
+
             data.journals.forEach(renderJournal);
 
         } catch (error) {
@@ -860,10 +970,22 @@ document.addEventListener("DOMContentLoaded", () => {
                 });
             }
 
+            const changedJournal =
+                activeJournal?.id !== data.journal.id;
+
             activeJournal = data.journal;
 
             librarySection.hidden = true;
             detail.hidden = false;
+
+            updateJournalSwitcher();
+
+            if (changedJournal) {
+                detail.scrollIntoView({
+                    behavior: "instant",
+                    block: "start"
+                });
+            }
 
         } catch (error) {
 
@@ -929,8 +1051,15 @@ document.addEventListener("DOMContentLoaded", () => {
 
         detail.hidden = true;
         librarySection.hidden = false;
+        activeJournal = null;
 
+        updateJournalSwitcher();
         loadJournals();
+
+        librarySection.scrollIntoView({
+            behavior: "instant",
+            block: "start"
+        });
     });
 
 
