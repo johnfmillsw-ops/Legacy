@@ -275,7 +275,6 @@ def login():
 
         login_user(User(record))
 
-        flash("Welcome back to Legacy.")
 
         return redirect(url_for("index"))
 

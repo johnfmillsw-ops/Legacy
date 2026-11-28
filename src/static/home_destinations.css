@@ -223,3 +223,625 @@
         transition: none;
     }
 }
+
+
+/* Photographic Home composition */
+
+.home-welcome-photo {
+    background-image:
+        url("images/legacy/legacy-welcome.webp");
+    background-size: cover;
+    background-position: center;
+    transform: scaleX(-1);
+}
+
+.home-hero::after {
+    background: linear-gradient(
+        90deg,
+        rgba(14,16,18,.96) 0%,
+        rgba(14,16,18,.78) 32%,
+        rgba(14,16,18,.20) 72%,
+        rgba(14,16,18,.08) 100%
+    );
+}
+
+.home-hero {
+    min-height: 320px;
+}
+
+/* Journal: preserve the personalized cover. */
+
+.home-main-grid > .home-journal {
+    position: relative;
+    isolation: isolate;
+    background: #17191c;
+}
+
+.home-journal::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -2;
+    background:
+        url("images/legacy/legacy-journal.webp")
+        center / cover no-repeat;
+}
+
+.home-journal::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background: linear-gradient(
+        180deg,
+        rgba(14,16,18,.92),
+        rgba(14,16,18,.63) 45%,
+        rgba(14,16,18,.90)
+    );
+}
+
+.home-journal-copy {
+    text-shadow: 0 2px 12px #000;
+}
+
+.home-journal-copy h4 {
+    color: #f0eae0;
+}
+
+.home-book {
+    box-shadow:
+        8px 5px 0 #332a22,
+        11px 7px 0 #88765f,
+        15px 18px 35px #0009;
+}
+
+/* Archive and Guidance photography. */
+
+.home-photo-art {
+    width: 100%;
+    height: 245px;
+    border-radius: 12px;
+    background-size: cover;
+    background-repeat: no-repeat;
+    border: 1px solid rgba(197,171,133,.12);
+    box-shadow: inset 0 0 35px #0004;
+    transition: filter .3s ease,
+                transform .3s ease;
+}
+
+.home-archive-photo {
+    background-image:
+        url("images/legacy/legacy-archive.webp");
+    background-position: center 48%;
+}
+
+.home-guidance-photo {
+    background-image:
+        url("images/legacy/legacy-guidance.webp");
+    background-position: center;
+}
+
+.home-art-link:hover .home-photo-art {
+    filter: brightness(1.12);
+    transform: translateY(-2px);
+}
+
+.home-destination-link {
+    margin: 18px 0;
+}
+
+.home-guidance-prompt {
+    margin-top: 16px;
+}
+
+.home-archive p,
+.home-guidance p {
+    margin-bottom: 0;
+}
+
+@media (max-width: 760px) {
+
+    .home-hero {
+        min-height: 310px;
+    }
+
+    .home-welcome-photo {
+        background-position: 25% center;
+    }
+
+    .home-hero::after {
+        background: linear-gradient(
+            0deg,
+            rgba(14,16,18,.97),
+            rgba(14,16,18,.68) 48%,
+            rgba(14,16,18,.12)
+        );
+    }
+
+    .home-photo-art {
+        height: 230px;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+
+    .home-photo-art {
+        transition: none;
+    }
+}
+
+
+/* Premium editorial refinement */
+
+.home-page {
+    gap: 28px;
+}
+
+/* Immersive welcome banner */
+
+.home-hero {
+    min-height: 360px;
+    padding: clamp(28px, 5vw, 60px);
+    border: 0;
+    border-radius: 18px;
+}
+
+.home-welcome-photo {
+    transform: none;
+    background-position: center 48%;
+}
+
+.home-hero::after {
+    background: linear-gradient(
+        90deg,
+        #101215 0%,
+        rgba(16,18,21,.91) 24%,
+        rgba(16,18,21,.48) 58%,
+        rgba(16,18,21,.08) 100%
+    );
+}
+
+.home-hero h1 {
+    font-size: clamp(38px, 5vw, 64px);
+    font-weight: 400;
+    letter-spacing: -.045em;
+}
+
+.home-hero p {
+    max-width: 340px;
+    line-height: 1.8;
+    color: #c7c2b9;
+}
+
+/* More breathing room between experiences */
+
+.home-main-grid {
+    gap: 24px;
+}
+
+.home-main-grid > .home-journal,
+.home-main-grid > .home-archive,
+.home-main-grid > .home-guidance {
+    border: 1px solid rgba(255,255,255,.055);
+    border-radius: 18px;
+    padding: 32px;
+}
+
+.home-main-grid > .home-journal:hover,
+.home-main-grid > .home-archive:hover,
+.home-main-grid > .home-guidance:hover {
+    border-color: rgba(197,171,133,.22);
+}
+
+/* Journal: the user's book is the artwork */
+
+.home-main-grid > .home-journal {
+    background: radial-gradient(
+        ellipse at 32% 55%,
+        #2d2822,
+        #191a1c 65%
+    );
+}
+
+.home-journal::before,
+.home-journal::after {
+    display: none;
+}
+
+.home-journal-layout {
+    gap: 32px;
+}
+
+.home-book {
+    flex-basis: clamp(110px, 13vw, 165px);
+    transform: perspective(850px)
+               rotateY(-16deg)
+               rotateZ(-3deg);
+    box-shadow:
+        5px 3px 0 #30261e,
+        9px 6px 0 #93836d,
+        12px 8px 0 #30261e,
+        24px 30px 50px #0007;
+}
+
+.home-journal-copy {
+    text-shadow: none;
+}
+
+.home-journal-copy .legacy-button {
+    background: transparent;
+    border: 1px solid rgba(197,171,133,.38);
+    color: #d9c3a1;
+    box-shadow: none;
+}
+
+.home-journal-copy .legacy-button:hover {
+    background: rgba(197,171,133,.10);
+}
+
+/* Archive: full-bleed photography */
+
+.home-main-grid > .home-archive {
+    position: relative;
+    isolation: isolate;
+    min-height: 410px;
+    background: #141516;
+}
+
+.home-archive::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -2;
+    background:
+        url("images/legacy/legacy-archive.webp")
+        center / cover no-repeat;
+}
+
+.home-archive::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background: linear-gradient(
+        180deg,
+        rgba(12,13,15,.92),
+        rgba(12,13,15,.12) 43%,
+        rgba(12,13,15,.35) 62%,
+        rgba(12,13,15,.96) 100%
+    );
+}
+
+.home-archive .home-photo-art {
+    display: none;
+}
+
+.home-archive .home-art-link {
+    justify-content: flex-end;
+    min-height: 190px;
+}
+
+.home-archive .home-destination-link {
+    text-align: left;
+    font-size: 14px;
+    margin: 0 0 14px;
+}
+
+.home-archive p {
+    color: #c9c2b8;
+    max-width: 330px;
+}
+
+/* Guidance: calm, restrained conversational design */
+
+.home-main-grid > .home-guidance {
+    position: relative;
+    isolation: isolate;
+    background: #151719;
+    min-height: 410px;
+}
+
+.home-guidance::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -2;
+    background:
+        url("images/legacy/legacy-guidance.webp")
+        center / cover no-repeat;
+    opacity: .55;
+}
+
+.home-guidance::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background: linear-gradient(
+        180deg,
+        #151719 0%,
+        rgba(21,23,25,.25) 48%,
+        #151719 88%
+    );
+}
+
+.home-guidance .home-photo-art {
+    display: none;
+}
+
+.home-guidance .home-art-link {
+    justify-content: flex-end;
+    min-height: 190px;
+}
+
+.home-guidance-prompt {
+    background: rgba(16,18,21,.85);
+    border: 1px solid rgba(197,171,133,.20);
+    border-radius: 10px;
+    padding: 19px;
+    font-size: 14px;
+    backdrop-filter: blur(12px);
+}
+
+.home-guidance p {
+    color: #b9b5ad;
+    max-width: 330px;
+}
+
+/* Mobile composition */
+
+@media (max-width: 760px) {
+
+    .home-page {
+        gap: 20px;
+    }
+
+    .home-main-grid {
+        gap: 18px;
+    }
+
+    .home-hero {
+        min-height: 320px;
+        padding: 27px;
+    }
+
+    .home-hero::after {
+        background: linear-gradient(
+            0deg,
+            #101215,
+            rgba(16,18,21,.65) 50%,
+            rgba(16,18,21,.08)
+        );
+    }
+
+    .home-main-grid > .home-journal,
+    .home-main-grid > .home-archive,
+    .home-main-grid > .home-guidance {
+        padding: 25px;
+    }
+
+    .home-main-grid > .home-archive,
+    .home-main-grid > .home-guidance {
+        min-height: 350px;
+    }
+
+    .home-journal-layout {
+        gap: 23px;
+    }
+
+    .home-book {
+        flex-basis: 105px;
+    }
+}
+
+
+/* Journal photographic refinement */
+
+.home-main-grid > .home-journal {
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
+    min-height: 410px;
+    background: #171513;
+}
+
+.home-main-grid > .home-journal::before {
+    content: "";
+    display: block;
+    position: absolute;
+    inset: 0;
+    z-index: -2;
+    background:
+        url("images/legacy/legacy-journal.webp")
+        center / cover no-repeat;
+}
+
+.home-main-grid > .home-journal::after {
+    content: "";
+    display: block;
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background: linear-gradient(
+        180deg,
+        rgba(12,13,15,.90) 0%,
+        rgba(12,13,15,.15) 35%,
+        rgba(12,13,15,.35) 52%,
+        rgba(12,13,15,.96) 100%
+    );
+}
+
+.home-journal .home-book {
+    display: none;
+}
+
+.home-journal .home-journal-layout {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    justify-content: flex-end;
+    min-height: 245px;
+    gap: 0;
+}
+
+.home-journal .home-journal-copy {
+    width: 100%;
+    max-width: none;
+    text-shadow: 0 2px 12px rgba(0,0,0,.45);
+}
+
+.home-journal .home-journal-copy h3 {
+    font-family: Georgia, serif;
+    font-size: clamp(24px, 3vw, 32px);
+    font-weight: 400;
+    letter-spacing: -.025em;
+    color: #eee7dc;
+}
+
+.home-journal .home-journal-copy p {
+    color: #d1c8bb;
+    line-height: 1.65;
+}
+
+.home-journal .home-journal-copy .legacy-button {
+    background: rgba(16,18,21,.55);
+    border: 1px solid rgba(197,171,133,.28);
+    color: #e1cbaa;
+    border-radius: 8px;
+    padding: 12px 20px;
+    backdrop-filter: blur(12px);
+}
+
+.home-journal .home-journal-copy .legacy-button:hover {
+    background: rgba(197,171,133,.16);
+    border-color: rgba(197,171,133,.50);
+}
+
+@media (max-width: 760px) {
+    .home-main-grid > .home-journal {
+        min-height: 350px;
+    }
+
+    .home-journal .home-journal-layout {
+        min-height: 210px;
+    }
+}
+
+
+/* Home visual cohesion */
+
+/* Journal: high-contrast writing action */
+
+.home-journal .home-journal-copy .legacy-button,
+.home-journal .home-journal-copy .legacy-button:visited {
+    background: #d4bd98 !important;
+    color: #211b14 !important;
+    border: 1px solid #dfc9a6;
+    font-weight: 600;
+    text-shadow: none;
+    box-shadow: 0 4px 18px rgba(0,0,0,.22);
+}
+
+.home-journal .home-journal-copy .legacy-button:hover {
+    background: #e7d3b3 !important;
+    color: #211b14 !important;
+}
+
+/* Identity: immersive visual environment */
+
+.home-main-grid > .home-identity {
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
+    border-radius: 18px;
+    border: 1px solid rgba(197,171,133,.13);
+    background:
+        radial-gradient(
+            ellipse at 50% 47%,
+            rgba(146,107,57,.24),
+            transparent 62%
+        ),
+        linear-gradient(
+            145deg,
+            #24211e,
+            #17191c 55%,
+            #101215
+        );
+}
+
+.home-identity::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -2;
+    pointer-events: none;
+    background:
+        repeating-radial-gradient(
+            ellipse at 50% 48%,
+            transparent 0,
+            transparent 48px,
+            rgba(197,171,133,.035) 49px,
+            transparent 50px
+        );
+}
+
+.home-identity::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    background: linear-gradient(
+        180deg,
+        rgba(16,18,21,.35),
+        transparent 28%,
+        transparent 68%,
+        rgba(16,18,21,.65)
+    );
+}
+
+.home-identity .home-brain-link {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    width: 100%;
+    background: transparent;
+    border: 0;
+    box-shadow: none;
+    margin: 0;
+    padding: 0;
+}
+
+.home-identity #homeBrain {
+    display: block;
+    width: 100%;
+    height: 290px;
+    background: transparent;
+    filter: drop-shadow(
+        0 0 24px rgba(197,155,91,.15)
+    );
+}
+
+.home-identity .home-brain-caption {
+    color: #dfc7a4;
+    font-size: 14px;
+    font-weight: 500;
+    letter-spacing: .025em;
+    text-align: left;
+    padding: 10px 0;
+}
+
+.home-identity h3 {
+    color: #eee7dc;
+}
+
+.home-identity p {
+    color: #c7bfb2;
+}
+
+@media (max-width: 760px) {
+    .home-identity #homeBrain {
+        height: 265px;
+    }
+}
