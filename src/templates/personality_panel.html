@@ -174,10 +174,19 @@
 
     {% include "personality_radar.html" %}
 
+    <div class="identity-section-heading" id="identity-patterns">
+        <div class="legacy-eyebrow">BEYOND THE CORE</div>
+        <h2>Psychological patterns</h2>
+        <p>
+            Explore the detailed dimensions of your
+            evolving psychological portrait.
+        </p>
+    </div>
+
     {% for group in personality.groups if group.key != "core_personality" %}
 
     <details class="psych-group"
-             {% if loop.first %}open{% endif %}>
+>
 
         <summary>{{ group.label }}</summary>
 
@@ -275,7 +284,7 @@
 
     {% endfor %}
 
-    <h2 class="psych-section-title">
+    <h2 class="psych-section-title" id="identity-formulation">
         Deep Psychological Formulation
     </h2>
 

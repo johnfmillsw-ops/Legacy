@@ -4,94 +4,123 @@
 {% block title %}Legacy — Identity{% endblock %}
 
 {% block head %}
-<link rel="stylesheet" href="{{ url_for('static', filename='identity_page.css') }}?v=95f956bf7bd8">
-
-<link rel="stylesheet" href="{{ url_for('static', filename='identity_portrait.css') }}?v=f7049711b0a8">
-
+<link rel="stylesheet"
+      href="{{ url_for('static', filename='identity_editorial.css') }}?v=9616ef0f7937">
 {% endblock %}
 
 {% block content %}
 
-<header class="legacy-page-header">
+<header class="identity-hero">
 
-    <div class="legacy-eyebrow">
-        Your Legacy
-    </div>
+    <svg class="identity-hero-art"
+         viewBox="0 0 340 340"
+         aria-hidden="true"
+         fill="none"
+         stroke="currentColor">
 
-    <h1 class="legacy-page-title">
-        Identity
-    </h1>
+        <circle cx="170" cy="170" r="145" opacity=".22"/>
+        <circle cx="170" cy="170" r="125" opacity=".35"/>
+        <circle cx="170" cy="170" r="103" opacity=".22"/>
 
-    <p class="legacy-page-description">
-        Explore the experiences, relationships,
-        beliefs and values that make you who you are.
-    </p>
+        <ellipse cx="170" cy="170" rx="145" ry="65"
+                 transform="rotate(45 170 170)" opacity=".3"/>
+        <ellipse cx="170" cy="170" rx="145" ry="65"
+                 transform="rotate(-45 170 170)" opacity=".3"/>
+
+        <path d="M116 266
+                 C118 233 139 228 144 205
+                 C121 183 110 155 118 125
+                 C127 87 158 70 190 79
+                 C222 88 238 116 235 148
+                 L251 176 L233 184
+                 L230 205 Q216 221 194 216
+                 L194 240 Q220 250 231 266"
+              stroke-width="1.5"/>
+
+        <path d="M139 117 L185 96 L219 133
+                 L174 160 L139 117 L151 189
+                 L174 160 L213 193 L219 133"
+              opacity=".65"/>
+
+        <g fill="currentColor" stroke="none">
+            <circle cx="139" cy="117" r="3"/>
+            <circle cx="185" cy="96" r="3"/>
+            <circle cx="219" cy="133" r="3"/>
+            <circle cx="174" cy="160" r="4"/>
+            <circle cx="151" cy="189" r="3"/>
+            <circle cx="213" cy="193" r="3"/>
+        </g>
+    </svg>
+
+    <div class="identity-hero-copy">
+        <div class="legacy-eyebrow">THE SCIENCE OF SELF</div>
+
+        <h1>Understanding<br>who you are.</h1>
+
+        <p>
+            Explore the personality, experiences,
+            patterns and perspectives that shape
+            your individual identity.
+        </p>
+
+        <div class="identity-hero-actions">
+
+            <a class="legacy-button legacy-button-primary"
+               href="{{ url_for('personality_baseline_page') }}">
+                {{ nav_icon("identity") }}
+                Personality test
+            </a>
+
+            <a class="legacy-button"
+               href="{{ url_for('cognitive_assessment_page') }}">
+                {{ nav_icon("compass") }}
+                Cognitive test
+            </a>
+
+        </div>
+</div>
 
 </header>
 
+<nav class="identity-navigation"
+     aria-label="Identity sections">
+
+    <a href="#identity-portrait">Overview</a>
+    <a href="#psych-core-title">Personality</a>
+    <a href="#identity-patterns">Patterns</a>
+    <a href="#identity-formulation">Formulation</a>
+
+</nav>
+
+<div id="identity-portrait">
+    {% include "personality_panel.html" %}
+</div>
 
 
-<section class="legacy-card"
-         aria-label="Personality questionnaire">
-    <div class="legacy-eyebrow">Personality baseline</div>
-    <h2 style="font-family:var(--font-heading);
-               font-weight:400;margin:8px 0 12px">
-        Begin your personality assessment
-    </h2>
-    <p class="legacy-muted">
+<details class="identity-assessment-information">
+    <summary>About your assessments</summary>
+
+    <h3>Personality test</h3>
+    <p>
         A 50-question assessment that establishes
         a baseline for your evolving personality model.
         Your existing psychological insights are preserved.
     </p>
-    <a class="legacy-button legacy-button-primary"
-       href="{{ url_for('personality_baseline_page') }}">
-        Open personality assessment
-    </a>
-</section>
 
-<section class="legacy-card"
-         aria-label="Cognitive Identity">
-
-    <div class="legacy-eyebrow">
-        Cognitive Identity
-    </div>
-
-    <h2 style="font-family:var(--font-heading);
-               font-weight:400;margin:8px 0 12px">
-        Understanding how you think
-    </h2>
-
-    <p class="legacy-muted">
-        Explore six areas of cognitive performance:
-        fluid reasoning, visual-spatial ability,
+    <h3>Cognitive test</h3>
+    <p>
+        Explore fluid reasoning, visual-spatial ability,
         verbal comprehension, quantitative reasoning,
         working memory and processing speed.
     </p>
-
-    <p class="legacy-muted">
-        Your assessment results remain private unless
-        you explicitly enable display or integration
-        with your Legacy identity model.
+    <p>
+        This experimental assessment is not a
+        clinically validated IQ test.
+        Your results remain private unless you explicitly
+        enable display or integration with your
+        Legacy identity model.
     </p>
-
-    <a class="legacy-button legacy-button-primary"
-       href="{{ url_for('cognitive_assessment_page') }}">
-        Open cognitive assessment
-    </a>
-
-</section>
-
-{% include "personality_panel.html" %}
-
-
-
-
-
-
-
-
-
-
+</details>
 
 
 {% endblock %}

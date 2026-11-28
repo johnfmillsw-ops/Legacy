@@ -1,0 +1,375 @@
+
+/* Legacy — Immersive writing experience */
+
+.editor-dialog {
+    width: min(1360px, calc(100% - 48px));
+    max-height: calc(100dvh - 48px);
+    padding: 0;
+    border: 1px solid rgba(197,171,133,.20);
+    border-radius: 22px;
+    background: #151719;
+    box-shadow: 0 32px 120px #0009;
+}
+
+.editor-dialog::backdrop {
+    background: rgba(8,10,12,.88);
+    backdrop-filter: blur(8px);
+}
+
+.editor-header {
+    position: sticky;
+    top: 0;
+    z-index: 5;
+    padding: 24px 32px;
+    background: #191b1e;
+    border-bottom: 1px solid rgba(197,171,133,.12);
+}
+
+.editor-header h2 {
+    font-size: 32px;
+    letter-spacing: -.035em;
+}
+
+.editor-header .legacy-eyebrow {
+    font-size: 9px;
+    letter-spacing: .18em;
+}
+
+.editor-header-actions {
+    gap: 20px;
+}
+
+#editorClose {
+    background: transparent;
+    font-size: 12px;
+    border-color: rgba(197,171,133,.20);
+}
+
+.editor-save-status {
+    font-size: 11px;
+    letter-spacing: .025em;
+}
+
+.editor-toolbar {
+    padding: 16px 32px;
+    background: #151719;
+}
+
+.editor-navigation {
+    gap: 16px;
+}
+
+.editor-navigation button {
+    min-width: 42px;
+    padding: 8px;
+    background: transparent;
+    border-color: rgba(197,171,133,.13);
+    border-radius: 10px;
+    color: var(--accent) !important;
+}
+
+#editorPosition {
+    font-size: 12px;
+}
+
+#editorNewEntry {
+    color: var(--accent) !important;
+    background: rgba(197,171,133,.07);
+    border-color: rgba(197,171,133,.20);
+    font-size: 12px;
+}
+
+.editor-writing-stage {
+    padding: 36px clamp(20px, 5vw, 70px);
+    margin: 0 20px;
+    border: 1px solid rgba(197,171,133,.08);
+    border-radius: 16px;
+    background:
+        radial-gradient(
+            ellipse at 50% 0%,
+            rgba(197,171,133,.07),
+            transparent 65%
+        ),
+        #101214;
+}
+
+.editor-book {
+    max-width: 1100px;
+    padding: 8px;
+    border-radius: 5px 14px 14px 5px;
+    box-shadow:
+        12px 20px 50px #0006,
+        2px 3px 8px #0005;
+}
+
+.editor-book.single {
+    max-width: 850px;
+}
+
+.editor-page {
+    padding: clamp(30px, 5vw, 60px);
+    background-image: linear-gradient(
+        90deg,
+        rgba(89,69,54,.045),
+        transparent 9%,
+        transparent 96%,
+        rgba(89,69,54,.025)
+    );
+    border-radius: 3px 7px 7px 3px;
+}
+
+.editor-page-header {
+    padding-bottom: 26px;
+    font-size: 10px;
+    letter-spacing: .15em;
+}
+
+.editor-title {
+    font-family: var(--writing-font) !important;
+    font-size: clamp(28px, 3vw, 38px) !important;
+    font-weight: 400;
+    letter-spacing: -.025em;
+    padding: 12px 0 26px;
+}
+
+.editor-content {
+    font-family: var(--writing-font) !important;
+    font-size: 18px !important;
+    line-height: 36px;
+    min-height: 500px;
+    letter-spacing: .005em;
+    caret-color: var(--ink);
+}
+
+.editor-book.lined .editor-content {
+    background-image: repeating-linear-gradient(
+        transparent 0 35px,
+        var(--paper-line) 35px 36px
+    );
+}
+
+.editor-page-footer {
+    padding-top: 30px;
+    font-size: 10px;
+    letter-spacing: .1em;
+}
+
+.editor-second-page {
+    background-image: linear-gradient(
+        90deg,
+        rgba(0,0,0,.065),
+        transparent 12%
+    );
+}
+
+.editor-reflection {
+    max-width: 290px;
+}
+
+.editor-reflection-emblem {
+    font-size: 42px;
+    opacity: .7;
+}
+
+.editor-reflection h3 {
+    font-size: 29px;
+    letter-spacing: -.03em;
+}
+
+.editor-reflection p {
+    font-size: 15px;
+    line-height: 1.9;
+}
+
+.editor-privacy {
+    margin: 24px 32px 0;
+    padding: 24px;
+    border: 1px solid rgba(197,171,133,.12);
+    border-radius: 14px;
+    background: #191b1e;
+}
+
+.editor-privacy-heading h3 {
+    font-size: 15px;
+}
+
+.editor-privacy-field select {
+    min-height: 44px;
+    border-radius: 9px;
+    background: #121416;
+}
+
+.editor-private-label {
+    border-radius: 20px;
+    padding: 5px 12px;
+}
+
+.editor-error {
+    margin: 20px 32px;
+}
+
+.editor-footer {
+    position: sticky;
+    bottom: 0;
+    z-index: 5;
+    margin-top: 24px;
+    padding: 18px 32px;
+    border-top: 1px solid rgba(197,171,133,.12);
+    background: #191b1e;
+}
+
+.editor-footer-actions {
+    gap: 12px;
+}
+
+#editorSaveDraft {
+    background: transparent;
+}
+
+#editorFinish {
+    padding-left: 25px;
+    padding-right: 25px;
+}
+
+/* Opened journal library */
+
+#journalDetail {
+    background: linear-gradient(
+        145deg,
+        rgba(197,171,133,.045),
+        transparent 40%
+    ), #181a1d;
+    border-radius: 20px;
+}
+
+#openedJournalTitle {
+    font-size: clamp(36px, 5vw, 54px);
+    margin-top: 26px;
+}
+
+#openedJournalEntries .journal-entry-row {
+    padding: 24px 18px;
+    margin: 8px 0;
+    border: 1px solid rgba(197,171,133,.08);
+    border-radius: 12px;
+    background: #151719;
+}
+
+#openedJournalEntries .journal-entry-row:hover {
+    border-color: rgba(197,171,133,.22);
+}
+
+/* Full-screen mobile writing */
+
+@media (max-width: 760px) {
+    .editor-dialog {
+        position: fixed;
+        inset: 0;
+        margin: 0;
+        width: 100%;
+        max-width: none;
+        height: 100dvh;
+        max-height: 100dvh;
+        border: 0;
+        border-radius: 0;
+        padding: 0;
+    }
+
+    .editor-header {
+        padding: 15px 18px;
+        padding-top: max(
+            15px,
+            env(safe-area-inset-top, 0px)
+        );
+        gap: 10px;
+    }
+
+    .editor-header h2 {
+        font-size: 25px;
+    }
+
+    .editor-header-actions {
+        gap: 10px;
+    }
+
+    #editorClose {
+        min-height: 38px;
+        padding: 8px 12px;
+    }
+
+    .editor-toolbar {
+        padding: 13px 18px;
+    }
+
+    .editor-navigation {
+        gap: 9px;
+    }
+
+    .editor-writing-stage {
+        padding: 10px;
+        margin: 0 10px;
+        border-radius: 12px;
+    }
+
+    .editor-book {
+        padding: 4px;
+    }
+
+    .editor-page {
+        padding: 26px 20px;
+    }
+
+    .editor-title {
+        font-size: 27px !important;
+        padding-bottom: 20px;
+    }
+
+    .editor-content {
+        font-size: 17px !important;
+        line-height: 32px;
+        min-height: 420px;
+        max-height: none;
+    }
+
+    .editor-book.lined .editor-content {
+        background-image: repeating-linear-gradient(
+            transparent 0 31px,
+            var(--paper-line) 31px 32px
+        );
+    }
+
+    .editor-privacy {
+        margin: 18px 16px 0;
+        padding: 18px;
+    }
+
+    .editor-privacy-field select {
+        font-size: 16px;
+    }
+
+    .editor-footer {
+        padding: 13px 16px;
+        padding-bottom: calc(
+            13px + env(safe-area-inset-bottom, 0px)
+        );
+        gap: 10px;
+    }
+
+    .editor-footer p {
+        font-size: 11px;
+    }
+
+    .editor-footer-actions {
+        width: 100%;
+    }
+
+    .editor-footer-actions button {
+        flex: 1;
+        min-height: 46px;
+        font-size: 13px;
+    }
+
+    #openedJournalEntries .journal-entry-row {
+        padding: 18px;
+    }
+}

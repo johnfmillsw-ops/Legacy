@@ -1,0 +1,364 @@
+
+/* Legacy — Editorial Archive */
+
+.archive-world {
+    max-width: 1180px;
+    margin: 0 auto;
+    width: 100%;
+}
+
+.archive-world .archive-editorial-hero {
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
+    min-height: 300px;
+    padding: clamp(26px, 5vw, 46px);
+    margin: 0 0 32px;
+    border: 1px solid rgba(197,171,133,.15);
+    border-radius: 20px;
+    text-align: left;
+    background:
+        radial-gradient(
+            ellipse at 90% 40%,
+            #383128,
+            transparent 65%
+        ),
+        #181a1d;
+}
+
+.archive-hero-art {
+    position: absolute;
+    right: 2%;
+    top: 50%;
+    width: 330px;
+    transform: translateY(-50%);
+    z-index: -1;
+    opacity: .65;
+    pointer-events: none;
+}
+
+.archive-hero-art svg {
+    width: 100%;
+    height: auto;
+}
+
+.archive-hero-copy {
+    max-width: 550px;
+}
+
+.archive-world .archive-editorial-hero h1 {
+    font-family: var(--font-heading);
+    font-size: clamp(44px, 5vw, 64px);
+    font-weight: 400;
+    letter-spacing: -.045em;
+    line-height: 1.1;
+    margin: 16px 0;
+}
+
+.archive-world .archive-editorial-hero p {
+    margin: 0 0 14px;
+    color: var(--text-secondary);
+    font-size: 14px;
+    line-height: 1.8;
+}
+
+.archive-world .archive-subject {
+    color: var(--accent);
+    font-size: 12px;
+    letter-spacing: .03em;
+}
+
+.archive-world .archive-global-search {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 7px;
+    margin: 26px 0 0;
+    border: 1px solid rgba(197,171,133,.20);
+    border-radius: 13px;
+    background: #111315;
+}
+
+.archive-global-search input {
+    flex: 1;
+    min-width: 0;
+    border: 0 !important;
+    background: transparent !important;
+    font-size: 14px;
+    padding: 12px;
+}
+
+.archive-global-search .archive-action {
+    flex-shrink: 0;
+    margin: 0;
+    min-height: 42px;
+    padding: 10px 17px;
+    border-radius: 9px;
+    background: var(--accent);
+    color: #181a1d !important;
+    font-size: 12px;
+}
+
+/* Collection directory */
+
+.archive-world .archive-introduction {
+    text-align: left;
+    padding: 0;
+    margin: 0 0 24px;
+}
+
+.archive-world .archive-introduction h2 {
+    font-family: var(--font-heading);
+    font-size: 31px;
+    font-weight: 400;
+    letter-spacing: -.035em;
+    margin: 9px 0;
+}
+
+.archive-world .archive-introduction p {
+    margin: 0;
+    font-size: 13px;
+    color: var(--text-secondary);
+}
+
+.archive-world .archive-rooms {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 15px;
+    margin-bottom: 32px;
+}
+
+.archive-world .archive-room,
+.archive-world .archive-room-wide {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    grid-column: auto;
+    min-height: 190px;
+    padding: 24px;
+    text-align: left;
+    border: 1px solid rgba(197,171,133,.12);
+    border-radius: 15px;
+    background:
+        radial-gradient(
+            ellipse at 100% 0%,
+            rgba(197,171,133,.065),
+            transparent 75%
+        ),
+        #191b1e;
+    transition:
+        background 180ms ease,
+        border-color 180ms ease,
+        transform 180ms ease;
+}
+
+.archive-world .archive-room:hover {
+    transform: translateY(-3px);
+    border-color: rgba(197,171,133,.32);
+}
+
+.archive-world .archive-room-number {
+    display: none;
+}
+
+.archive-world .archive-room-icon {
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    margin: 0 0 16px;
+    color: var(--accent);
+    border: 1px solid rgba(197,171,133,.12);
+    border-radius: 11px;
+    background: rgba(197,171,133,.065);
+}
+
+.archive-room-icon svg {
+    width: 24px;
+    height: 24px;
+}
+
+.archive-world .archive-room h3 {
+    font-family: var(--font-heading);
+    font-size: 23px;
+    font-weight: 400;
+    letter-spacing: -.025em;
+    margin: 0 0 8px;
+}
+
+.archive-world .archive-room p {
+    color: var(--text-secondary);
+    font-size: 12px;
+    line-height: 1.7;
+    margin: 0 0 18px;
+}
+
+.archive-world .archive-room-link {
+    color: var(--accent);
+    font-size: 11px;
+    margin-top: auto;
+}
+
+/* Open collections */
+
+.archive-world .archive-section {
+    padding: clamp(22px, 4vw, 35px);
+    margin-top: 26px;
+    border: 1px solid var(--border);
+    border-radius: 17px;
+    background: #181a1d;
+    scroll-margin-top: 20px;
+}
+
+.archive-world .archive-section > h2 {
+    font-family: var(--font-heading);
+    font-size: clamp(28px, 4vw, 38px);
+    font-weight: 400;
+    letter-spacing: -.035em;
+}
+
+.archive-world .archive-section > p {
+    color: var(--text-secondary);
+    font-size: 13px;
+    line-height: 1.8;
+}
+
+.archive-world .archive-section .archive-toolbar {
+    gap: 10px;
+    margin: 20px 0;
+}
+
+.archive-world .archive-section input,
+.archive-world .archive-section select {
+    border-radius: 9px;
+    min-height: 44px;
+}
+
+.archive-world .archive-tools {
+    gap: 16px;
+}
+
+.archive-world .archive-tool {
+    border-radius: 13px;
+    border-color: var(--border);
+    background: #141619;
+}
+
+.archive-world .archive-dialog {
+    border-radius: 18px;
+    border-color: rgba(197,171,133,.18);
+    background: #191b1e;
+}
+
+.archive-world .archive-dialog::backdrop {
+    background: rgba(8,10,12,.82);
+    backdrop-filter: blur(5px);
+}
+
+.archive-world .archive-dialog h2 {
+    font-family: var(--font-heading);
+    font-weight: 400;
+    font-size: 32px;
+    letter-spacing: -.025em;
+}
+
+.archive-world .archive-transcript {
+    line-height: 1.9;
+}
+
+.archive-world .archive-footer {
+    padding: 25px 0 10px;
+    opacity: .75;
+}
+
+/* Responsive collection directory */
+
+@media (max-width: 900px) {
+    .archive-world .archive-rooms {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+@media (max-width: 639px) {
+    .archive-world .archive-editorial-hero {
+        padding: 25px;
+        min-height: 260px;
+        border-radius: 16px;
+    }
+
+    .archive-hero-art {
+        right: -105px;
+        width: 280px;
+        opacity: .25;
+    }
+
+    .archive-world .archive-editorial-hero h1 {
+        font-size: 43px;
+    }
+
+    .archive-world .archive-global-search {
+        margin-top: 24px;
+        gap: 4px;
+    }
+
+    .archive-global-search input {
+        font-size: 16px;
+        padding: 10px 7px;
+    }
+
+    .archive-global-search .archive-action {
+        padding: 10px 12px;
+    }
+
+    .archive-world .archive-introduction h2 {
+        font-size: 27px;
+    }
+
+    .archive-world .archive-rooms {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 10px;
+    }
+
+    .archive-world .archive-room,
+    .archive-world .archive-room-wide {
+        min-height: 175px;
+        padding: 17px;
+        border-radius: 13px;
+    }
+
+    .archive-world .archive-room h3 {
+        font-size: 20px;
+    }
+
+    .archive-world .archive-room p {
+        font-size: 11px;
+    }
+
+    .archive-world .archive-room-icon {
+        width: 38px;
+        height: 38px;
+        margin-bottom: 13px;
+    }
+
+    .archive-world .archive-room-icon svg {
+        width: 21px;
+        height: 21px;
+    }
+
+    .archive-world .archive-section {
+        padding: 20px;
+        border-radius: 14px;
+    }
+
+    .archive-world .archive-dialog h2 {
+        font-size: 26px;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .archive-world .archive-room {
+        transition: none;
+        transform: none;
+    }
+}

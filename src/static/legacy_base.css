@@ -110,4 +110,423 @@
         .legacy-brand-name {
             color: var(--accent);
         }
-    
+
+/* ==================================================
+   PHASE VIII-B — Premium Application Shell
+   ================================================== */
+
+:root {
+    --sidebar-width: 248px;
+    --transition: 180ms ease;
+}
+
+/* Desktop navigation */
+
+.legacy-sidebar {
+    background: #141619;
+    border-right: 1px solid rgba(197, 171, 133, 0.10);
+    padding: 32px 18px 20px;
+    gap: 40px;
+}
+
+.legacy-sidebar .legacy-brand {
+    padding: 0 14px;
+}
+
+.legacy-brand-name {
+    font-size: 32px;
+    letter-spacing: -0.8px;
+    font-weight: 400;
+}
+
+.legacy-nav {
+    gap: 6px;
+}
+
+.legacy-nav-label {
+    font-size: 10px;
+    letter-spacing: 1.8px;
+    padding: 8px 14px 14px;
+    color: var(--text-muted);
+}
+
+.legacy-nav-link {
+    position: relative;
+    min-height: 48px;
+    padding: 12px 14px;
+    border-radius: 10px;
+    font-size: 14px;
+    font-weight: 500;
+    transition:
+        background var(--transition),
+        color var(--transition);
+}
+
+.legacy-nav-link:hover {
+    background: rgba(255, 255, 255, 0.035);
+}
+
+.legacy-nav-link.active {
+    background: rgba(197, 171, 133, 0.09);
+}
+
+.legacy-nav-link.active::before {
+    content: "";
+    position: absolute;
+    left: 0;
+    top: 12px;
+    bottom: 12px;
+    width: 2px;
+    border-radius: 2px;
+    background: var(--accent);
+}
+
+.legacy-nav-link svg {
+    width: 19px;
+    height: 19px;
+}
+
+/* Account controls */
+
+.legacy-sidebar-footer {
+    border-color: rgba(255, 255, 255, 0.07);
+}
+
+.legacy-account-menu summary {
+    padding: 10px;
+    border-radius: 10px;
+    transition: background var(--transition);
+}
+
+.legacy-account-avatar {
+    background: rgba(197, 171, 133, 0.08);
+    border-color: rgba(197, 171, 133, 0.30);
+}
+
+.legacy-account-dropdown {
+    border-radius: 12px;
+    padding: 6px;
+    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.30);
+}
+
+/* Mobile application shell */
+
+.legacy-mobile-header {
+    background: #141619;
+    border-bottom-color: rgba(197, 171, 133, 0.10);
+    padding-left: 20px;
+    padding-right: 20px;
+}
+
+.legacy-mobile-header .legacy-brand-name {
+    font-size: 28px;
+}
+
+.legacy-mobile-nav {
+    background: #141619;
+    border-top-color: rgba(197, 171, 133, 0.12);
+}
+
+.legacy-mobile-link {
+    gap: 5px;
+    font-size: 10px;
+    font-weight: 500;
+    transition: color var(--transition);
+}
+
+.legacy-mobile-link svg {
+    box-sizing: content-box;
+    padding: 6px 12px;
+    border-radius: 10px;
+    transition: background var(--transition);
+}
+
+.legacy-mobile-link.active svg {
+    background: rgba(197, 171, 133, 0.10);
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .legacy-nav-link,
+    .legacy-account-menu summary,
+    .legacy-mobile-link,
+    .legacy-mobile-link svg {
+        transition: none;
+    }
+}
+
+
+/* =====================================================
+   LEGACY PHASE VIII-B.2
+   Premium Responsive Design Foundation
+   ===================================================== */
+
+:root {
+    --sidebar-width: 252px;
+    --content-width: 1180px;
+
+    --background: #101215;
+    --surface: #191c20;
+    --surface-raised: #22262b;
+
+    --border: rgba(255,255,255,.075);
+    --accent: #c5ab85;
+    --accent-hover: #d8c19f;
+
+    --text-primary: #e8e5df;
+    --text-secondary: #a6a8ad;
+    --text-muted: #777c84;
+
+    --transition: 200ms cubic-bezier(.2,.7,.2,1);
+}
+
+/* Global refinement */
+
+body.legacy-app {
+    letter-spacing: -.012em;
+}
+
+.legacy-content {
+    max-width: var(--content-width);
+}
+
+.legacy-page-title {
+    letter-spacing: -.045em;
+}
+
+.legacy-eyebrow {
+    letter-spacing: .15em;
+    font-size: 10px;
+}
+
+.legacy-card {
+    background: linear-gradient(
+        145deg,
+        rgba(255,255,255,.025),
+        transparent 65%
+    ), var(--surface);
+    border-color: var(--border);
+    border-radius: 15px;
+    box-shadow: 0 8px 30px rgba(0,0,0,.10);
+}
+
+/* Desktop application shell */
+
+.legacy-sidebar {
+    width: var(--sidebar-width);
+    padding: 34px 20px 22px;
+    gap: 48px;
+    background: #141619;
+    border-right: 1px solid var(--border);
+}
+
+.legacy-sidebar .legacy-brand {
+    padding: 0 14px;
+}
+
+.legacy-brand-name {
+    font-size: 32px;
+    letter-spacing: -.045em;
+}
+
+.legacy-nav {
+    gap: 7px;
+}
+
+.legacy-nav-label {
+    padding: 8px 14px 14px;
+    font-size: 10px;
+    letter-spacing: .17em;
+}
+
+.legacy-nav-link {
+    min-height: 48px;
+    padding: 12px 14px;
+    border-radius: 9px;
+    gap: 13px;
+    font-size: 14px;
+    transition:
+        background var(--transition),
+        color var(--transition);
+}
+
+.legacy-nav-link:hover {
+    background: rgba(255,255,255,.045);
+}
+
+.legacy-nav-link.active {
+    background: rgba(197,171,133,.085);
+    color: var(--accent) !important;
+}
+
+.legacy-nav-link.active::before {
+    content: "";
+    position: absolute;
+    left: 0;
+    top: 12px;
+    bottom: 12px;
+    width: 2px;
+    border-radius: 2px;
+    background: var(--accent);
+}
+
+.legacy-nav-link svg {
+    width: 19px;
+    height: 19px;
+}
+
+/* Account menu */
+
+.legacy-account-menu summary {
+    min-height: 48px;
+    padding: 9px;
+    border-radius: 10px;
+    transition: background var(--transition);
+}
+
+.legacy-account-menu summary:hover {
+    background: rgba(255,255,255,.045);
+}
+
+.legacy-account-avatar {
+    background: rgba(197,171,133,.10);
+    border-color: rgba(197,171,133,.30);
+}
+
+.legacy-account-dropdown {
+    border-radius: 12px;
+    border-color: var(--border);
+    box-shadow: 0 18px 45px rgba(0,0,0,.35);
+}
+
+/* Main content */
+
+@media (min-width: 1024px) {
+    .legacy-main {
+        margin-left: var(--sidebar-width);
+        padding: 48px clamp(32px, 5vw, 72px);
+    }
+}
+
+/* Mobile header */
+
+.legacy-mobile-header {
+    min-height: 66px;
+    padding-left: 20px;
+    padding-right: 20px;
+    background: rgba(20,22,25,.97);
+    border-bottom: 1px solid var(--border);
+    backdrop-filter: blur(18px);
+    -webkit-backdrop-filter: blur(18px);
+}
+
+.legacy-mobile-header .legacy-brand-name {
+    font-size: 29px;
+}
+
+/* Mobile bottom navigation */
+
+.legacy-mobile-nav {
+    min-height: 68px;
+    padding: 7px 5px;
+    padding-bottom: calc(
+        7px + env(safe-area-inset-bottom, 0px)
+    );
+    background: rgba(20,22,25,.97);
+    border-top: 1px solid var(--border);
+    backdrop-filter: blur(20px);
+    -webkit-backdrop-filter: blur(20px);
+}
+
+.legacy-mobile-link {
+    min-height: 52px;
+    gap: 4px;
+    font-size: 10px;
+    font-weight: 500;
+    letter-spacing: .01em;
+}
+
+.legacy-mobile-link svg {
+    width: 21px;
+    height: 21px;
+    padding: 5px 12px;
+    box-sizing: content-box;
+    border-radius: 10px;
+    transition: background var(--transition);
+}
+
+.legacy-mobile-link.active svg {
+    background: rgba(197,171,133,.11);
+}
+
+.legacy-mobile-link.active {
+    color: var(--accent) !important;
+}
+
+/* Touch and interaction refinement */
+
+.legacy-button {
+    min-height: 46px;
+    border-radius: 9px;
+    transition:
+        background var(--transition),
+        border-color var(--transition),
+        transform var(--transition);
+}
+
+.legacy-button:not(:disabled):active {
+    transform: scale(.985);
+}
+
+.legacy-field input,
+.legacy-field textarea,
+.legacy-field select {
+    border-color: var(--border);
+    border-radius: 10px;
+}
+
+.legacy-field input:focus,
+.legacy-field textarea:focus,
+.legacy-field select:focus {
+    border-color: rgba(197,171,133,.65);
+    outline: none;
+}
+
+/* Mobile content refinements */
+
+@media (max-width: 639px) {
+    .legacy-main {
+        padding: 25px 19px;
+        padding-bottom: calc(
+            88px + env(safe-area-inset-bottom, 0px)
+        );
+    }
+
+    .legacy-content {
+        width: 100%;
+    }
+
+    .legacy-page-header {
+        margin-bottom: 22px;
+    }
+
+    .legacy-page-title {
+        font-size: 34px;
+    }
+
+    .legacy-card {
+        padding: 19px;
+        border-radius: 13px;
+    }
+}
+
+/* Accessibility */
+
+@media (prefers-reduced-motion: reduce) {
+    .legacy-app *,
+    .legacy-app *::before,
+    .legacy-app *::after {
+        transition: none !important;
+        animation: none !important;
+    }
+}
+

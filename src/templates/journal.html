@@ -258,15 +258,17 @@
         }
     }
 </style>
+<link rel="stylesheet" href="{{ url_for('static', filename='journal_editorial.css') }}?v=c0774384351a">
+<link rel="stylesheet" href="{{ url_for('static', filename='journal_writing.css') }}?v=c212ee598725">
 {% endblock %}
 
 
 {% block content %}
 
-<header class="legacy-page-header journal-header">
+<header class="legacy-page-header journal-header journal-editorial-hero">
     <div>
         <div class="legacy-eyebrow">
-            Your Legacy
+            THE ART OF REMEMBERING
         </div>
 
         <h1 class="legacy-page-title">
@@ -274,8 +276,8 @@
         </h1>
 
         <p class="legacy-page-description">
-            Preserve your thoughts, experiences
-            and the moments that matter.
+            A space for your thoughts, your experiences,
+            and the moments you want to remember.
         </p>
     </div>
 
@@ -293,9 +295,16 @@
 
 <section id="journalLibrarySection">
 
-    <h2 class="legacy-card-title">
-        Your journals
-    </h2>
+    <div class="journal-section-heading">
+        <div>
+            <div class="journal-section-eyebrow">WRITTEN MEMORIES</div>
+            <h2>Your collection</h2>
+            <p>Return to a chapter of your life.</p>
+        </div>
+        <span class="journal-section-symbol">
+            {{ nav_icon("book") }}
+        </span>
+    </div>
 
     <p id="journalLoading" class="legacy-muted">
         Loading your journals...
@@ -473,9 +482,16 @@
 
 <section class="journal-voice-section">
 
-    <h2 class="legacy-card-title">
-        Voice journals
-    </h2>
+    <div class="journal-section-heading">
+        <div>
+            <div class="journal-section-eyebrow">SPOKEN MEMORIES</div>
+            <h2>In your own words</h2>
+            <p>Preserve the thoughts and stories you would rather speak.</p>
+        </div>
+        <span class="journal-section-symbol">
+            {{ nav_icon("mic") }}
+        </span>
+    </div>
 
     {% include "voice_recorder.html" %}
 

@@ -1,0 +1,534 @@
+
+/* Legacy — Editorial Identity */
+
+.identity-hero {
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
+    min-height: 280px;
+    display: flex;
+    align-items: center;
+    padding: clamp(26px, 5vw, 48px);
+    border: 1px solid rgba(197,171,133,.16);
+    border-radius: 20px;
+    background:
+        radial-gradient(
+            ellipse at 85% 45%,
+            #393329,
+            transparent 60%
+        ),
+        #181a1d;
+}
+
+.identity-hero-art {
+    position: absolute;
+    right: 2%;
+    top: 50%;
+    width: 340px;
+    height: 340px;
+    transform: translateY(-50%);
+    color: #c5ab85;
+    opacity: .48;
+    z-index: -1;
+    pointer-events: none;
+}
+
+.identity-hero-copy {
+    max-width: 510px;
+}
+
+.identity-hero h1 {
+    font-family: var(--font-heading);
+    font-size: clamp(42px, 5vw, 62px);
+    font-weight: 400;
+    letter-spacing: -.045em;
+    line-height: 1.08;
+    margin: 16px 0;
+}
+
+.identity-hero p {
+    max-width: 390px;
+    color: var(--text-secondary);
+    font-size: 14px;
+    line-height: 1.8;
+}
+
+.identity-hero .legacy-eyebrow {
+    font-size: 10px;
+    letter-spacing: .19em;
+}
+
+.identity-navigation {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    padding: 4px 0;
+}
+
+.identity-navigation a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    padding: 9px 18px;
+    border: 1px solid var(--border);
+    border-radius: 24px;
+    color: var(--text-secondary);
+    font-size: 12px;
+    transition: background 180ms ease;
+}
+
+.identity-navigation a:hover {
+    background: var(--surface-raised);
+    color: var(--accent);
+}
+
+/* Psychological workspace */
+
+.personality-workspace {
+    margin: 12px 0 20px;
+    min-width: 0;
+}
+
+.personality-workspace .psych-intro {
+    margin-bottom: 24px;
+}
+
+.personality-workspace .psych-intro h2 {
+    font-family: var(--font-heading);
+    font-size: 32px;
+    font-weight: 400;
+    letter-spacing: -.035em;
+}
+
+.personality-workspace .psych-description {
+    color: var(--text-secondary);
+    font-size: 13px;
+    line-height: 1.8;
+}
+
+.personality-workspace .psych-progress {
+    background: #181a1d;
+    border: 1px solid rgba(197,171,133,.12);
+    border-radius: 15px;
+    padding: 25px;
+    margin-bottom: 36px;
+}
+
+.personality-workspace .psych-progress-header {
+    align-items: center;
+}
+
+.personality-workspace .psych-progress-header strong {
+    font-size: 14px;
+    font-weight: 500;
+}
+
+.personality-workspace .psych-track {
+    height: 4px;
+    background: #303236;
+}
+
+.personality-workspace .psych-fill {
+    background: linear-gradient(
+        90deg,
+        #897052,
+        #d8c19f
+    );
+}
+
+/* Core personality — unified analytical surface */
+
+.personality-workspace .psych-core-section {
+    margin-bottom: 36px;
+    scroll-margin-top: 24px;
+}
+
+.personality-workspace .psych-core-heading {
+    margin-bottom: 22px;
+}
+
+.personality-workspace .psych-core-heading h3 {
+    font-size: 29px;
+    letter-spacing: -.03em;
+}
+
+.personality-workspace .psych-core-status {
+    font-size: 10px;
+    white-space: normal;
+    border-color: rgba(197,171,133,.16);
+}
+
+.personality-workspace .psych-core-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0;
+    padding: 8px 24px;
+    border: 1px solid var(--border);
+    border-radius: 17px;
+    background: #181a1d;
+}
+
+.personality-workspace .psych-core-card {
+    padding: 26px 20px;
+    border: 0;
+    border-bottom: 1px solid var(--border);
+    border-radius: 0;
+    background: transparent;
+}
+
+.personality-workspace .psych-core-card:nth-child(odd) {
+    border-right: 1px solid var(--border);
+}
+
+.personality-workspace .psych-core-card:last-child {
+    border-bottom: 0;
+    border-right: 0;
+    grid-column: 1 / -1;
+}
+
+.personality-workspace .psych-core-card h4 {
+    font-size: 15px;
+    font-weight: 500;
+}
+
+.personality-workspace .psych-core-score {
+    font-family: var(--font-heading);
+    font-size: 34px;
+    font-weight: 400;
+}
+
+.personality-workspace .psych-core-track {
+    height: 5px;
+    margin: 20px 0 12px;
+    background: #303236;
+}
+
+.personality-workspace .psych-core-fill {
+    background: linear-gradient(
+        90deg,
+        #8e7658,
+        #d8c19f
+    );
+}
+
+.personality-workspace .psych-core-source {
+    font-size: 11px;
+}
+
+.personality-workspace .psych-evidence {
+    font-size: 11px;
+    line-height: 1.7;
+}
+
+.personality-workspace .psych-core-disclaimer {
+    padding: 0 4px;
+    font-size: 12px;
+    color: var(--text-secondary);
+}
+
+/* Detailed personality dimensions */
+
+.identity-section-heading {
+    margin: 40px 0 18px;
+}
+
+.identity-section-heading h2 {
+    font-family: var(--font-heading);
+    font-size: 29px;
+    font-weight: 400;
+    letter-spacing: -.03em;
+}
+
+.identity-section-heading p {
+    color: var(--text-secondary);
+    font-size: 13px;
+    margin: 8px 0;
+}
+
+.personality-workspace .psych-group {
+    background: #181a1d;
+    border: 1px solid var(--border);
+    border-radius: 13px;
+    margin-bottom: 10px;
+}
+
+.personality-workspace .psych-group > summary {
+    min-height: 60px;
+    padding: 20px 23px;
+    font-size: 15px;
+    font-weight: 500;
+}
+
+.personality-workspace .psych-trait-grid {
+    gap: 0;
+    padding: 0 20px 10px;
+}
+
+.personality-workspace .psych-trait {
+    padding: 24px 18px;
+    border: 0;
+    border-top: 1px solid var(--border);
+    border-radius: 0;
+    background: transparent;
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+.personality-workspace .psych-trait-name {
+    font-size: 14px;
+    font-weight: 500;
+}
+
+.personality-workspace .psych-score {
+    font-family: var(--font-heading);
+    font-size: 29px;
+}
+
+.personality-workspace .psych-scale {
+    height: 4px;
+}
+
+.personality-workspace .psych-marker {
+    width: 10px;
+    height: 10px;
+    top: -3px;
+    box-shadow: 0 0 0 3px rgba(197,171,133,.10);
+}
+
+.personality-workspace .psych-detail {
+    padding-top: 12px;
+    border-top: 1px solid var(--border);
+}
+
+.personality-workspace .psych-detail summary {
+    padding: 5px 0;
+    font-size: 12px;
+}
+
+.personality-workspace .psych-section-title {
+    font-family: var(--font-heading);
+    font-size: 30px;
+    font-weight: 400;
+    letter-spacing: -.03em;
+    margin: 40px 0 22px;
+}
+
+.personality-workspace .psych-formulation {
+    padding: 26px;
+    border-radius: 14px;
+    background: #181a1d;
+    border-color: var(--border);
+}
+
+.personality-workspace .psych-formulation h3 {
+    font-family: var(--font-heading);
+    font-size: 23px;
+    font-weight: 400;
+}
+
+.personality-workspace .psych-interpretation {
+    font-size: 14px;
+    line-height: 1.85;
+    overflow-wrap: anywhere;
+}
+
+/* Secondary assessment tools */
+
+.identity-assessments {
+    scroll-margin-top: 24px;
+    margin-bottom: 30px;
+}
+
+.identity-assessment-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px;
+}
+
+.identity-assessment {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    padding: 27px;
+    border-radius: 15px;
+    border: 1px solid var(--border);
+    background: #181a1d;
+}
+
+.identity-assessment-icon {
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    border-radius: 11px;
+    color: var(--accent);
+    background: rgba(197,171,133,.08);
+    margin-bottom: 20px;
+}
+
+.identity-assessment h3 {
+    font-family: var(--font-heading);
+    font-size: 25px;
+    font-weight: 400;
+    letter-spacing: -.025em;
+    margin-bottom: 12px;
+}
+
+.identity-assessment p {
+    color: var(--text-secondary);
+    font-size: 13px;
+    line-height: 1.8;
+}
+
+.identity-assessment .legacy-button {
+    margin-top: auto;
+    font-size: 12px;
+}
+
+/* Mobile Identity */
+
+@media (max-width: 700px) {
+    .identity-hero {
+        min-height: 260px;
+        padding: 25px;
+        border-radius: 16px;
+        align-items: flex-end;
+    }
+
+    .identity-hero-art {
+        right: -100px;
+        width: 310px;
+        height: 310px;
+        opacity: .25;
+    }
+
+    .identity-hero h1 {
+        font-size: 42px;
+    }
+
+    .identity-hero p {
+        font-size: 13px;
+    }
+
+    .identity-navigation {
+        flex-wrap: nowrap;
+        overflow-x: auto;
+        padding: 4px 0 10px;
+    }
+
+    .identity-navigation a {
+        flex-shrink: 0;
+        padding: 9px 14px;
+    }
+
+    .personality-workspace .psych-intro h2 {
+        font-size: 28px;
+    }
+
+    .personality-workspace .psych-progress {
+        padding: 20px;
+    }
+
+    .personality-workspace .psych-core-grid {
+        grid-template-columns: minmax(0, 1fr);
+        padding: 0 19px;
+    }
+
+    .personality-workspace .psych-core-card {
+        padding: 23px 0;
+    }
+
+    .personality-workspace .psych-core-card:nth-child(odd) {
+        border-right: 0;
+    }
+
+    .personality-workspace .psych-core-score {
+        font-size: 31px;
+    }
+
+    .personality-workspace .psych-trait-grid {
+        grid-template-columns: minmax(0, 1fr);
+        padding: 0 17px 10px;
+    }
+
+    .personality-workspace .psych-trait {
+        padding: 22px 0;
+    }
+
+    .personality-workspace .psych-formulation {
+        padding: 22px;
+    }
+
+    .identity-assessment-grid {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .identity-assessment {
+        padding: 23px;
+    }
+}
+
+
+/* Integrated assessment actions */
+
+.identity-hero-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-top: 25px;
+}
+
+.identity-hero-actions .legacy-button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 9px;
+    min-height: 46px;
+    padding: 12px 18px;
+    font-size: 12px;
+}
+
+.identity-hero-actions svg {
+    width: 17px;
+    height: 17px;
+    flex-shrink: 0;
+}
+
+.identity-hero-actions .legacy-button:not(
+    .legacy-button-primary
+) {
+    background: rgba(197,171,133,.045);
+    border-color: rgba(197,171,133,.30);
+    color: var(--accent);
+}
+
+.identity-assessment-information {
+    padding: 16px 20px;
+    border-top: 1px solid var(--border);
+    color: var(--text-secondary);
+    font-size: 13px;
+    line-height: 1.8;
+}
+
+.identity-assessment-information summary {
+    cursor: pointer;
+    color: var(--accent);
+}
+
+.identity-assessment-information h3 {
+    margin-top: 20px;
+    font-size: 14px;
+    font-weight: 500;
+}
+
+@media (max-width: 700px) {
+    .identity-hero-actions {
+        gap: 9px;
+        margin-top: 22px;
+    }
+
+    .identity-hero-actions .legacy-button {
+        flex: 1 1 135px;
+        padding: 11px 12px;
+    }
+}
