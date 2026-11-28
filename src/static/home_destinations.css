@@ -311,13 +311,13 @@
 
 .home-archive-photo {
     background-image:
-        url("images/legacy/legacy-archive.webp");
+        url("images/archive/archive-hero.webp");
     background-position: center 48%;
 }
 
 .home-guidance-photo {
     background-image:
-        url("images/legacy/legacy-guidance.webp");
+        url("images/legacy/legacy-guidance-chairs.webp");
     background-position: center;
 }
 
@@ -494,7 +494,7 @@
     inset: 0;
     z-index: -2;
     background:
-        url("images/legacy/legacy-archive.webp")
+        url("images/archive/archive-hero.webp")
         center / cover no-repeat;
 }
 
@@ -547,7 +547,7 @@
     inset: 0;
     z-index: -2;
     background:
-        url("images/legacy/legacy-guidance.webp")
+        url("images/legacy/legacy-guidance-chairs.webp")
         center / cover no-repeat;
     opacity: .55;
 }
@@ -838,6 +838,107 @@
 
 .home-identity p {
     color: #c7bfb2;
+}
+
+@media (max-width: 760px) {
+    .home-identity #homeBrain {
+        height: 265px;
+    }
+}
+
+/* Guidance photographic consistency */
+
+.home-main-grid > .home-guidance::before {
+    opacity: 1;
+}
+
+.home-main-grid > .home-guidance::after {
+    background: linear-gradient(
+        180deg,
+        rgba(12,13,15,.92),
+        rgba(12,13,15,.12) 43%,
+        rgba(12,13,15,.35) 62%,
+        rgba(12,13,15,.96) 100%
+    );
+}
+
+
+/* Cinematic Home identity preview */
+
+.home-main-grid > .home-identity {
+    background:
+        radial-gradient(
+            ellipse at 50% 45%,
+            rgba(130,79,39,.32),
+            transparent 66%
+        ),
+        linear-gradient(
+            145deg,
+            #30251c,
+            #1b1714 48%,
+            #101215 100%
+        );
+}
+
+.home-identity::before {
+    opacity: .25;
+}
+
+.home-identity #homeBrain {
+    height: 310px;
+    filter: drop-shadow(
+        0 0 14px rgba(185,119,58,.10)
+    );
+}
+
+@media (max-width: 760px) {
+    .home-identity #homeBrain {
+        height: 280px;
+    }
+}
+
+/* Immersive Home neural environment */
+
+.home-main-grid > .home-identity {
+    background:
+        radial-gradient(
+            ellipse at 50% 45%,
+            #3b2b1e 0%,
+            #211b16 48%,
+            #111214 100%
+        );
+    border: 1px solid rgba(255,255,255,.055);
+}
+
+.home-main-grid > .home-identity::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    display: block;
+    z-index: -2;
+    opacity: 1;
+    background:
+        url("images/legacy/identity-neural-field.svg")
+        center / cover no-repeat;
+    pointer-events: none;
+}
+
+.home-main-grid > .home-identity::after {
+    background: linear-gradient(
+        180deg,
+        rgba(12,13,15,.82) 0%,
+        rgba(12,13,15,.08) 28%,
+        rgba(12,13,15,.08) 65%,
+        rgba(12,13,15,.94) 100%
+    );
+}
+
+.home-identity #homeBrain {
+    height: 290px;
+    background: transparent;
+    filter: drop-shadow(
+        0 0 20px rgba(185,119,58,.14)
+    );
 }
 
 @media (max-width: 760px) {

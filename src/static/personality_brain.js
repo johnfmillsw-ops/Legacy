@@ -87,16 +87,27 @@
             0.12 * gauss(u, -0.95, 0.3)
         );
 
-        const x = width * Math.sin(p);
+        const x = width * Math.sin(p) * (
+            preview
+                ? 0.94 + 0.18 * gauss(u, 0.55, 0.45)
+                       - 0.09 * gauss(u, -0.75, 0.35)
+                : 1
+        );
         const y = -s * Math.cos(p);
-        const crown = y < 0 ? 1.02 : 0.66;
+        const crown = preview
+            ? (y < 0
+                ? 1.10 + 0.12 * gauss(u, 0.35, 0.55)
+                : 0.59 + 0.13 * gauss(u, 0.45, 0.40))
+            : (y < 0 ? 1.02 : 0.66);
 
         const fold =
             0.034 * Math.sin(31 * t + 4 * Math.sin(6 * p)) +
             0.027 * Math.sin(24 * p + 4 * Math.sin(8 * t)) +
             0.017 * Math.sin(48 * t - 11 * p);
 
-        const fissure = 0.032 + 0.025 * gauss(u, 0.1, 0.6);
+        const fissure = preview
+            ? 0.047 + 0.035 * gauss(u, 0.1, 0.6)
+            : 0.032 + 0.025 * gauss(u, 0.1, 0.6);
 
         const temporal =
             0.19 * gauss(u, 0.18, 0.55) *
@@ -107,8 +118,15 @@
 
         return [
             side * (fissure + x * (1 + fold)),
-            y * crown * (1 + fold) - 0.15 + frontal + temporal,
-            1.47 * u
+            y * crown * (1 + fold) - 0.15
+                + frontal + temporal
+                - (preview
+                    ? 0.13 * gauss(u, -0.28, 0.27)
+                        * Math.max(0, y)
+                    : 0),
+            1.47 * u + (preview
+                ? 0.10 * gauss(u, 0.65, 0.40)
+                : 0)
         ];
     }
 
@@ -191,9 +209,9 @@
         const r = 1 + 0.025 * Math.sin(t * 43);
 
         return [
-            0.64 * Math.sin(t) * Math.cos(p) * r,
-            0.48 + 0.37 * Math.cos(t) * r,
-            -0.85 + 0.54 * Math.sin(t) * Math.sin(p) * r
+            (preview ? 0.57 : 0.64) * Math.sin(t) * Math.cos(p) * r,
+            (preview ? 0.57 : 0.48) + 0.37 * Math.cos(t) * r,
+            (preview ? -0.98 : -0.85) + 0.54 * Math.sin(t) * Math.sin(p) * r
         ];
     }
 
@@ -221,7 +239,7 @@
 
         return [
             r * Math.cos(p),
-            0.48 + 0.72 * t,
+            0.48 + (preview ? 0.51 : 0.72) * t,
             -0.32 + 0.21 * t + r * 0.8 * Math.sin(p)
         ];
     }
@@ -298,8 +316,8 @@
 
             ctx.closePath();
             ctx.fillStyle = front
-                ? "rgba(197,171,133,0.035)"
-                : "rgba(197,171,133,0.015)";
+                ? (preview ? "rgba(180,126,77,0.045)" : "rgba(197,171,133,0.035)")
+                : (preview ? "rgba(180,126,77,0.018)" : "rgba(197,171,133,0.015)");
 
             ctx.fill();
         });
@@ -320,9 +338,9 @@
             }
 
             ctx.strokeStyle =
-                `rgba(211,187,150,${curve.alpha * (front ? 1 : 0.4)})`;
+                `rgba(${preview ? "201,151,99" : "211,187,150"},${curve.alpha * (front ? 1 : 0.4)})`;
 
-            ctx.lineWidth = 0.8;
+            ctx.lineWidth = preview ? 1.05 : 0.8;
             ctx.stroke();
         });
     }
@@ -351,7 +369,7 @@
             W / 2, H * 0.46, Math.min(W, H) * 0.55
         );
 
-        background.addColorStop(0, "#c5ab8512");
+        background.addColorStop(0, preview ? "#a66c3510" : "#c5ab8512");
         background.addColorStop(1, "#c5ab8500");
 
         ctx.fillStyle = background;
@@ -402,7 +420,7 @@
                 p.x, p.y, radius * 5
             );
 
-            glow.addColorStop(0, active ? "#ffe2b2bb" : "#d6b48166");
+            glow.addColorStop(0, preview ? (active ? "#dba66b66" : "#b7804038") : (active ? "#ffe2b2bb" : "#d6b48166"));
             glow.addColorStop(1, "#d6b48100");
 
             ctx.fillStyle = glow;
@@ -410,7 +428,7 @@
             ctx.arc(p.x, p.y, radius * 5, 0, Math.PI * 2);
             ctx.fill();
 
-            ctx.fillStyle = active ? "#fff0d5" : "#e0bd89";
+            ctx.fillStyle = preview ? (active ? "#edc18c" : "#c99358") : (active ? "#fff0d5" : "#e0bd89");
             ctx.beginPath();
             ctx.arc(p.x, p.y, radius, 0, Math.PI * 2);
             ctx.fill();
