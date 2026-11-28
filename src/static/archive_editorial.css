@@ -362,3 +362,400 @@
         transform: none;
     }
 }
+
+
+/* Cinematic Archive composition */
+
+.archive-world .archive-editorial-hero {
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
+    min-height: 360px;
+    padding: clamp(28px, 5vw, 56px);
+    border: 0;
+    border-radius: 18px;
+    background:
+        linear-gradient(
+            90deg,
+            rgba(12,13,15,.96) 0%,
+            rgba(12,13,15,.82) 28%,
+            rgba(12,13,15,.25) 68%,
+            rgba(12,13,15,.08) 100%
+        ),
+        url("images/archive/archive-hero.webp")
+        center / cover no-repeat;
+}
+
+.archive-world .archive-hero-art {
+    display: none;
+}
+
+.archive-world .archive-hero-copy {
+    position: relative;
+    max-width: 500px;
+}
+
+.archive-world .archive-editorial-hero h1 {
+    color: #f0e8db;
+    font-size: clamp(42px, 5vw, 64px);
+    font-weight: 400;
+}
+
+.archive-world .archive-editorial-hero p {
+    color: #d2c9bb;
+    font-size: 15px;
+    line-height: 1.8;
+}
+
+.archive-world .archive-subject {
+    color: #dfc7a4;
+}
+
+.archive-world .archive-global-search {
+    background: rgba(16,18,21,.88);
+    border-color: rgba(197,171,133,.28);
+    backdrop-filter: blur(12px);
+}
+
+.archive-world .archive-global-search input {
+    color: #eee7dc;
+}
+
+.archive-world .archive-global-search input::placeholder {
+    color: #b9b2a7;
+}
+
+.archive-world .archive-global-search .archive-action {
+    background: #d4bd98;
+    color: #211b14 !important;
+    font-weight: 600;
+    text-shadow: none;
+}
+
+.archive-world .archive-global-search .archive-action:hover {
+    background: #e7d3b3;
+}
+
+/* Collection directory */
+
+.archive-world .archive-introduction {
+    margin: 36px 0 24px;
+}
+
+.archive-world .archive-rooms {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 20px;
+}
+
+.archive-world .archive-room,
+.archive-world .archive-room-wide {
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    align-items: flex-start;
+    min-height: 300px;
+    padding: 25px;
+    border-radius: 16px;
+    border: 1px solid rgba(197,171,133,.10);
+    background: #171513;
+    text-decoration: none;
+    transition:
+        transform 220ms ease,
+        border-color 220ms ease,
+        box-shadow 220ms ease;
+}
+
+.archive-world .archive-room::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -2;
+    pointer-events: none;
+    background-image: var(--archive-photo);
+    background-position: center;
+    background-size: cover;
+    background-repeat: no-repeat;
+    transition: transform 600ms ease;
+}
+
+.archive-world .archive-room::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    background: linear-gradient(
+        180deg,
+        rgba(12,13,15,.04) 0%,
+        rgba(12,13,15,.10) 28%,
+        rgba(12,13,15,.75) 58%,
+        rgba(12,13,15,.98) 100%
+    );
+}
+
+.archive-world .archive-room-icon,
+.archive-world .archive-room-number {
+    display: none;
+}
+
+.archive-world .archive-room h3 {
+    color: #f0e8db;
+    font-family: var(--font-heading);
+    font-size: clamp(23px, 2.2vw, 29px);
+    font-weight: 400;
+    line-height: 1.2;
+    letter-spacing: -.025em;
+    margin: 0 0 9px;
+    text-shadow: 0 2px 12px rgba(0,0,0,.45);
+}
+
+.archive-world .archive-room p {
+    color: #d0c7ba;
+    font-size: 13px;
+    line-height: 1.65;
+    margin: 0 0 18px;
+}
+
+.archive-world .archive-room-link {
+    color: #e2cba7;
+    font-size: 13px;
+    font-weight: 500;
+    margin-top: 0;
+}
+
+.archive-world .archive-room:hover {
+    background: #171513;
+    border-color: rgba(197,171,133,.38);
+    transform: translateY(-3px);
+    box-shadow: 0 12px 30px rgba(0,0,0,.20);
+}
+
+.archive-world .archive-room:hover::before {
+    transform: scale(1.035);
+}
+
+.archive-world .archive-room:focus-visible {
+    outline: 2px solid #d4bd98;
+    outline-offset: 4px;
+}
+
+
+.archive-world .archive-room[href="#archive-library"] {
+    --archive-photo:
+        url("images/archive/archive-library-clean.webp");
+}
+
+.archive-world .archive-room[href="#archive-oral"] {
+    --archive-photo:
+        url("images/archive/archive-oral-histories-clean.webp");
+}
+
+.archive-world .archive-room[href="#archive-gallery"] {
+    --archive-photo:
+        url("images/archive/archive-gallery-clean.webp");
+}
+
+.archive-world .archive-room[href="#archive-documents"] {
+    --archive-photo:
+        url("images/archive/archive-special-collections-clean.webp");
+}
+
+.archive-world .archive-room[href="#archive-timeline"] {
+    --archive-photo:
+        url("images/archive/archive-life-in-time-clean.webp");
+}
+
+.archive-world .archive-room[href="#archive-memories"] {
+    --archive-photo:
+        url("images/archive/archive-memory-collection-clean.webp");
+}
+
+
+/* Responsive photographic layout */
+
+@media (max-width: 1000px) {
+    .archive-world .archive-rooms {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+@media (max-width: 639px) {
+    .archive-world .archive-editorial-hero {
+        min-height: 340px;
+        padding: 26px;
+        border-radius: 16px;
+        background:
+            linear-gradient(
+                0deg,
+                rgba(12,13,15,.98),
+                rgba(12,13,15,.65) 58%,
+                rgba(12,13,15,.18)
+            ),
+            url("images/archive/archive-hero.webp")
+            68% center / cover no-repeat;
+    }
+
+    .archive-world .archive-editorial-hero h1 {
+        font-size: 43px;
+    }
+
+    .archive-world .archive-rooms {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 17px;
+    }
+
+    .archive-world .archive-room,
+    .archive-world .archive-room-wide {
+        min-height: 275px;
+        padding: 25px;
+    }
+
+    .archive-world .archive-room h3 {
+        font-size: 28px;
+    }
+
+    .archive-world .archive-room p {
+        font-size: 13px;
+    }
+
+    .archive-world .archive-global-search .archive-action {
+        padding: 10px 12px;
+        min-height: 44px;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .archive-world .archive-room,
+    .archive-world .archive-room::before {
+        transition: none;
+    }
+
+    .archive-world .archive-room:hover,
+    .archive-world .archive-room:hover::before {
+        transform: none;
+    }
+}
+
+
+
+
+/* Dynamic collection photography */
+
+.archive-world .archive-rooms .archive-room {
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
+    padding: 0;
+    min-height: 320px;
+    justify-content: flex-end;
+    align-items: stretch;
+    background: #171513;
+}
+
+.archive-world .archive-rooms .archive-room::before,
+.archive-world .archive-rooms .archive-room::after {
+    display: none;
+    content: none;
+}
+
+.archive-world .archive-room .archive-room-art {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    z-index: -1;
+    background-image:
+        linear-gradient(
+            180deg,
+            rgba(12,13,15,.02) 0%,
+            rgba(12,13,15,.10) 30%,
+            rgba(12,13,15,.78) 65%,
+            rgba(12,13,15,.98) 100%
+        ),
+        var(--collection-photo);
+    background-size: cover;
+    background-position: center;
+    background-repeat: no-repeat;
+    pointer-events: none;
+    transition: transform 500ms ease;
+}
+
+.archive-world .archive-room:hover .archive-room-art {
+    transform: scale(1.035);
+}
+
+.archive-world .archive-room .archive-room-copy {
+    position: relative;
+    flex: 0 0 auto;
+    padding: 26px;
+    width: 100%;
+    box-sizing: border-box;
+    background: transparent;
+}
+
+.archive-world .archive-room-copy h3 {
+    color: #f0e8db;
+    font-size: 27px;
+    font-weight: 400;
+}
+
+.archive-world .archive-room-copy p {
+    color: #d8d0c4;
+    font-size: 13px;
+    line-height: 1.65;
+}
+
+.archive-world .archive-room-copy .archive-room-link {
+    color: #e2cba7;
+    font-size: 13px;
+    font-weight: 500;
+}
+
+
+.archive-world .archive-room[data-collection="library"] {
+    --collection-photo: url("images/archive/archive-library-clean.webp");
+}
+
+.archive-world .archive-room[data-collection="oral"] {
+    --collection-photo: url("images/archive/archive-oral-histories-clean.webp");
+}
+
+.archive-world .archive-room[data-collection="gallery"] {
+    --collection-photo: url("images/archive/archive-gallery-clean.webp");
+}
+
+.archive-world .archive-room[data-collection="documents"] {
+    --collection-photo: url("images/archive/archive-special-collections-clean.webp");
+}
+
+.archive-world .archive-room[data-collection="timeline"] {
+    --collection-photo: url("images/archive/archive-life-in-time-clean.webp");
+}
+
+.archive-world .archive-room[data-collection="memories"] {
+    --collection-photo: url("images/archive/archive-memory-collection-clean.webp");
+}
+
+
+@media (max-width: 639px) {
+    .archive-world .archive-rooms .archive-room {
+        min-height: 280px;
+    }
+
+    .archive-world .archive-room .archive-room-copy {
+        padding: 24px;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .archive-world .archive-room .archive-room-art {
+        transition: none;
+    }
+
+    .archive-world .archive-room:hover .archive-room-art {
+        transform: none;
+    }
+}

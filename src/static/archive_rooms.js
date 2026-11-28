@@ -107,6 +107,7 @@ document.addEventListener("DOMContentLoaded", () => {
         if (!key) continue;
 
         link.href = "/archive?room=" + key;
+        link.dataset.collection = key;
 
         const heading = link.querySelector("h3");
         const description = link.querySelector("p");
@@ -116,15 +117,7 @@ document.addEventListener("DOMContentLoaded", () => {
         const art = document.createElement("div");
         art.className = "archive-room-art";
 
-        art.innerHTML = `
-            <svg viewBox="0 0 240 150"
-                 fill="none"
-                 stroke="#bda27a"
-                 stroke-width="1.4"
-                 aria-hidden="true">
-                ${illustrations[key]}
-            </svg>
-        `;
+        art.setAttribute("aria-hidden", "true");
 
         const copy = document.createElement("div");
         copy.className = "archive-room-copy";
