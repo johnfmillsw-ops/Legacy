@@ -1,0 +1,91 @@
+
+.psych-report-disclosure {
+    margin: 14px 0;
+    border: 1px solid rgba(197,171,133,.18);
+    border-radius: 14px;
+    background: #181a1d;
+    overflow: hidden;
+}
+
+.psych-report-summary {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    padding: 21px 24px;
+    cursor: pointer;
+    list-style: none;
+    transition: background .2s ease;
+}
+
+.psych-report-summary::-webkit-details-marker {
+    display: none;
+}
+
+.psych-report-summary:hover {
+    background: rgba(197,171,133,.045);
+}
+
+.psych-report-summary strong {
+    display: block;
+    font-family: Georgia, serif;
+    font-size: 21px;
+    font-weight: 400;
+    color: var(--text-primary);
+}
+
+.psych-report-summary small {
+    display: block;
+    margin-top: 6px;
+    font-size: 12px;
+    color: var(--text-muted);
+    line-height: 1.5;
+}
+
+.psych-report-chevron {
+    flex: 0 0 9px;
+    height: 9px;
+    border-right: 1.5px solid var(--accent);
+    border-bottom: 1.5px solid var(--accent);
+    transform: rotate(45deg);
+    transition: transform .2s ease;
+    margin-right: 4px;
+}
+
+.psych-report-disclosure[open]
+> .psych-report-summary
+> .psych-report-chevron {
+    transform: rotate(225deg);
+}
+
+.psych-report-content {
+    padding: 20px 24px;
+    border-top: 1px solid rgba(197,171,133,.12);
+    min-width: 0;
+}
+
+.psych-report-summary:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: -4px;
+}
+
+@media (max-width: 639px) {
+    .psych-report-summary {
+        padding: 18px;
+    }
+
+    .psych-report-summary strong {
+        font-size: 19px;
+    }
+
+    .psych-report-content {
+        padding: 15px;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .psych-report-chevron,
+    .psych-report-summary {
+        transition: none;
+    }
+}

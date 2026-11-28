@@ -1,3 +1,4 @@
+<link rel="stylesheet" href="{{ url_for('static', filename='identity_disclosures.css') }}?v=0ffb59bad259">
 <link rel="stylesheet" href="{{ url_for('static', filename='personality_panel.css') }}?v=a538a0ceae4b">
 
 
@@ -5,59 +6,20 @@
 
 <section class="personality-workspace">
 
-    <header class="psych-intro">
-        <h2>Psychological Portrait</h2>
-        <p class="psych-description">
-            An evolving understanding of your personality,
-            character, emotional makeup and psychological
-            patterns, developed through your life experiences.
-        </p>
-    </header>
-
-    <div class="psych-progress">
-
-        <div class="psych-progress-header">
-            <strong>
-                {% if personality.status == "integrated_ready" %}
-                    Integrated psychological assessment available
-                {% elif personality.status == "baseline_ready" %}
-                    Personality questionnaire completed
-                {% elif personality.status == "ready" %}
-                    Psychological assessment available
-                {% elif personality.status == "private" %}
-                    Psychological learning paused
-                {% else %}
-                    Developing your psychological model
-                {% endif %}
-            </strong>
-
-            <span class="psych-evidence">
-                {{ personality.analyzed_memories }}
-                of {{ personality.total_memories }}
-                memories analyzed
-            </span>
-        </div>
-
-        <div class="psych-track">
-            <div class="psych-fill"
-                 style="width: {{ personality.progress }}%">
-            </div>
-        </div>
-
-        <p class="psych-description">
-            {{ personality.scored_traits }} of 45
-            psychological traits currently assessed.
-            Core personality scores are unified experimental estimates.
-            Other psychological trait scores remain memory-derived interpretations.
-            Neither is a validated clinical measure.
-        </p>
-
-    </div>
+    {% include "personality_radar.html" %}
 
 
-{% include "personality_radar.html" %}
-
-<section class="psych-core-section"
+<details class="psych-report-disclosure">
+    <summary class="psych-report-summary">
+        <span>
+            <strong>Core Personality</strong>
+            <small>Your five core personality dimensions</small>
+        </span>
+        <span class="psych-report-chevron"
+              aria-hidden="true"></span>
+    </summary>
+    <div class="psych-report-content">
+        <section class="psych-core-section"
          aria-labelledby="psych-core-title">
 
     <div class="psych-core-heading">
@@ -173,10 +135,21 @@
     </p>
 
 </section>
+    </div>
+</details>
 
 
-
-    <div class="identity-section-heading" id="identity-patterns">
+<details class="psych-report-disclosure">
+    <summary class="psych-report-summary">
+        <span>
+            <strong>Psychological Patterns</strong>
+            <small>Explore your detailed personality traits</small>
+        </span>
+        <span class="psych-report-chevron"
+              aria-hidden="true"></span>
+    </summary>
+    <div class="psych-report-content">
+        <div class="identity-section-heading" id="identity-patterns">
         <div class="legacy-eyebrow">BEYOND THE CORE</div>
         <h2>Psychological patterns</h2>
         <p>
@@ -285,8 +258,21 @@
     </details>
 
     {% endfor %}
+    </div>
+</details>
 
-    <h2 class="psych-section-title" id="identity-formulation">
+
+<details class="psych-report-disclosure">
+    <summary class="psych-report-summary">
+        <span>
+            <strong>Deep Psychological Formulation</strong>
+            <small>Explore deeper psychological interpretations</small>
+        </span>
+        <span class="psych-report-chevron"
+              aria-hidden="true"></span>
+    </summary>
+    <div class="psych-report-content">
+        <h2 class="psych-section-title" id="identity-formulation">
         Deep Psychological Formulation
     </h2>
 
@@ -326,5 +312,69 @@
     </div>
 
     {% endfor %}
+    </div>
+</details>
+
+
+<details class="psych-report-disclosure">
+    <summary class="psych-report-summary">
+        <span>
+            <strong>Psychological Portrait &amp; Progress</strong>
+            <small>Assessment coverage and memory analysis</small>
+        </span>
+        <span class="psych-report-chevron"
+              aria-hidden="true"></span>
+    </summary>
+    <div class="psych-report-content">
+        <header class="psych-intro">
+        <h2>Psychological Portrait</h2>
+        <p class="psych-description">
+            An evolving understanding of your personality,
+            character, emotional makeup and psychological
+            patterns, developed through your life experiences.
+        </p>
+    </header>
+
+    <div class="psych-progress">
+
+        <div class="psych-progress-header">
+            <strong>
+                {% if personality.status == "integrated_ready" %}
+                    Integrated psychological assessment available
+                {% elif personality.status == "baseline_ready" %}
+                    Personality questionnaire completed
+                {% elif personality.status == "ready" %}
+                    Psychological assessment available
+                {% elif personality.status == "private" %}
+                    Psychological learning paused
+                {% else %}
+                    Developing your psychological model
+                {% endif %}
+            </strong>
+
+            <span class="psych-evidence">
+                {{ personality.analyzed_memories }}
+                of {{ personality.total_memories }}
+                memories analyzed
+            </span>
+        </div>
+
+        <div class="psych-track">
+            <div class="psych-fill"
+                 style="width: {{ personality.progress }}%">
+            </div>
+        </div>
+
+        <p class="psych-description">
+            {{ personality.scored_traits }} of 45
+            psychological traits currently assessed.
+            Core personality scores are unified experimental estimates.
+            Other psychological trait scores remain memory-derived interpretations.
+            Neither is a validated clinical measure.
+        </p>
+
+    </div>
+    </div>
+</details>
 
 </section>
