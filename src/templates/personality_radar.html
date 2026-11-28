@@ -1,13 +1,14 @@
-<link rel="stylesheet" href="{{ url_for('static', filename='personality_radar.css') }}?v=86216718cede">
+<link rel="stylesheet" href="{{ url_for('static', filename='personality_brain.css') }}?v=8c98cc60de8e">
+<link rel="stylesheet" href="{{ url_for('static', filename='personality_radar.css') }}?v=8d0ef4aca162">
 
 <section class="psych-radar-workspace">
 
     <h3 class="psych-radar-heading">
-        Psychological Architecture
+        The architecture of you.
     </h3>
 
     <p class="psych-radar-subtitle">
-        Explore the dimensions of your personality.
+        Explore the interconnected dimensions of your personality.
         Select a psychological category to examine
         its individual characteristics.
     </p>
@@ -19,12 +20,55 @@
     <div class="psych-radar-layout">
 
         <div>
+            <div class="psych-visual-switch">
+                <button type="button"
+                        id="psychBrainView"
+                        aria-pressed="true">
+                    Neural view
+                </button>
+                <button type="button"
+                        id="psychRadarView"
+                        aria-pressed="false">
+                    Radar view
+                </button>
+            </div>
+
+            <div id="psychBrainStage" class="psych-brain-stage">
+                <canvas id="psychBrain"
+                        aria-label="Interactive personality network">
+                    Use the category buttons to explore your personality.
+                </canvas>
+
+                <div class="psych-brain-controls">
+                    <button type="button" id="psychBrainMinus"
+                            aria-label="Zoom out">−</button>
+                    <button type="button" id="psychBrainReset">
+                        Reset
+                    </button>
+                    <button type="button" id="psychBrainPlus"
+                            aria-label="Zoom in">+</button>
+                    <button type="button" id="psychBrainRotate">
+                        Pause rotation
+                    </button>
+                    <button type="button" id="psychBrainShell">
+                        Hide anatomy
+                    </button>
+                </div>
+
+                <p class="psych-brain-instructions">
+                    Drag to rotate · Pinch or scroll to zoom
+                    · Select a node to explore
+                </p>
+            </div>
+
+            <div id="psychRadarStage" hidden>
             <svg id="psychRadar"
                  class="psych-radar-svg"
                  viewBox="0 0 520 460"
                  role="img"
                  aria-label="Interactive psychological radar">
             </svg>
+            </div>
 
             <p id="psychRadarNote"
                class="psych-radar-note">
@@ -53,5 +97,7 @@
 {{ personality.groups | tojson }}
 </script>
 
-<script src="{{ url_for('static', filename='personality_radar.js') }}?v=1"
+<script src="{{ url_for('static', filename='personality_radar.js') }}?v=cb45217c6d5e"
         defer></script>
+
+<script src="{{ url_for('static', filename='personality_brain.js') }}?v=18e7aaa11483" defer></script>

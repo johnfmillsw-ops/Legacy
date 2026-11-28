@@ -146,3 +146,172 @@
         padding: 16px;
     }
 }
+
+/* Phase VIII-C: Radar visual refinement */
+
+.psych-radar-workspace {
+    background:
+        radial-gradient(
+            ellipse at 25% 45%,
+            rgba(197,171,133,.065),
+            transparent 60%
+        ),
+        #151719;
+    border: 1px solid rgba(197,171,133,.15);
+    border-radius: 22px;
+    padding: clamp(20px, 3vw, 36px);
+}
+
+.psych-radar-heading {
+    font-family: Georgia, serif;
+    font-size: clamp(26px, 3vw, 34px);
+    font-weight: 400;
+    letter-spacing: -.035em;
+    color: #e8e5df;
+}
+
+.psych-radar-subtitle {
+    color: #a6a8ad;
+    line-height: 1.8;
+}
+
+.psych-radar-layout {
+    gap: 36px;
+}
+
+.psych-radar-svg {
+    max-width: 680px;
+}
+
+.psych-radar-ring {
+    stroke: rgba(197,171,133,.23);
+    stroke-width: .65;
+}
+
+.psych-radar-axis {
+    stroke: rgba(197,171,133,.18);
+    stroke-width: .65;
+}
+
+.psych-radar-shape {
+    fill: #c5ab85;
+    fill-opacity: .15;
+    stroke: #dfc49d;
+    stroke-width: 1.8;
+    stroke-linejoin: round;
+    filter: drop-shadow(
+        0 0 9px rgba(197,171,133,.24)
+    );
+}
+
+.psych-radar-point {
+    fill: #efdab8;
+    stroke: #17191c;
+    stroke-width: 1.5;
+    filter: drop-shadow(
+        0 0 4px rgba(197,171,133,.45)
+    );
+}
+
+.psych-radar-label {
+    fill: #c4c0b8;
+    font-size: 11px;
+    font-weight: 500;
+    letter-spacing: .15px;
+    transition: fill 180ms ease;
+}
+
+.psych-radar-label:hover,
+.psych-radar-label:focus {
+    fill: #f2d9b4;
+}
+
+.psych-radar-buttons {
+    gap: 7px;
+    margin: 24px 0;
+}
+
+.psych-radar-button {
+    background: transparent;
+    border: 1px solid rgba(255,255,255,.10);
+    border-radius: 24px;
+    padding: 10px 15px;
+    min-height: 40px;
+    font-size: 12px;
+    transition:
+        background 180ms ease,
+        color 180ms ease,
+        border-color 180ms ease;
+}
+
+.psych-radar-button:hover {
+    background: rgba(197,171,133,.08);
+    border-color: rgba(197,171,133,.30);
+}
+
+.psych-radar-button.active {
+    background: rgba(197,171,133,.13);
+    border-color: rgba(197,171,133,.45);
+    color: #e4cba5;
+}
+
+.psych-radar-selection {
+    font-family: Georgia, serif;
+    font-size: 26px;
+    font-weight: 400;
+    letter-spacing: -.025em;
+}
+
+.psych-radar-row {
+    padding: 15px 0;
+    border-color: rgba(255,255,255,.06);
+}
+
+.psych-radar-row-header {
+    font-size: 13px;
+}
+
+.psych-radar-value {
+    font-weight: 500;
+    color: #dfc49d;
+}
+
+.psych-radar-bar {
+    height: 4px;
+    background: rgba(255,255,255,.07);
+}
+
+.psych-radar-bar-fill {
+    background: linear-gradient(
+        90deg, #8e7658, #dfc49d
+    );
+}
+
+.psych-radar-note {
+    color: #a6a8ad;
+    font-size: 12px;
+    line-height: 1.8;
+}
+
+@media (max-width: 700px) {
+    .psych-radar-workspace {
+        padding: 18px 14px;
+        border-radius: 16px;
+    }
+
+    .psych-radar-layout {
+        gap: 20px;
+    }
+
+    .psych-radar-button {
+        min-height: 44px;
+        padding: 9px 12px;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .psych-radar-button,
+    .psych-radar-label {
+        transition: none;
+    }
+}

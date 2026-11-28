@@ -55,6 +55,8 @@
     </div>
 
 
+{% include "personality_radar.html" %}
+
 <section class="psych-core-section"
          aria-labelledby="psych-core-title">
 
@@ -83,7 +85,7 @@
 
         {% for trait in personality.groups[0].traits %}
 
-        <article class="psych-core-card">
+        <article class="psych-core-card" id="psych-trait-{{ trait.key }}">
 
             <div class="psych-trait-header">
                 <h4>{{ trait.label }}</h4>
@@ -172,7 +174,7 @@
 
 </section>
 
-    {% include "personality_radar.html" %}
+
 
     <div class="identity-section-heading" id="identity-patterns">
         <div class="legacy-eyebrow">BEYOND THE CORE</div>

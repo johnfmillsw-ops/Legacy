@@ -297,33 +297,110 @@
             `psych-trait-${key}`
         );
 
-        if (!card) {
-            return;
-        }
+        if (!card) return;
 
-        document.querySelectorAll(
-            ".psych-trait-highlight"
-        ).forEach(node => {
-            node.classList.remove("psych-trait-highlight");
+        const group = groups.find(item =>
+            item.traits.some(trait => trait.key === key)
+        );
+
+        if (!group) return;
+
+        const trait = group.traits.find(
+            item => item.key === key
+        );
+
+        selected = group.key;
+        render();
+
+        selection.textContent = trait.label;
+        description.textContent = group.label;
+
+        details.replaceChildren();
+
+        const copy = card.cloneNode(true);
+        copy.removeAttribute("id");
+
+        copy.querySelectorAll("[id]").forEach(element => {
+            element.removeAttribute("id");
         });
 
-        const group = card.closest(".psych-group");
+        copy.querySelectorAll("details").forEach(element => {
+            element.open = true;
+        });
 
-        if (group) {
-            group.open = true;
-        }
+        copy.classList.add("psych-brain-trait-detail");
+        details.appendChild(copy);
 
-        const detail = card.querySelector(".psych-detail");
+        const back = document.createElement("button");
 
-        if (detail) {
-            detail.open = true;
-        }
+        back.type = "button";
+        back.className = "psych-radar-button";
+        back.textContent = "← Back to " + group.label;
 
-        card.classList.add("psych-trait-highlight");
+        back.addEventListener("click", render);
+        details.appendChild(back);
 
-        card.scrollIntoView({
-            behavior: "smooth",
-            block: "center"
+        syncBrain(key);
+    }
+
+    const brain = document.getElementById("psychBrain");
+
+    function syncBrain(key) {
+        if (!brain) return;
+
+        brain.dispatchEvent(
+            new CustomEvent("legacy:brain-sync", {
+                detail: { key }
+            })
+        );
+    }
+
+    if (brain) {
+        brain.addEventListener("legacy:brain-select", event => {
+            const node = event.detail;
+
+            if (node.type === 2) {
+                revealTrait(node.key);
+                return;
+            }
+
+            selected = node.type === 0 ? null : node.key;
+            render();
+        });
+
+        brain.addEventListener("legacy:brain-ready", () => {
+            syncBrain(selected);
+        });
+    }
+
+    const brainStage = document.getElementById("psychBrainStage");
+    const radarStage = document.getElementById("psychRadarStage");
+    const brainView = document.getElementById("psychBrainView");
+    const radarView = document.getElementById("psychRadarView");
+
+    function switchView(useBrain) {
+        if (!brainStage || !radarStage ||
+            !brainView || !radarView) return;
+
+        brainStage.hidden = !useBrain;
+        radarStage.hidden = useBrain;
+
+        brainView.setAttribute(
+            "aria-pressed", String(useBrain)
+        );
+
+        radarView.setAttribute(
+            "aria-pressed", String(!useBrain)
+        );
+    }
+
+    if (brainView && radarView) {
+        brainView.addEventListener("click", () => {
+            switchView(true);
+        });
+
+        radarView.addEventListener("click", () => {
+            switchView(false);
         });
     }
 
@@ -448,6 +525,8 @@
         } else {
             renderOverview();
         }
+
+        syncBrain(selected);
     }
 
     render();
