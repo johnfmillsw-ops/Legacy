@@ -1,0 +1,233 @@
+.organized-collections {
+    width: 100%;
+    max-width: 1200px;
+    margin: 32px auto;
+    padding: 24px;
+    box-sizing: border-box;
+}
+
+.organized-collections[hidden] {
+    display: none !important;
+}
+
+.organized-section-title {
+    font-family: Georgia, serif;
+    font-size: 1.65rem;
+    font-weight: 400;
+    margin: 0 0 24px;
+    color: inherit;
+}
+
+.organized-collection-grid {
+    display: grid;
+    grid-template-columns:
+        repeat(auto-fit, minmax(220px, 1fr));
+    gap: 16px;
+}
+
+.organized-collection-card {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 12px;
+    padding: 24px;
+    min-height: 125px;
+    border: 1px solid rgba(140, 120, 90, 0.25);
+    border-radius: 8px;
+    background: rgba(140, 120, 90, 0.06);
+    color: inherit;
+    text-align: left;
+    cursor: pointer;
+    transition:
+        transform 150ms ease,
+        background 150ms ease;
+}
+
+.organized-collection-card:hover {
+    transform: translateY(-2px);
+    background: rgba(140, 120, 90, 0.12);
+}
+
+.organized-collection-card strong {
+    font-family: Georgia, serif;
+    font-size: 1.2rem;
+    font-weight: 500;
+}
+
+.organized-collection-card span,
+.organized-collection-count,
+.organized-memory-date {
+    font-size: 0.85rem;
+    opacity: 0.7;
+}
+
+.organized-collection-contents:not(:empty) {
+    margin-top: 28px;
+    padding: 24px;
+    border: 1px solid rgba(140, 120, 90, 0.2);
+    border-radius: 8px;
+}
+
+.organized-collection-title {
+    font-family: Georgia, serif;
+    font-size: 1.5rem;
+    font-weight: 400;
+}
+
+.organized-memory {
+    padding: 24px 0;
+    border-bottom: 1px solid rgba(140, 120, 90, 0.2);
+}
+
+.organized-memory:last-child {
+    border-bottom: none;
+}
+
+.organized-memory h4 {
+    font-family: Georgia, serif;
+    font-size: 1.1rem;
+    font-weight: 500;
+    margin: 0 0 10px;
+}
+
+.organized-memory-text {
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    line-height: 1.8;
+    font-size: 0.98rem;
+}
+
+@media (max-width: 600px) {
+    .organized-collections {
+        padding: 16px;
+        margin: 20px auto;
+    }
+
+    .organized-collection-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .organized-collection-contents:not(:empty) {
+        padding: 16px;
+    }
+}
+
+
+/* Native collected memory layout */
+
+.organized-native-memories {
+    display: block;
+    width: 100%;
+    min-width: 0;
+}
+
+.organized-native-memories details.journal-entry-row {
+    display: block !important;
+    width: 100%;
+    min-width: 0;
+    min-height: 0;
+    height: auto;
+    box-sizing: border-box;
+    padding: 16px;
+    margin-bottom: 12px;
+}
+
+.organized-native-memories details > summary {
+    display: list-item !important;
+    width: 100%;
+    min-width: 0;
+    writing-mode: horizontal-tb;
+    word-break: normal;
+    overflow-wrap: break-word;
+    white-space: normal;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.organized-native-memories details > .legacy-muted {
+    display: block;
+    width: 100%;
+    margin: 8px 0;
+}
+
+.organized-native-memories .organized-memory-text {
+    display: block;
+    width: 100%;
+    min-width: 0;
+    white-space: pre-wrap;
+    overflow-wrap: break-word;
+    line-height: 1.7;
+    margin-top: 12px;
+}
+
+
+/* Dedicated collected memory layout */
+
+.organized-native-memories {
+    display: block !important;
+    width: 100%;
+    min-width: 0;
+}
+
+.collected-memory-entry {
+    display: block !important;
+    width: 100%;
+    box-sizing: border-box;
+    padding: 16px 20px;
+    margin-bottom: 12px;
+    border: 1px solid rgba(128,128,128,0.25);
+    border-radius: 10px;
+    height: auto;
+    min-height: 0;
+}
+
+.collected-memory-entry > summary {
+    display: list-item !important;
+    width: 100% !important;
+    max-width: none !important;
+    writing-mode: horizontal-tb !important;
+    word-break: normal !important;
+    white-space: normal !important;
+    overflow-wrap: normal !important;
+    font-size: 16px;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.collected-memory-entry > .legacy-muted {
+    display: block;
+    margin: 8px 0;
+    font-size: 12px;
+}
+
+.collected-memory-entry > .organized-memory-text {
+    display: block;
+    width: 100%;
+    white-space: pre-wrap;
+    overflow-wrap: break-word;
+    line-height: 1.7;
+    margin-top: 12px;
+}
+
+
+/* Safe journal deletion control */
+
+.delete-journal-button {
+    background: transparent;
+    border: 1px solid rgba(180, 70, 70, 0.45);
+    color: #b85c5c;
+    border-radius: 8px;
+    padding: 8px 14px;
+    font: inherit;
+    cursor: pointer;
+    transition: background 0.2s ease;
+}
+
+.delete-journal-button:hover {
+    background: rgba(180, 70, 70, 0.10);
+}
+
+.delete-journal-button:disabled {
+    opacity: 0.5;
+    cursor: wait;
+}

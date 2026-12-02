@@ -5,6 +5,9 @@
 
 {% block head %}
 <link rel="stylesheet"
+      href="{{ url_for('static', filename='organized_collections.css') }}?v=1">
+
+<link rel="stylesheet"
       href="{{ url_for('static', filename='archive_timeline.css') }}">
 
 <link rel="stylesheet"
@@ -510,7 +513,12 @@
 
     </dialog>
 
-    <footer class="archive-footer">
+    
+<section class="organized-collections"
+         data-organized-collections="archive" hidden>
+</section>
+
+<footer class="archive-footer">
 
         <span>✦</span>
 
@@ -525,6 +533,10 @@
 {% endblock %}
 
 {% block scripts %}
+<script defer
+        src="{{ url_for('static', filename='organized_collections.js') }}?v=1">
+</script>
+
 <script defer
         src="{{ url_for('static', filename='archive_timeline.js') }}">
 </script>

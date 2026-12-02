@@ -304,6 +304,7 @@ def save_profile_data(
     profile_id,
     owner_id,
     profile_data,
+    connection=None,
 ):
 
     meta = profile_data.get("meta", {})
@@ -317,7 +318,16 @@ def save_profile_data(
             "Profile ownership mismatch."
         )
 
-    with database_connection() as connection:
+    if connection is None:
+        with database_connection() as owned_connection:
+            return save_profile_data(
+                profile_id,
+                owner_id,
+                profile_data,
+                connection=owned_connection,
+            )
+
+    if connection is not None:
 
         with connection.cursor() as cursor:
 

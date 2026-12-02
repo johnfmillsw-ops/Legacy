@@ -93,9 +93,35 @@ def collections():
                 for row in cursor.fetchall()
             ]
 
+            cursor.execute("""
+                SELECT
+                    c.id,
+                    c.title,
+                    c.collection_type,
+                    c.created_utc,
+                    c.updated_utc,
+                    COUNT(i.id) AS item_count
+                FROM memory_collections c
+                JOIN profiles p
+                    ON p.id = c.profile_id
+                LEFT JOIN memory_collection_items i
+                    ON i.collection_id = c.id
+                WHERE c.profile_id = %s
+                  AND p.owner_id = %s
+                  AND c.collection_type = 'archive'
+                GROUP BY c.id
+                ORDER BY c.updated_utc DESC
+            """, (profile_id, current_user.id))
+
+            organized_collections = [
+                serialize(row)
+                for row in cursor.fetchall()
+            ]
+
     return jsonify({
         "documents": documents,
         "memories": memories,
+        "organized_collections": organized_collections,
     })
 
 
@@ -203,3 +229,234 @@ def memory_detail(memory_id):
     return jsonify({
         "memory": serialize(memory),
     })
+
+
+@archive_bp.get("/organized/<collection_id>")
+@login_required
+def organized_collection_detail(collection_id):
+
+    import hashlib
+
+    from memory_discovery import DiscoveryRequest
+    from memory_sources import load_initial_candidates
+    from memory_semantics import split_text
+
+    profile_id = active_profile_id()
+
+    if not profile_id:
+        return jsonify({"error": "No active profile."}), 403
+
+    with database_connection() as connection:
+
+        with connection.cursor() as cursor:
+
+            cursor.execute("""
+                SELECT c.*
+                FROM memory_collections c
+                JOIN profiles p ON p.id = c.profile_id
+                WHERE c.id = %s
+                  AND c.profile_id = %s
+                  AND p.owner_id = %s
+            """, (
+                collection_id,
+                profile_id,
+                current_user.id,
+            ))
+
+            collection = cursor.fetchone()
+
+            if collection is None:
+                return jsonify({
+                    "error": "Collection not found."
+                }), 404
+
+            request = DiscoveryRequest(
+                owner_id=current_user.id,
+                profile_id=profile_id,
+                original_instruction=collection["instruction"],
+                scope="Collection contents",
+            )
+
+            try:
+                candidates = load_initial_candidates(
+                    cursor, request
+                )
+            except PermissionError:
+                return jsonify({
+                    "error": "Collection unavailable."
+                }), 403
+
+            sources = {
+                (
+                    item.reference.source_type,
+                    item.reference.source_id,
+                ): item
+                for item in candidates
+            }
+
+            cursor.execute("""
+                SELECT *
+                FROM memory_collection_items
+                WHERE collection_id = %s
+                ORDER BY created_utc, segment_index
+            """, (collection_id,))
+
+            items = []
+            unavailable = 0
+
+            for row in cursor.fetchall():
+
+                candidate = sources.get((
+                    row["source_type"],
+                    row["source_id"],
+                ))
+
+                if candidate is None:
+                    unavailable += 1
+                    continue
+
+                segments = split_text(
+                    candidate.text, 8000
+                )
+
+                index = row["segment_index"]
+
+                if (
+                    len(segments) != row["segment_count"]
+                    or not 0 <= index < len(segments)
+                ):
+                    unavailable += 1
+                    continue
+
+                text = segments[index]
+
+                digest = hashlib.sha256(
+                    text.encode("utf-8")
+                ).hexdigest()
+
+                if digest != row["content_hash"]:
+                    unavailable += 1
+                    continue
+
+                items.append({
+                    "id": row["id"],
+                    "title": candidate.title,
+                    "text": text,
+                    "source_type": row["source_type"],
+                    "source_id": row["source_id"],
+                    "event_date": candidate.event_date,
+                    "recorded_date": candidate.recorded_date,
+                    "relevance": row["relevance"],
+                    "explanation": row["explanation"],
+                })
+
+    if collection["collection_type"] == "journal":
+        from memory_original_content import resolve_original_content
+
+        items = resolve_original_content(items, candidates)
+
+    return jsonify({
+        "success": True,
+        "collection": serialize(collection),
+        "items": items,
+        "item_count": len(items),
+        "unavailable_count": unavailable,
+    })
+
+
+@archive_bp.get("/organized")
+@login_required
+def organized_collections():
+
+    profile_id = active_profile_id()
+
+    if not profile_id:
+        return jsonify({
+            "error": "No active profile."
+        }), 403
+
+    with database_connection() as connection:
+
+        with connection.cursor() as cursor:
+
+            cursor.execute("""
+                SELECT
+                    c.id,
+                    c.title,
+                    c.collection_type,
+                    c.created_utc,
+                    c.updated_utc,
+                    COUNT(i.id) AS item_count
+                FROM memory_collections c
+                JOIN profiles p
+                    ON p.id = c.profile_id
+                LEFT JOIN memory_collection_items i
+                    ON i.collection_id = c.id
+                WHERE c.profile_id = %s
+                  AND p.owner_id = %s
+                GROUP BY c.id
+                ORDER BY c.updated_utc DESC
+            """, (
+                profile_id,
+                current_user.id,
+            ))
+
+            collections = [
+                serialize(row)
+                for row in cursor.fetchall()
+            ]
+
+    return jsonify({
+        "journals": [
+            item for item in collections
+            if item["collection_type"] == "journal"
+        ],
+        "archives": [
+            item for item in collections
+            if item["collection_type"] == "archive"
+        ],
+    })
+
+
+@archive_bp.get("/organized/journal/<journal_id>")
+@login_required
+def organized_native_journal(journal_id):
+
+    profile_id = active_profile_id()
+
+    if not profile_id:
+        return jsonify({"error": "No active profile."}), 403
+
+    with database_connection() as connection:
+
+        with connection.cursor() as cursor:
+
+            cursor.execute("""
+                SELECT c.id
+                FROM memory_collections c
+                JOIN journals j
+                    ON j.id = c.native_journal_id
+                    AND j.profile_id = c.profile_id
+                JOIN profiles p
+                    ON p.id = c.profile_id
+                WHERE j.id = %s
+                  AND c.profile_id = %s
+                  AND p.owner_id = %s
+                  AND c.collection_type = 'journal'
+            """, (
+                journal_id,
+                profile_id,
+                current_user.id,
+            ))
+
+            collection = cursor.fetchone()
+
+    if collection is None:
+        return jsonify({
+            "success": True,
+            "items": [],
+            "item_count": 0,
+            "unavailable_count": 0,
+        })
+
+    return organized_collection_detail(collection["id"])

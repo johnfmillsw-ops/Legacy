@@ -932,6 +932,280 @@ def interview_skip(category):
 # AI guidance with semantic retrieval
 # --------------------------------------------------
 
+
+
+@app.post("/api/guidance/jobs")
+@login_required
+def submit_guidance_job():
+    from flask import jsonify
+    from guidance_jobs import enqueue_guidance_job
+    from guidance_worker import wake_guidance_worker
+
+    record = active_profile()
+
+    if record is None:
+        return jsonify({
+            "success": False,
+            "error": "Profile access denied.",
+        }), 403
+
+    question = (
+        request.form.get("question") or ""
+    ).strip()
+
+    if not question or len(question) > 4000:
+        return jsonify({
+            "success": False,
+            "error": "Enter a valid question.",
+        }), 400
+
+    profile = load_or_create(record)
+
+    if not remote_allowed(profile):
+        return jsonify({
+            "success": False,
+            "error": "Remote AI processing is unavailable.",
+        }), 403
+
+    if not os.getenv("XAI_API_KEY", "").strip():
+        return jsonify({
+            "success": False,
+            "error": "AI provider unavailable.",
+        }), 503
+
+    job = enqueue_guidance_job(
+        current_user.id,
+        record["id"],
+        question,
+    )
+
+    wake_guidance_worker()
+
+    return jsonify({
+        "success": True,
+        "job_id": job["id"],
+        "status": job["status"],
+        "message": (
+            "Your request has been received. "
+            "You can continue using Legacy."
+        ),
+    }), 202
+
+
+@app.get("/api/guidance/jobs")
+@login_required
+def guidance_job_status():
+    from flask import jsonify
+    from guidance_jobs import list_guidance_jobs
+
+    record = active_profile()
+
+    if record is None:
+        return jsonify({
+            "success": False,
+            "error": "Profile access denied.",
+        }), 403
+
+    jobs = list_guidance_jobs(
+        current_user.id,
+        record["id"],
+    )
+
+    response = jsonify({
+        "success": True,
+        "jobs": jobs,
+    })
+
+    response.headers["Cache-Control"] = "no-store"
+
+    return response
+
+
+@app.post("/api/guidance/jobs/<job_id>/acknowledge")
+@login_required
+def acknowledge_completed_guidance_job(job_id):
+    from flask import jsonify
+    from guidance_jobs import acknowledge_guidance_job
+
+    record = active_profile()
+
+    if record is None:
+        return jsonify({"success": False}), 403
+
+    acknowledged = acknowledge_guidance_job(
+        job_id,
+        current_user.id,
+        record["id"],
+    )
+
+    return jsonify({
+        "success": acknowledged,
+    }), 200 if acknowledged else 404
+
+
+
+
+
+def initialize_background_guidance():
+    from database import database_connection
+    from guidance_jobs import initialize_guidance_jobs
+    from guidance_worker import start_guidance_worker
+
+    with database_connection() as connection:
+        with connection.transaction():
+            with connection.cursor() as cursor:
+
+                initialize_guidance_jobs(cursor)
+
+                cursor.execute("""
+                    UPDATE guidance_jobs
+                    SET status = 'failed',
+                        error_message = %s,
+                        completed_utc = NOW()
+                    WHERE status = 'running'
+                """, (
+                    "Guidance was interrupted by a server restart. "
+                    "Check your journals before retrying.",
+                ))
+
+    start_guidance_worker(
+        process_background_guidance
+    )
+
+    app.logger.info(
+        "Guidance background processing initialized."
+    )
+
+
+def process_background_guidance(job):
+    from database import database_connection, save_profile_data
+    from copy import deepcopy
+
+    owner_id = job["owner_id"]
+    profile_id = job["profile_id"]
+
+    def validate_profile(record):
+        if record is None:
+            raise PermissionError("Profile access denied.")
+
+        profile = record["profile_data"]
+
+        if not isinstance(profile, dict) or not profile:
+            raise RuntimeError("Profile data unavailable.")
+
+        meta = profile.get("meta", {})
+
+        if (
+            meta.get("owner_id") != owner_id
+            or meta.get("profile_id") != profile_id
+        ):
+            raise PermissionError("Profile identity mismatch.")
+
+        if not remote_allowed(profile):
+            raise PermissionError(
+                "Remote AI processing is unavailable."
+            )
+
+        return profile
+
+    with app.app_context():
+
+        with database_connection() as connection:
+            with connection.cursor() as cursor:
+                cursor.execute("""
+                    SELECT profile_data
+                    FROM profiles
+                    WHERE id = %s
+                      AND owner_id = %s
+                """, (profile_id, owner_id))
+
+                profile = deepcopy(
+                    validate_profile(cursor.fetchone())
+                )
+
+        if not os.getenv("XAI_API_KEY", "").strip():
+            raise RuntimeError("AI provider unavailable.")
+
+        original_entries = deepcopy(
+            profile.get("entries", [])
+        )
+
+        original_summary_meta = deepcopy(
+            profile.get("core_summary_meta", {})
+        )
+
+        original_summary = profile.get("core_summary")
+
+        profile = update_core_summary(
+            profile,
+            force=False,
+        )
+
+        generated = generate_guidance_response(
+            profile=profile,
+            question=job["question"],
+            k=3,
+            profile_id=profile_id,
+            owner_id=owner_id,
+        )
+
+        answer = generated.get("answer")
+
+        if not isinstance(answer, str) or not answer.strip():
+            raise RuntimeError("Guidance returned no answer.")
+
+        with database_connection() as connection:
+            with connection.transaction():
+                with connection.cursor() as cursor:
+
+                    cursor.execute("""
+                        SELECT profile_data
+                        FROM profiles
+                        WHERE id = %s
+                          AND owner_id = %s
+                        FOR UPDATE
+                    """, (profile_id, owner_id))
+
+                    latest_profile = validate_profile(
+                        cursor.fetchone()
+                    )
+
+                    if (
+                        latest_profile.get("entries", [])
+                        == original_entries
+                        and latest_profile.get(
+                            "core_summary_meta", {}
+                        ) == original_summary_meta
+                        and latest_profile.get("core_summary")
+                        == original_summary
+                    ):
+                        for key in (
+                            "core_summary",
+                            "core_summary_meta",
+                        ):
+                            if key in profile:
+                                latest_profile[key] = deepcopy(
+                                    profile[key]
+                                )
+
+                    latest_profile.setdefault(
+                        "entries", []
+                    ).append(generated)
+
+
+                    save_profile_data(
+                        profile_id,
+                        owner_id,
+                        latest_profile,
+                        connection=connection,
+                    )
+
+        return {
+            "answer": answer,
+            "action_result": generated.get("action_result"),
+        }
+
+
 @app.route("/guidance", methods=["GET", "POST"])
 @login_required
 def guidance():
@@ -947,6 +1221,72 @@ def guidance():
         current_user.id,
         record["id"],
     )
+
+
+    job_id = request.args.get("job", "").strip()
+
+    if request.method == "GET" and job_id:
+        from guidance_jobs import (
+            get_guidance_job,
+            acknowledge_guidance_job,
+        )
+
+        job = get_guidance_job(
+            job_id,
+            current_user.id,
+            record["id"],
+        )
+
+        if job is None:
+            abort(404)
+
+        if job["status"] in ("queued", "running"):
+            flash("Guidance is still working on your request.")
+            return redirect(url_for("guidance"))
+
+        if job["status"] == "failed":
+            acknowledge_guidance_job(
+                job_id,
+                current_user.id,
+                record["id"],
+            )
+
+            flash(
+                job["error_message"]
+                or "Guidance could not complete your request."
+            )
+
+            return redirect(url_for("guidance"))
+
+        answer = job["answer"]
+        voice_token = None
+
+        if voice_enabled and answer and remote_allowed(profile):
+            voice_token = URLSafeTimedSerializer(
+                app.secret_key,
+                salt="legacy-voice",
+            ).dumps({
+                "owner_id": current_user.id,
+                "profile_id": record["id"],
+                "text": answer,
+            })
+
+        response = render_template(
+            "guidance.html",
+            subject=record["display_name"],
+            answer=answer,
+            question=job["question"],
+            voice_enabled=voice_enabled,
+            voice_token=voice_token,
+        )
+
+        acknowledge_guidance_job(
+            job_id,
+            current_user.id,
+            record["id"],
+        )
+
+        return response
 
     if request.method == "POST":
 
@@ -1380,6 +1720,7 @@ from personality_view import build_personality_view
 from personality_service import start_background_service
 
 start_background_service()
+initialize_background_guidance()
 
 
 if __name__ == "__main__":

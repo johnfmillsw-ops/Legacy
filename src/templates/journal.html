@@ -6,6 +6,9 @@
 
 {% block head %}
 <link rel="stylesheet"
+      href="{{ url_for('static', filename='organized_collections.css') }}?v=1">
+
+<link rel="stylesheet"
       href="{{ url_for('static', filename='journal_editor.css', v='2') }}">
 <link rel="stylesheet"
       href="{{ url_for('static', filename='journal_designer.css') }}">
@@ -258,6 +261,30 @@
         }
     }
 </style>
+
+<style>
+.journal-learning-button {
+    padding: 8px 14px;
+    border: 1px solid #888;
+    border-radius: 8px;
+    background: transparent;
+    color: inherit;
+    font-size: 13px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: background 0.2s, border-color 0.2s;
+}
+.journal-learning-button[data-enabled="true"] {
+    color: #27834e;
+    border-color: #27834e;
+    background: rgba(39, 131, 78, 0.08);
+}
+.journal-learning-button:disabled {
+    opacity: 0.5;
+    cursor: default;
+}
+</style>
+
 <link rel="stylesheet" href="{{ url_for('static', filename='journal_editorial.css') }}?v=a569df540cb9">
 <link rel="stylesheet" href="{{ url_for('static', filename='journal_writing.css') }}?v=c212ee598725">
 {% endblock %}
@@ -420,6 +447,8 @@
 </section>
 
 
+
+
 <section
     id="journalDetail"
     class="journal-detail"
@@ -450,6 +479,22 @@
         id="customizeJournalButton"
     >
         Customize design
+    </button>
+
+    
+    <button
+        type="button"
+        id="journalLearningButton"
+        class="journal-learning-button"
+        disabled>
+        AI Learning
+    </button>
+
+    <button
+        type="button"
+        id="deleteJournalButton"
+        class="delete-journal-button">
+        Delete Journal
     </button>
     {% endif %}
 
@@ -574,6 +619,8 @@
 
 {% block scripts %}
 
+
+
 <script src="{{ url_for('static', filename='journal_editor.js', v='6079762c83da') }}"></script>
 
 <script src="{{ url_for('static', filename='journal_designer.js') }}"></script>
@@ -625,6 +672,88 @@ document.addEventListener("DOMContentLoaded", () => {
 
     let detailRequest = 0;
     let activeJournal = null;
+
+    const journalLearningButton =
+        document.getElementById("journalLearningButton");
+
+    function updateJournalLearningButton() {
+        if (!journalLearningButton) return;
+
+        const enabled =
+            activeJournal?.ai_default_enabled === true;
+
+        journalLearningButton.disabled = !activeJournal;
+        journalLearningButton.dataset.enabled = String(enabled);
+
+        journalLearningButton.textContent =
+            enabled ? "AI Learning: On" : "AI Learning: Off";
+
+        journalLearningButton.setAttribute(
+            "aria-pressed",
+            String(enabled)
+        );
+    }
+
+    journalLearningButton.addEventListener("click", async () => {
+        if (!activeJournal) return;
+
+        const journal = activeJournal;
+        const enabled = !journal.ai_default_enabled;
+
+        const message = enabled
+            ? "Enable AI learning for this journal? Eligible published entries may be indexed and analyzed."
+            : "Disable AI learning for entries inheriting this journal setting? Explicit entry overrides and original memories in other journals remain unchanged.";
+
+        if (!window.confirm(message)) return;
+
+        journalLearningButton.disabled = true;
+        journalLearningButton.textContent = "Updating...";
+
+        try {
+            const form = new FormData();
+
+            form.set(
+                "ai_default_enabled",
+                String(enabled)
+            );
+
+            form.set("apply_to_existing", "false");
+
+            const csrf = document.querySelector(
+                'input[name="_csrf_token"]'
+            );
+
+            if (csrf) {
+                form.set("_csrf_token", csrf.value);
+            }
+
+            const result = await requestData(
+                `${apiUrl}/${encodeURIComponent(journal.id)}/privacy`,
+                {
+                    method: "POST",
+                    body: form
+                }
+            );
+
+            if (activeJournal?.id === journal.id) {
+                activeJournal.ai_default_enabled =
+                    result.privacy.ai_default_enabled;
+            }
+
+        } catch (error) {
+            window.alert(
+                error.message || "Unable to update AI learning."
+            );
+
+            if (activeJournal?.id === journal.id) {
+                await openJournal(journal.id);
+            }
+
+        } finally {
+            updateJournalLearningButton();
+        }
+    });
+
     let availableJournals = [];
 
     const journalSwitcher =
@@ -896,6 +1025,109 @@ document.addEventListener("DOMContentLoaded", () => {
 
             entries.replaceChildren();
 
+            const organizedSection = createElement(
+                "div",
+                "organized-native-memories"
+            );
+
+            organizedSection.hidden = true;
+
+            const organizedUrl =
+                "/api/archive/organized/journal/" +
+                encodeURIComponent(journalId);
+
+            requestData(organizedUrl)
+                .then(collection => {
+
+                    if (requestId !== detailRequest) {
+                        return;
+                    }
+
+                    if (!collection.items.length) {
+                        return;
+                    }
+
+                    organizedSection.hidden = false;
+
+                    organizedSection.appendChild(
+                        createElement(
+                            "h3",
+                            "organized-section-title",
+                            "Collected Memories"
+                        )
+                    );
+
+                    for (const item of collection.items) {
+
+                        const memory = createElement(
+                            "details",
+                            "collected-memory-entry"
+                        );
+
+                        const summary = createElement(
+                            "summary",
+                            "",
+                            item.title || "Memory"
+                        );
+
+                        summary.style.cursor = "pointer";
+
+                        memory.appendChild(summary);
+
+                        const date =
+                            item.event_date ||
+                            item.recorded_date;
+
+                        if (date) {
+                            memory.appendChild(
+                                createElement(
+                                    "p",
+                                    "legacy-muted",
+                                    date
+                                )
+                            );
+                        }
+
+                        memory.appendChild(
+                            createElement(
+                                "div",
+                                "organized-memory-text",
+                                item.text
+                            )
+                        );
+
+                        organizedSection.appendChild(memory);
+                    }
+
+                    if (!data.entries.length) {
+                        entries.replaceChildren();
+                    }
+
+                    entries.prepend(organizedSection);
+
+                })
+                .catch(error => {
+
+                    if (requestId !== detailRequest) {
+                        return;
+                    }
+
+                    organizedSection.hidden = false;
+
+                    organizedSection.appendChild(
+                        createElement(
+                            "p",
+                            "legacy-muted",
+                            "Collected memories could not be loaded."
+                        )
+                    );
+
+                    entries.prepend(organizedSection);
+
+                    console.error(error);
+                });
+
+
             if (!data.entries.length) {
 
                 entries.appendChild(
@@ -974,6 +1206,7 @@ document.addEventListener("DOMContentLoaded", () => {
                 activeJournal?.id !== data.journal.id;
 
             activeJournal = data.journal;
+            updateJournalLearningButton();
 
             librarySection.hidden = true;
             detail.hidden = false;
@@ -1052,6 +1285,7 @@ document.addEventListener("DOMContentLoaded", () => {
         detail.hidden = true;
         librarySection.hidden = false;
         activeJournal = null;
+        updateJournalLearningButton();
 
         updateJournalSwitcher();
         loadJournals();
@@ -1102,6 +1336,55 @@ document.addEventListener("DOMContentLoaded", () => {
     });
 
 
+
+    const deleteJournalButton = document.getElementById(
+        "deleteJournalButton"
+    );
+
+    deleteJournalButton.addEventListener("click", async () => {
+
+        if (!activeJournal) {
+            return;
+        }
+
+        const journal = activeJournal;
+
+        const confirmed = window.confirm(
+            'Delete "' + journal.title + '"?\n\n' +
+            'Original memories and their source content ' +
+            'will remain intact.\n\n' +
+            'This action cannot be undone.'
+        );
+
+        if (!confirmed) {
+            return;
+        }
+
+        deleteJournalButton.disabled = true;
+
+        try {
+
+            await requestData(
+                apiUrl + "/" + encodeURIComponent(journal.id),
+                { method: "DELETE" }
+            );
+
+            window.location.reload();
+
+        } catch (error) {
+
+            window.alert(
+                error.message || "Unable to delete journal."
+            );
+
+        } finally {
+
+            deleteJournalButton.disabled = false;
+
+        }
+
+    });
+
     const customizeButton = document.getElementById(
         "customizeJournalButton"
     );
@@ -1128,6 +1411,7 @@ document.addEventListener("DOMContentLoaded", () => {
                 activeJournal.id === event.detail.id
             ) {
                 activeJournal = event.detail;
+            updateJournalLearningButton();
             }
 
             await loadJournals();
@@ -1167,6 +1451,64 @@ document.addEventListener("DOMContentLoaded", () => {
 
             await loadJournals();
         }
+    );
+
+
+    const guidanceCompletedJobs = new Set();
+
+    let guidanceShelfRefreshPending = false;
+    let guidanceShelfRefreshing = false;
+
+    async function refreshGuidanceBookshelf() {
+
+        if (
+            activeJournal ||
+            guidanceShelfRefreshing ||
+            !guidanceShelfRefreshPending ||
+            document.hidden ||
+            document.querySelector("dialog[open]")
+        ) {
+            return;
+        }
+
+        guidanceShelfRefreshing = true;
+        guidanceShelfRefreshPending = false;
+
+        try {
+            await loadJournals();
+
+        } catch (error) {
+            guidanceShelfRefreshPending = true;
+
+        } finally {
+            guidanceShelfRefreshing = false;
+        }
+    }
+
+    window.addEventListener(
+        "legacy:guidance-status",
+        function (event) {
+
+            const jobs = event.detail || [];
+
+            for (const job of jobs) {
+
+                if (
+                    job.status === "completed" &&
+                    !guidanceCompletedJobs.has(job.id)
+                ) {
+                    guidanceCompletedJobs.add(job.id);
+                    guidanceShelfRefreshPending = true;
+                }
+            }
+
+            refreshGuidanceBookshelf();
+        }
+    );
+
+    document.addEventListener(
+        "visibilitychange",
+        refreshGuidanceBookshelf
     );
 
     async function initializeJournalWorkspace() {

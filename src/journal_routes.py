@@ -961,3 +961,40 @@ def journal_master_ai_consent():
         success=True,
         ai_enabled=enabled,
     )
+
+
+
+# SAFE JOURNAL DELETION
+
+@journal_bp.delete("/<journal_id>")
+@login_required
+def delete_journal_route(journal_id):
+
+    from journal_db import delete_journal
+
+    record = authorized_profile()
+
+    if record is None:
+        return error_response(
+            "Profile access denied.", 403
+        )
+
+    try:
+        result = delete_journal(
+            journal_id,
+            record["id"],
+            current_user.id,
+        )
+
+    except PermissionError:
+        return error_response(
+            "Journal access denied.", 403
+        )
+
+    except ValueError as error:
+        return error_response(str(error), 409)
+
+    return jsonify({
+        "success": True,
+        "deleted": result,
+    })

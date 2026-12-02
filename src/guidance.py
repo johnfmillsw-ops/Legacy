@@ -410,6 +410,8 @@ def generate_guidance_response(
     if not isinstance(principles, list):
         principles = []
 
+    action_result = None
+
     if USE_LLM:
 
         from cognitive_model_context import (
@@ -427,6 +429,79 @@ def generate_guidance_response(
             cognitive_context
         )
 
+        action_handler = None
+
+        if profile_id and owner_id:
+
+            def action_handler(plan):
+                nonlocal action_result
+
+
+                from memory_organization_service import (
+                    execute_memory_action,
+                )
+
+                arguments = {
+                    "scope": plan.scope,
+                    "destinations": [
+                        {
+                            "type": destination.type,
+                            "name": destination.name or "",
+                        }
+                        for destination in plan.destinations
+                    ],
+                }
+
+                if any(
+                    not destination.name
+                    for destination in plan.destinations
+                ):
+                    return (
+                        "What would you like me to name "
+                        "the journal or archive?"
+                    )
+
+                result = execute_memory_action(
+                    owner_id=owner_id,
+                    profile_id=profile_id,
+                    function_name="organize_memories",
+                    arguments=arguments,
+                    original_instruction=question,
+                )
+
+                action_result = {
+                    "type": "organize_memories",
+                    "status": result["status"],
+                    "collections": result["collections"],
+                    "matched_items": result["matched_items"],
+                }
+
+                if result["status"] == "no_matches":
+                    return (
+                        "I searched your available memories "
+                        "but couldn't identify matching "
+                        "material for this collection."
+                    )
+
+                descriptions = []
+
+                for collection in result["collections"]:
+                    descriptions.append(
+                        '{} "{}" — {} matching records, '
+                        '{} newly added.'.format(
+                            collection["type"].capitalize(),
+                            collection["title"],
+                            collection["matched"],
+                            collection["added"],
+                        )
+                    )
+
+                return (
+                    "I've organized the matching memories "
+                    "into the requested collections.\n\n"
+                    + "\n".join(descriptions)
+                )
+
         response_text = generate_guidance_llm(
             subject_name=subject,
             question=question,
@@ -434,6 +509,7 @@ def generate_guidance_response(
             evidence=evidence,
             profile=profile,
             cognitive_context=cognitive_text,
+            action_handler=action_handler,
         )
 
         if not response_text:
@@ -462,6 +538,7 @@ def generate_guidance_response(
         "category": "guidance_generated",
         "prompt": question,
         "answer": response_text,
+        "action_result": action_result,
         "tags": ["generated", "guidance"],
         "evidence_count": len(evidence),
         "approved_memory_count": len(

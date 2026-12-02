@@ -19,6 +19,9 @@
 
     {% block head %}{% endblock %}
 
+{% if current_user.is_authenticated %}
+<meta name="guidance-csrf-token" content="{{ csrf_token() }}">
+{% endif %}
 </head>
 
 
@@ -385,5 +388,13 @@
 
 {% block scripts %}{% endblock %}
 
+
+{% if current_user.is_authenticated %}
+<link rel="stylesheet"
+      href="{{ url_for('static', filename='guidance_activity.css') }}">
+<script defer
+        src="{{ url_for('static', filename='guidance_activity.js') }}">
+</script>
+{% endif %}
 </body>
 </html>

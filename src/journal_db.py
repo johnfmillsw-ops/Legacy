@@ -50,14 +50,16 @@ def create_journal(
                     profile_id,
                     title,
                     subtitle,
-                    design
+                    design,
+                    ai_default_enabled
                 )
                 SELECT
                     %s,
                     p.id,
                     %s,
                     %s,
-                    %s
+                    %s,
+                    TRUE
                 FROM profiles p
                 WHERE p.id = %s
                 AND p.owner_id = %s
@@ -579,3 +581,94 @@ def save_journal_entry(
             )
 
             return cursor.fetchone()
+
+
+
+def delete_journal(journal_id, profile_id, owner_id):
+    """Delete a journal without deleting original memories."""
+
+    from database import database_connection
+
+    with database_connection() as connection:
+        with connection.transaction():
+            with connection.cursor() as cursor:
+
+                cursor.execute("""
+                    SELECT j.id
+                    FROM journals j
+                    JOIN profiles p
+                        ON p.id = j.profile_id
+                    WHERE j.id = %s
+                      AND j.profile_id = %s
+                      AND p.owner_id = %s
+                    FOR UPDATE OF j
+                """, (
+                    journal_id,
+                    profile_id,
+                    owner_id,
+                ))
+
+                if cursor.fetchone() is None:
+                    raise PermissionError(
+                        "Journal access denied."
+                    )
+
+                cursor.execute("""
+                    SELECT COUNT(*) AS total
+                    FROM journal_entries
+                    WHERE journal_id = %s
+                """, (journal_id,))
+
+                original_entries = cursor.fetchone()["total"]
+
+                if original_entries:
+                    raise ValueError(
+                        "This journal contains original written "
+                        "entries. Preserve those entries in another "
+                        "journal before deleting this journal."
+                    )
+
+                cursor.execute("""
+                    DELETE FROM memory_collection_items
+                    WHERE collection_id IN (
+                        SELECT id
+                        FROM memory_collections
+                        WHERE native_journal_id = %s
+                          AND profile_id = %s
+                          AND collection_type = 'journal'
+                    )
+                """, (
+                    journal_id,
+                    profile_id,
+                ))
+
+                removed_references = cursor.rowcount
+
+                cursor.execute("""
+                    DELETE FROM memory_collections
+                    WHERE native_journal_id = %s
+                      AND profile_id = %s
+                      AND collection_type = 'journal'
+                """, (
+                    journal_id,
+                    profile_id,
+                ))
+
+                cursor.execute("""
+                    DELETE FROM journals
+                    WHERE id = %s
+                      AND profile_id = %s
+                """, (
+                    journal_id,
+                    profile_id,
+                ))
+
+                if cursor.rowcount != 1:
+                    raise RuntimeError(
+                        "Journal deletion did not complete."
+                    )
+
+                return {
+                    "journal_id": journal_id,
+                    "removed_references": removed_references,
+                }

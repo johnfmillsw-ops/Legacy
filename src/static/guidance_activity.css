@@ -1,0 +1,64 @@
+
+.guidance-activity[hidden] {
+    display: none !important;
+}
+
+.guidance-activity {
+    position: fixed;
+    right: 24px;
+    bottom: 24px;
+    z-index: 1000;
+    width: min(320px, calc(100vw - 32px));
+    padding: 14px 18px;
+    background: #202328;
+    color: #f3f0e9;
+    border: 1px solid rgba(255,255,255,.13);
+    border-radius: 12px;
+    box-shadow: 0 8px 30px rgba(0,0,0,.20);
+    font-size: 13px;
+}
+
+.guidance-activity-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.guidance-activity-spinner {
+    width: 15px;
+    height: 15px;
+    flex-shrink: 0;
+    border: 2px solid rgba(255,255,255,.18);
+    border-top-color: var(--accent, #c7ae82);
+    border-radius: 50%;
+    animation: guidance-activity-spin 1s linear infinite;
+}
+
+.guidance-activity-result {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    padding: 8px 0;
+}
+
+.guidance-activity-result a {
+    color: var(--accent, #c7ae82);
+    text-decoration: none;
+}
+
+@keyframes guidance-activity-spin {
+    to { transform: rotate(360deg); }
+}
+
+@media (max-width: 600px) {
+    .guidance-activity {
+        right: 16px;
+        bottom: 90px;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .guidance-activity-spinner {
+        animation: none;
+    }
+}

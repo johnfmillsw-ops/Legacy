@@ -478,44 +478,105 @@ document.addEventListener("DOMContentLoaded", function () {
 
     });
 
-    form.addEventListener("submit", function (event) {
+    
+form.addEventListener("submit", async function (event) {
 
-        if (submitting) {
+        event.preventDefault();
 
-            event.preventDefault();
-
+        if (submitting || !question.value.trim()) {
             return;
-
-        }
-
-        if (!question.value.trim()) {
-
-            event.preventDefault();
-
-            question.focus();
-
-            return;
-
         }
 
         submitting = true;
-
         send.disabled = true;
-
         question.readOnly = true;
-
         loading.hidden = false;
 
-        form.setAttribute("aria-busy", "true");
+        const loadingText = loading.lastElementChild;
 
-        document.querySelectorAll(".guidance-suggestion")
-            .forEach(function (button) {
+        loadingText.textContent = "Submitting your request...";
 
-                button.disabled = true;
+        try {
+            const response = await fetch(
+                "/api/guidance/jobs",
+                {
+                    method: "POST",
+                    credentials: "same-origin",
+                    cache: "no-store",
+                    body: new FormData(form)
+                }
+            );
 
-            });
+            const data = await response.json();
 
+            if (!response.ok || !data.success) {
+                throw new Error(
+                    data.error || "Unable to submit request."
+                );
+            }
+
+            question.value = "";
+            resizeQuestion();
+
+            loadingText.textContent =
+                "Guidance is working in the background. " +
+                "You can continue using Legacy.";
+
+            window.dispatchEvent(
+                new CustomEvent("legacy:guidance-queued", {
+                    detail: data
+                })
+            );
+
+        } catch (error) {
+
+            loadingText.textContent =
+                error.message || "Unable to submit request.";
+
+        } finally {
+
+            submitting = false;
+            send.disabled = false;
+            question.readOnly = false;
+            form.removeAttribute("aria-busy");
+
+            question.focus();
+        }
     });
+
+    
+    let submittedGuidanceJob = null;
+
+    window.addEventListener(
+        "legacy:guidance-queued",
+        function (event) {
+            submittedGuidanceJob = event.detail.job_id;
+        }
+    );
+
+    window.addEventListener(
+        "legacy:guidance-status",
+        function (event) {
+
+            if (!submittedGuidanceJob) return;
+
+            const jobs = event.detail || [];
+
+            const job = jobs.find(
+                item => item.id === submittedGuidanceJob
+            );
+
+            if (!job) return;
+
+            if (
+                job.status === "completed" ||
+                job.status === "failed"
+            ) {
+                loading.hidden = true;
+                submittedGuidanceJob = null;
+            }
+        }
+    );
 
     window.addEventListener("pageshow", function () {
 
