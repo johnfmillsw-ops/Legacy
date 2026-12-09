@@ -391,9 +391,9 @@
 
 {% if current_user.is_authenticated %}
 <link rel="stylesheet"
-      href="{{ url_for('static', filename='guidance_activity.css') }}">
+      href="{{ url_for('static', filename='guidance_activity.css') }}?v=2">
 <script defer
-        src="{{ url_for('static', filename='guidance_activity.js') }}">
+        src="{{ url_for('static', filename='guidance_activity.js') }}?v=2">
 </script>
 {% endif %}
 </body>

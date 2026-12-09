@@ -1049,6 +1049,7 @@ def acknowledge_completed_guidance_job(job_id):
 def initialize_background_guidance():
     from database import database_connection
     from guidance_jobs import initialize_guidance_jobs
+    from memory_collections import initialize_memory_collections
     from guidance_worker import start_guidance_worker
 
     with database_connection() as connection:
@@ -1056,6 +1057,7 @@ def initialize_background_guidance():
             with connection.cursor() as cursor:
 
                 initialize_guidance_jobs(cursor)
+                initialize_memory_collections(cursor)
 
                 cursor.execute("""
                     UPDATE guidance_jobs

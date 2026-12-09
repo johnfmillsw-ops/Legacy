@@ -21,6 +21,7 @@ def initialize_memory_collections(cursor):
             title TEXT NOT NULL,
             normalized_title TEXT NOT NULL,
             instruction TEXT NOT NULL,
+            native_journal_id TEXT,
             created_utc TIMESTAMPTZ NOT NULL DEFAULT NOW(),
             updated_utc TIMESTAMPTZ NOT NULL DEFAULT NOW(),
             UNIQUE (
@@ -29,6 +30,14 @@ def initialize_memory_collections(cursor):
                 normalized_title
             )
         )
+    """)
+
+    # Older production databases may already have memory_collections without
+    # the journal link. Keep this migration additive so existing rows/data stay
+    # intact when the service starts after deployment.
+    cursor.execute("""
+        ALTER TABLE memory_collections
+        ADD COLUMN IF NOT EXISTS native_journal_id TEXT
     """)
 
     cursor.execute("""

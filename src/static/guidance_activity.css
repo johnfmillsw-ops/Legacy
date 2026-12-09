@@ -35,10 +35,40 @@
 }
 
 .guidance-activity-result {
+    position: relative;
     display: flex;
     flex-direction: column;
     gap: 5px;
     padding: 8px 0;
+}
+
+.guidance-activity-result:has(.guidance-activity-dismiss) {
+    padding-right: 46px;
+}
+
+.guidance-activity-dismiss {
+    position: absolute;
+    top: 0;
+    right: 0;
+    z-index: 2;
+    display: grid !important;
+    place-items: center !important;
+    width: 36px !important;
+    min-width: 36px !important;
+    height: 36px !important;
+    padding: 0 !important;
+    border: 1px solid rgba(255,255,255,.28) !important;
+    border-radius: 50% !important;
+    background: #343943 !important;
+    color: #fff !important;
+    font: 26px/1 Arial, sans-serif !important;
+    text-align: center !important;
+    cursor: pointer;
+}
+
+.guidance-activity-dismiss:hover,
+.guidance-activity-dismiss:focus-visible {
+    background: rgba(255,255,255,.10);
 }
 
 .guidance-activity-result a {

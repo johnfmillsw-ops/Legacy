@@ -13,6 +13,7 @@
     let polling = false;
     let timer = null;
     let latestSubmittedJob = null;
+    const dismissedJobs = new Set();
 
 
     function element(tag, className, text) {
@@ -22,6 +23,26 @@
         return node;
     }
 
+    async function acknowledge(jobId) {
+        const csrf = document.querySelector(
+            'meta[name="guidance-csrf-token"]'
+        );
+        const body = new URLSearchParams();
+
+        if (csrf) {
+            body.set("_csrf_token", csrf.content);
+        }
+
+        const response = await fetch(
+            "/api/guidance/jobs/" + encodeURIComponent(jobId) + "/acknowledge",
+            {method: "POST", credentials: "same-origin", body, keepalive: true}
+        );
+
+        if (!response.ok || response.redirected) {
+            throw new Error("Notification acknowledgment unavailable.");
+        }
+    }
+
     function render(jobs) {
         const active = jobs.filter(job =>
             job.status === "queued" ||
@@ -29,8 +50,8 @@
         );
 
         const finished = jobs.filter(job =>
-            job.status === "completed" ||
-            job.status === "failed"
+            !dismissedJobs.has(job.id) &&
+            (job.status === "completed" || job.status === "failed")
         );
 
         panel.replaceChildren();
@@ -72,6 +93,25 @@
             ) ? action.collections : [];
 
             if (collections.length) {
+                const dismiss = element("button", "guidance-activity-dismiss", "×");
+                dismiss.type = "button";
+                dismiss.setAttribute("aria-label", "Dismiss completed Guidance alert");
+                dismiss.addEventListener("click", async function () {
+                    if (dismissedJobs.has(job.id)) return;
+
+                    dismissedJobs.add(job.id);
+                    row.remove();
+                    panel.hidden = !panel.childElementCount;
+
+                    try {
+                        await acknowledge(job.id);
+                    } catch (error) {
+                        dismissedJobs.delete(job.id);
+                        console.warn(error);
+                        refresh();
+                    }
+                });
+                row.appendChild(dismiss);
 
                 collections.forEach(collection => {
 
@@ -129,33 +169,10 @@
 
                         const destination = link.href;
 
-                        const csrf = document.querySelector(
-                            'meta[name="guidance-csrf-token"]'
-                        );
-
                         try {
-                            const body = new URLSearchParams();
-
-                            if (csrf) {
-                                body.set("_csrf_token", csrf.content);
-                            }
-
-                            await fetch(
-                                "/api/guidance/jobs/" +
-                                encodeURIComponent(job.id) +
-                                "/acknowledge",
-                                {
-                                    method: "POST",
-                                    credentials: "same-origin",
-                                    body: body,
-                                    keepalive: true
-                                }
-                            );
-
+                            await acknowledge(job.id);
                         } catch (error) {
-                            console.warn(
-                                "Notification acknowledgment unavailable."
-                            );
+                            console.warn(error);
                         } finally {
                             window.location.assign(destination);
                         }
