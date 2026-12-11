@@ -235,6 +235,28 @@
         overflow-wrap: anywhere;
     }
 
+
+    .journal-entry-actions {
+        display: flex;
+        flex-direction: row;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 12px;
+        margin-top: 14px;
+        width: 100%;
+    }
+
+    .journal-entry-actions > button {
+        position: static;
+        inset: auto;
+        transform: none;
+        float: none;
+        margin: 0;
+        width: auto;
+        min-height: 40px;
+        flex: 0 1 auto;
+    }
+
     .journal-voice-section {
         margin-top: 28px;
     }
@@ -472,6 +494,26 @@
 
     <h2 id="openedJournalTitle"></h2>
 
+    <div class="journal-social-actions">
+<button
+        type="button"
+        class="legacy-button"
+        id="shareJournalButton"
+    >
+        Share Journal
+    </button>
+
+        <button
+            type="button"
+            id="tagJournalButton"
+            class="legacy-button"
+        >
+            Tag Friends
+        </button>
+
+</div>
+
+
     {% if consent.get("has_consent") %}
     <button
         type="button"
@@ -594,6 +636,73 @@
 </dialog>
 
 
+
+<dialog id="journalShareDialog"
+        class="journal-dialog">
+
+    <h2>Share journal</h2>
+
+    <p id="journalShareTitle"></p>
+
+    <p class="legacy-muted">
+        Choose friends who can read this journal.
+        Current and future published entries will be
+        visible to them until you stop sharing.
+        Drafts remain private.
+    </p>
+
+    <input type="hidden"
+           id="journalShareCsrf"
+           value="{{ csrf_token() }}">
+
+    <p id="journalShareStatus"
+       role="status"
+       aria-live="polite"></p>
+
+    <h3>Choose friends</h3>
+
+    <div id="journalShareFriends"
+         style="max-height:240px;overflow-y:auto;">
+    </div>
+
+    <button type="button"
+            class="legacy-button"
+            id="journalShareMoreFriends"
+            hidden>
+        Load more friends
+    </button>
+
+    <div class="journal-dialog-actions">
+        <button type="button"
+                class="legacy-button legacy-button-primary"
+                id="journalShareSubmit">
+            Share with selected
+        </button>
+    </div>
+
+    <h3>Shared with</h3>
+
+    <div id="journalShareRecipients"
+         style="max-height:200px;overflow-y:auto;">
+    </div>
+
+    <button type="button"
+            class="legacy-button"
+            id="journalShareMoreRecipients"
+            hidden>
+        Load more recipients
+    </button>
+
+    <div class="journal-dialog-actions">
+        <button type="button"
+                class="legacy-button"
+                id="journalShareClose">
+            Done
+        </button>
+    </div>
+
+</dialog>
+
 {% include "journal_designer.html" %}
 {% include "journal_editor.html" %}
 
@@ -618,6 +727,11 @@
 
 
 {% block scripts %}
+
+<script defer
+        src="{{ url_for('static', filename='journal_sharing.js') }}?v=1">
+</script>
+
 
 
 
@@ -672,6 +786,40 @@ document.addEventListener("DOMContentLoaded", () => {
 
     let detailRequest = 0;
     let activeJournal = null;
+
+    const tagJournalButton =
+        document.getElementById("tagJournalButton");
+
+    if (tagJournalButton) {
+
+        tagJournalButton.addEventListener("click", () => {
+
+            if (!activeJournal || !activeJournal.id) return;
+
+            if (typeof window.openMemoryTagging !== "function") {
+                return;
+            }
+
+            window.openMemoryTagging(
+                "journal",
+                activeJournal.id,
+                activeJournal.title || "Untitled journal"
+            );
+
+        });
+
+    }
+
+
+    document.getElementById("shareJournalButton")
+        .addEventListener("click", () => {
+            if (!activeJournal) return;
+
+            if (typeof window.openJournalSharing === "function") {
+                window.openJournalSharing(activeJournal);
+            }
+        });
+
 
     const journalLearningButton =
         document.getElementById("journalLearningButton");
@@ -1194,8 +1342,40 @@ document.addEventListener("DOMContentLoaded", () => {
                         }
                     );
 
+                    const entryActions = createElement(
+                        "div",
+                        "journal-entry-actions"
+                    );
+
                     if (document.getElementById("openJournalEditor")) {
-                        row.appendChild(openEntryButton);
+                        entryActions.appendChild(openEntryButton);
+                    }
+
+
+                    if (entry.status === "published") {
+
+                        const shareButton = createElement(
+                            "button",
+                            "legacy-button",
+                            "Share Memory"
+                        );
+
+                        shareButton.type = "button";
+
+                        shareButton.dataset.shareMemoryType =
+                            "journal_entry";
+
+                        shareButton.dataset.shareMemoryId =
+                            entry.id;
+
+                        shareButton.dataset.shareMemoryTitle =
+                            entry.title || "Untitled entry";
+
+                        entryActions.appendChild(shareButton);
+                    }
+
+                    if (entryActions.childElementCount) {
+                        row.appendChild(entryActions);
                     }
 
                     entries.appendChild(row);

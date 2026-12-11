@@ -1,0 +1,357 @@
+{% extends "base.html" %}
+{% set active_page = "friends" %}
+
+{% block title %}{{ friend.display_name }} — Legacy{% endblock %}
+
+{% block head %}
+
+<link rel="stylesheet"
+      href="{{ url_for('static', filename='shared_memories.css') }}?v=2">
+
+<link rel="stylesheet"
+      href="{{ url_for('static', filename='friends.css') }}?v=1">
+{% endblock %}
+
+{% block content %}
+
+<div class="friends-world">
+
+    <div>
+        <a href="{{ url_for('friends_page') }}"
+           class="friends-button friends-secondary"
+           style="display:inline-block;text-decoration:none;">
+            &larr; My Friends
+        </a>
+    </div>
+
+    <header class="friends-hero">
+
+        <span class="friends-eyebrow">
+            A LIFE CONNECTED TO YOURS
+        </span>
+
+        <h1>{{ friend.display_name }}</h1>
+
+        <p>
+            Welcome to {{ friend.display_name }}'s Legacy.
+            A place for the stories, experiences and memories
+            that connect your lives.
+        </p>
+
+    </header>
+
+    <section class="friends-panel">
+
+        <span class="friends-eyebrow">SHARED STORIES</span>
+
+        <h2>Journals</h2>
+
+        <p>Explore the journals shared with you.</p>
+
+    </section>
+
+    <section class="friends-panel">
+
+        <span class="friends-eyebrow">SHARED EXPERIENCES</span>
+
+        <h2>Memories</h2>
+
+        <p>Explore the individual memories shared with you.</p>
+
+    </section>
+
+    <section class="friends-panel">
+
+        <span class="friends-eyebrow">A LIFE IN PHOTOGRAPHS</span>
+
+        <h2>Timeline &amp; Photos</h2>
+
+        <p>Shared photographs and historical moments will appear here.</p>
+
+    </section>
+
+    <section class="friends-panel">
+
+        <span class="friends-eyebrow">PRESERVED WISDOM</span>
+
+        <h2>Guidance</h2>
+
+        <p>Shared Legacy Guidance will be available in a future update.</p>
+
+    </section>
+
+</div>
+
+
+<section id="sharedJournalWorld"
+         class="friends-world"
+         data-friend-id="{{ friend.user_id }}">
+
+    <h2>Shared journals</h2>
+
+    <p id="sharedJournalStatus"
+       role="status"
+       aria-live="polite"></p>
+
+    <div id="sharedJournalLibrary">
+
+        <div id="sharedJournalList"
+             class="shared-journal-grid"></div>
+
+        <button type="button"
+                class="legacy-button"
+                id="sharedJournalMore"
+                hidden>
+            Load more journals
+        </button>
+
+    </div>
+
+    <section id="sharedJournalDetail" hidden>
+
+        <button type="button"
+                class="legacy-button"
+                id="sharedJournalBack">
+            All shared journals
+        </button>
+
+        <h2 id="sharedJournalTitle"></h2>
+        <p id="sharedJournalAuthor"></p>
+        <p id="sharedJournalSubtitle"></p>
+
+        <div id="sharedJournalEntries"></div>
+
+        <button type="button"
+                class="legacy-button"
+                id="sharedJournalMoreEntries"
+                hidden>
+            Load more entries
+        </button>
+
+    </section>
+
+    <section id="sharedEntryDetail" hidden>
+
+        <button type="button"
+                class="legacy-button"
+                id="sharedEntryBack">
+            Back to journal
+        </button>
+
+        <article class="shared-entry-paper">
+
+            <h2 id="sharedEntryTitle"></h2>
+
+            <p id="sharedEntryMeta"
+               class="legacy-muted"></p>
+
+            <div id="sharedEntryContent"></div>
+
+        </article>
+
+    </section>
+
+</section>
+
+<style>
+#sharedJournalWorld {
+    margin-top: 32px;
+}
+
+#sharedJournalWorld [hidden] {
+    display: none !important;
+}
+
+.shared-journal-grid {
+    display: grid;
+    grid-template-columns:
+        repeat(auto-fill, minmax(145px, 1fr));
+    gap: 24px;
+    margin: 24px 0;
+}
+
+.shared-journal-cover {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    aspect-ratio: 3 / 4;
+    width: 100%;
+    padding: 20px;
+    box-sizing: border-box;
+    border: 1px solid rgba(197,171,133,.25);
+    border-radius: 4px 12px 12px 4px;
+    background: #594536;
+    color: #c5ab85;
+    box-shadow:
+        5px 8px 18px rgba(0,0,0,.25),
+        inset 5px 0 12px rgba(0,0,0,.25);
+    font-family: Georgia, serif;
+    font-size: 21px;
+    text-align: center;
+    overflow-wrap: anywhere;
+    cursor: pointer;
+}
+
+.shared-journal-cover:hover {
+    filter: brightness(1.1);
+}
+
+.shared-journal-meta {
+    margin-top: 10px;
+    font-size: 13px;
+    opacity: .8;
+}
+
+.shared-journal-entry {
+    display: block;
+    width: 100%;
+    padding: 20px 0;
+    border: 0;
+    border-bottom: 1px solid rgba(197,171,133,.2);
+    background: transparent;
+    color: inherit;
+    text-align: left;
+    cursor: pointer;
+    overflow-wrap: anywhere;
+}
+
+.shared-journal-entry h3 {
+    margin: 0 0 8px;
+    font-family: Georgia, serif;
+}
+
+.shared-entry-paper {
+    max-width: 760px;
+    margin: 24px auto;
+    padding: clamp(20px, 5vw, 48px);
+    border: 1px solid rgba(197,171,133,.2);
+    border-radius: 10px;
+    background: rgba(197,171,133,.04);
+}
+
+#sharedEntryContent {
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    font-family: Georgia, serif;
+    font-size: 18px;
+    line-height: 1.9;
+    margin-top: 28px;
+}
+
+#sharedJournalWorld button:focus-visible {
+    outline: 2px solid #c5ab85;
+    outline-offset: 4px;
+}
+
+@media (max-width: 600px) {
+    .shared-journal-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 16px;
+    }
+
+    .shared-journal-cover {
+        font-size: 17px;
+        padding: 14px;
+    }
+}
+</style>
+
+<script defer
+        src="{{ url_for('static', filename='shared_journals.js') }}?v=1">
+</script>
+
+
+<section id="sharedMemoryWorld"
+         class="friends-world"
+         data-friend-id="{{ friend.user_id }}">
+
+    <header class="shared-memory-heading">
+        <span class="friends-eyebrow">
+            SHARED EXPERIENCES
+        </span>
+
+        <h2>Shared Memories</h2>
+
+        <p>
+            Experiences and historical records
+            shared with you by {{ friend.display_name }}.
+        </p>
+    </header>
+
+    <p id="sharedMemoryStatus"
+       role="status"
+       aria-live="polite"></p>
+
+    <div id="sharedMemoryLibrary">
+
+        <div id="sharedMemoryList"
+             class="shared-memory-grid">
+        </div>
+
+        <button id="sharedMemoryMore"
+                class="shared-memory-action"
+                type="button"
+                hidden>
+            Load more memories
+        </button>
+
+    </div>
+
+    <section id="sharedMemoryReader" hidden>
+
+        <button id="sharedMemoryBack"
+                class="shared-memory-action"
+                type="button">
+            Back to memories
+        </button>
+
+        <article class="shared-memory-record">
+
+            <span id="sharedMemoryType"
+                  class="shared-memory-label"></span>
+
+            <h2 id="sharedMemoryTitle"></h2>
+
+            <p id="sharedMemoryAuthor"
+               class="shared-memory-meta"></p>
+
+            <p id="sharedMemoryDate"
+               class="shared-memory-meta"></p>
+
+            <div id="sharedMemoryContent"
+                 class="shared-memory-content"></div>
+
+            <div class="shared-memory-perspective-actions">
+
+                <span class="shared-memory-label">
+                    COLLECTIVE HISTORY
+                </span>
+
+                <p>
+                    Explore other recollections of this experience
+                    or preserve your own perspective.
+                </p>
+
+                <button id="sharedMemoryPerspectives"
+                        class="shared-memory-action"
+                        type="button"
+                        hidden>
+                    Perspectives
+                </button>
+
+            </div>
+
+
+        </article>
+
+    </section>
+
+</section>
+
+
+<script defer
+        src="{{ url_for('static', filename='shared_memories.js') }}?v=2">
+</script>
+
+{% endblock %}

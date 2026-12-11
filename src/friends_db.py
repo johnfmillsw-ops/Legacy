@@ -211,3 +211,58 @@ def list_friendships(user_id, category="friends",
                 "limit": limit,
                 "offset": offset,
             }
+
+
+
+# --------------------------------------------------
+# Read-only friend Legacy lookup
+# --------------------------------------------------
+
+def get_friend_legacy(viewer_id, friend_id):
+    """
+    Return minimal profile details for an accepted friend.
+    Never load or modify the friend's private profile_data.
+    """
+
+    if not viewer_id or not friend_id or viewer_id == friend_id:
+        return None
+
+    with database_connection() as connection:
+        with connection.cursor() as cursor:
+            cursor.execute(
+                """
+                SELECT
+                    u.id AS user_id,
+                    COALESCE(
+                        p.display_name,
+                        'Legacy member'
+                    ) AS display_name,
+                    p.id AS profile_id
+                FROM users u
+                JOIN friendships f
+                    ON f.status = 'accepted'
+                    AND (
+                        (
+                            f.requester_id = %s
+                            AND f.recipient_id = u.id
+                        )
+                        OR
+                        (
+                            f.recipient_id = %s
+                            AND f.requester_id = u.id
+                        )
+                    )
+                LEFT JOIN LATERAL (
+                    SELECT id, display_name
+                    FROM profiles
+                    WHERE owner_id = u.id
+                    ORDER BY created_utc, id
+                    LIMIT 1
+                ) p ON TRUE
+                WHERE u.id = %s
+                LIMIT 1
+                """,
+                (viewer_id, viewer_id, friend_id),
+            )
+
+            return cursor.fetchone()

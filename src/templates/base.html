@@ -17,7 +17,28 @@
 
     <link rel="stylesheet" href="{{ url_for('static', filename='legacy_base.css') }}?v=friends1">
 
-    {% block head %}{% endblock %}
+
+{% if current_user.is_authenticated and
+      active_page | default('home') in
+      ['home', 'journal', 'archive', 'identity', 'guidance'] %}
+<link rel="stylesheet"
+      href="{{ url_for('static', filename='memory_sharing.css') }}?v=1">
+{% endif %}
+
+
+{% if current_user.is_authenticated and
+      active_page | default('home') in
+      ['home', 'journal', 'archive', 'identity', 'guidance', 'friends'] %}
+<link rel="stylesheet"
+      href="{{ url_for('static', filename='memory_perspectives.css') }}?v=2">
+{% endif %}
+
+{% if current_user.is_authenticated and (active_page | default("home")) in ["home", "journal", "archive", "identity", "guidance"] %}
+<link rel="stylesheet"
+      href="{{ url_for('static', filename='memory_tags.css') }}?v=3">
+{% endif %}
+
+{% block head %}{% endblock %}
 
 {% if current_user.is_authenticated %}
 <meta name="guidance-csrf-token" content="{{ csrf_token() }}">
@@ -396,6 +417,14 @@
 
 {% block scripts %}{% endblock %}
 
+{% if current_user.is_authenticated and (active_page | default("home")) in ["home", "journal", "archive", "identity", "guidance"] %}
+{% include "memory_tags_dialog.html" %}
+<script defer
+        src="{{ url_for('static', filename='memory_tags.js') }}?v=2">
+</script>
+{% endif %}
+
+
 
 {% if current_user.is_authenticated %}
 <link rel="stylesheet"
@@ -404,5 +433,31 @@
         src="{{ url_for('static', filename='guidance_activity.js') }}?v=2">
 </script>
 {% endif %}
+
+{% if current_user.is_authenticated and
+      active_page | default('home') in
+      ['home', 'journal', 'archive', 'identity', 'guidance'] %}
+
+{% include "memory_share_dialog.html" %}
+
+<script defer
+        src="{{ url_for('static', filename='memory_sharing.js') }}?v=1">
+</script>
+
+{% endif %}
+
+
+{% if current_user.is_authenticated and
+      active_page | default('home') in
+      ['home', 'journal', 'archive', 'identity', 'guidance', 'friends'] %}
+
+{% include "memory_perspectives_dialog.html" %}
+
+<script defer
+        src="{{ url_for('static', filename='memory_perspectives.js') }}?v=2">
+</script>
+
+{% endif %}
+
 </body>
 </html>

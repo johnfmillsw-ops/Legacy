@@ -126,6 +126,16 @@ from friends_routes import friends_bp
 
 app.register_blueprint(friends_bp)
 
+from memory_shares_routes import memory_shares_bp
+app.register_blueprint(memory_shares_bp)
+
+from memory_perspectives_routes import memory_perspectives_bp
+app.register_blueprint(memory_perspectives_bp)
+from memory_tags_routes import memory_tags_bp
+app.register_blueprint(memory_tags_bp)
+
+
+
 
 
 
@@ -481,6 +491,41 @@ def friends_page():
         "friends.html",
         subject=record["display_name"],
     )
+
+
+@app.route("/friends/legacy/<friend_id>")
+@login_required
+def friend_legacy_page(friend_id):
+
+    from friends_db import get_friend_legacy
+
+    if len(friend_id) > 64:
+        abort(404)
+
+    friend = get_friend_legacy(
+        current_user.id,
+        friend_id,
+    )
+
+    if friend is None:
+        abort(404)
+
+    record = active_profile()
+
+    if record is None:
+        return redirect(url_for("index"))
+
+    response = app.make_response(
+        render_template(
+            "friend_legacy.html",
+            subject=record["display_name"],
+            friend=friend,
+        )
+    )
+
+    response.headers["Cache-Control"] = "private, no-store"
+
+    return response
 
 
 @app.route("/settings")

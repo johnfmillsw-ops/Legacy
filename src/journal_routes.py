@@ -998,3 +998,243 @@ def delete_journal_route(journal_id):
         "success": True,
         "deleted": result,
     })
+
+
+# --------------------------------------------------
+# JOURNAL SHARING
+# --------------------------------------------------
+
+from journal_shares_db import (
+    share_journal,
+    revoke_journal_share,
+    list_journal_shares,
+    list_shared_journals,
+    get_shared_journal,
+    list_shared_journal_entries,
+    get_shared_journal_entry,
+)
+
+
+def sharing_pagination():
+
+    limit = int(request.args.get("limit", 25))
+    offset = int(request.args.get("offset", 0))
+
+    if not 1 <= limit <= 50:
+        raise ValueError("Invalid page size.")
+
+    if not 0 <= offset <= 1000000:
+        raise ValueError("Invalid page offset.")
+
+    return limit, offset
+
+
+def serialize_sharing_page(page):
+
+    return {
+        **page,
+        "items": [
+            serialize_record(item)
+            for item in page["items"]
+        ],
+    }
+
+
+# --------------------------------------------------
+# Manage sharing for an owned journal
+# --------------------------------------------------
+
+@journal_bp.route(
+    "/<journal_id>/shares",
+    methods=["GET", "POST"],
+)
+@login_required
+def journal_share_management(journal_id):
+
+    record = authorized_profile()
+
+    if record is None:
+        return error_response("Profile access denied.", 403)
+
+    owner_id = current_user.id
+    profile_id = record["id"]
+
+    if get_journal(
+        journal_id, profile_id, owner_id
+    ) is None:
+        return error_response("Journal not found.", 404)
+
+    try:
+
+        if request.method == "GET":
+
+            limit, offset = sharing_pagination()
+
+            page = list_journal_shares(
+                owner_id,
+                profile_id,
+                journal_id,
+                limit,
+                offset,
+            )
+
+            return jsonify(
+                success=True,
+                **serialize_sharing_page(page),
+            )
+
+        recipient_id = request.form.get(
+            "recipient_id", ""
+        ).strip()
+
+        action = request.form.get("action", "share")
+
+        if not recipient_id or len(recipient_id) > 64:
+            return error_response("Invalid recipient.", 400)
+
+        if action == "share":
+
+            result = share_journal(
+                owner_id,
+                profile_id,
+                journal_id,
+                recipient_id,
+            )
+
+            return jsonify(
+                success=True,
+                share=serialize_record(result),
+            )
+
+        if action == "revoke":
+
+            removed = revoke_journal_share(
+                owner_id,
+                profile_id,
+                journal_id,
+                recipient_id,
+            )
+
+            return jsonify(
+                success=True,
+                removed=removed,
+            )
+
+        return error_response("Invalid action.", 400)
+
+    except ValueError as exc:
+        return error_response(str(exc), 400)
+
+    except PermissionError:
+        return error_response(
+            "Journal sharing unavailable.", 403
+        )
+
+
+# --------------------------------------------------
+# Friend's shared journal library
+# --------------------------------------------------
+
+@journal_bp.get("/shared/<friend_id>")
+@login_required
+def shared_journal_library(friend_id):
+
+    try:
+        limit, offset = sharing_pagination()
+
+        page = list_shared_journals(
+            current_user.id,
+            friend_id,
+            limit,
+            offset,
+        )
+
+        return jsonify(
+            success=True,
+            **serialize_sharing_page(page),
+        )
+
+    except ValueError as exc:
+        return error_response(str(exc), 400)
+
+
+# --------------------------------------------------
+# Open shared journal and retrieve entry previews
+# --------------------------------------------------
+
+@journal_bp.get("/shared/<friend_id>/<journal_id>")
+@login_required
+def shared_journal_detail(friend_id, journal_id):
+
+    viewer_id = current_user.id
+
+    journal = get_shared_journal(
+        viewer_id, friend_id, journal_id
+    )
+
+    if journal is None:
+        return error_response("Journal not found.", 404)
+
+    try:
+        limit, offset = sharing_pagination()
+
+        page = list_shared_journal_entries(
+            viewer_id,
+            friend_id,
+            journal_id,
+            limit,
+            offset,
+        )
+
+        return jsonify(
+            success=True,
+            journal=serialize_record(journal),
+            **serialize_sharing_page(page),
+        )
+
+    except ValueError as exc:
+        return error_response(str(exc), 400)
+
+
+# --------------------------------------------------
+# Read individual shared entry
+# --------------------------------------------------
+
+@journal_bp.get(
+    "/shared/<friend_id>/<journal_id>/entries/<entry_id>"
+)
+@login_required
+def shared_journal_entry_detail(
+    friend_id, journal_id, entry_id
+):
+
+    entry = get_shared_journal_entry(
+        current_user.id,
+        friend_id,
+        journal_id,
+        entry_id,
+    )
+
+    if entry is None:
+        return error_response("Entry not found.", 404)
+
+    return jsonify(
+        success=True,
+        entry=serialize_record(entry),
+    )
+
+
+# --------------------------------------------------
+# Prevent caching of shared journal responses
+# --------------------------------------------------
+
+@journal_bp.after_request
+def prevent_shared_journal_caching(response):
+
+    if (
+        request.path.startswith("/api/journals/shared/")
+        or request.path.endswith("/shares")
+    ):
+        response.headers["Cache-Control"] = "private, no-store"
+
+    return response

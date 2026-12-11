@@ -1,0 +1,83 @@
+<dialog id="memoryShareDialog"
+        class="memory-share-dialog"
+        aria-labelledby="memoryShareHeading">
+
+    <div class="memory-share-header">
+
+        <div>
+            <div class="memory-share-eyebrow">
+                SHARED EXPERIENCES
+            </div>
+
+            <h2 id="memoryShareHeading">
+                Share Memory
+            </h2>
+        </div>
+
+        <button type="button"
+                id="memoryShareClose"
+                class="memory-share-close"
+                aria-label="Close sharing dialog">
+            &times;
+        </button>
+
+    </div>
+
+    <div id="memoryShareTitle"
+         class="memory-share-title">
+    </div>
+
+    <p class="memory-share-description">
+        Share this memory with friends who are part
+        of your story. Your original memory will
+        remain unchanged.
+    </p>
+
+    <div id="memoryShareNotice"
+         class="memory-share-notice"
+         role="status"
+         aria-live="polite">
+    </div>
+
+    <section class="memory-share-section">
+
+        <h3>Select friends</h3>
+
+        <div id="memoryShareFriends"
+             class="memory-share-list">
+        </div>
+
+        <button type="button"
+                id="memoryShareMoreFriends"
+                class="memory-share-secondary"
+                hidden>
+            Load more friends
+        </button>
+
+        <button type="button"
+                id="memoryShareSubmit"
+                class="memory-share-primary"
+                disabled>
+            Share Memory
+        </button>
+
+    </section>
+
+    <section class="memory-share-section">
+
+        <h3>Shared with</h3>
+
+        <div id="memoryShareRecipients"
+             class="memory-share-list">
+        </div>
+
+        <button type="button"
+                id="memoryShareMoreRecipients"
+                class="memory-share-secondary"
+                hidden>
+            Load more recipients
+        </button>
+
+    </section>
+
+</dialog>

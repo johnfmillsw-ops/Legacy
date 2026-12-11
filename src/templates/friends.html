@@ -4,6 +4,10 @@
 {% block title %}Legacy — Friends{% endblock %}
 
 {% block head %}
+
+<link rel="stylesheet"
+      href="{{ url_for('static', filename='friends_tags.css') }}?v=1">
+
 <link rel="stylesheet"
       href="{{ url_for('static', filename='friends.css') }}?v=1">
 {% endblock %}
@@ -13,6 +17,7 @@
 <div class="friends-world"
      id="friendsWorld"
      data-list-url="{{ url_for('friends.get_friends') }}"
+     data-profile-url="{{ url_for('friend_legacy_page', friend_id='FRIEND_ID') }}"
      data-request-url="{{ url_for('friends.create_friend_request') }}"
      data-respond-url="{{ url_for('friends.respond_to_friendship') }}">
 
@@ -103,12 +108,19 @@
 
     </section>
 
+    {% include "friends_tags.html" %}
+
 </div>
 
 {% endblock %}
 
 {% block scripts %}
+
 <script defer
-        src="{{ url_for('static', filename='friends.js') }}?v=1">
+        src="{{ url_for('static', filename='friends_tags.js') }}?v=1">
+</script>
+
+<script defer
+        src="{{ url_for('static', filename='friends.js') }}?v=2">
 </script>
 {% endblock %}

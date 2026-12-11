@@ -1,0 +1,111 @@
+<dialog id="memoryPerspectivesDialog"
+        class="memory-perspectives-dialog"
+        aria-labelledby="memoryPerspectivesHeading">
+
+    <header class="perspective-header">
+
+        <div>
+            <span class="perspective-eyebrow">
+                SHARED HISTORICAL RECORD
+            </span>
+
+            <h2 id="memoryPerspectivesHeading">
+                Perspectives
+            </h2>
+        </div>
+
+        <button id="memoryPerspectivesClose"
+                class="perspective-secondary"
+                type="button">
+            Close
+        </button>
+
+    </header>
+
+    <section class="perspective-original">
+
+        <span class="perspective-eyebrow">
+            ORIGINAL MEMORY
+        </span>
+
+        <h3 id="memoryPerspectivesTitle"></h3>
+
+        <p id="memoryPerspectivesAuthor"
+           class="perspective-meta"></p>
+
+        <p class="perspective-explanation">
+            Personal recollections are preserved separately
+            from the original historical record.
+        </p>
+
+    </section>
+
+    <p id="memoryPerspectivesNotice"
+       class="perspective-notice"
+       role="status"
+       aria-live="polite"></p>
+
+    <section class="perspective-contributions">
+
+        <h3>Personal perspectives</h3>
+
+        <div id="memoryPerspectivesList"></div>
+
+        <button id="memoryPerspectivesMore"
+                class="perspective-secondary"
+                type="button"
+                hidden>
+            Load more perspectives
+        </button>
+
+    </section>
+
+    <form id="memoryPerspectiveForm" hidden>
+
+        <label for="memoryPerspectiveContent">
+            Your perspective
+        </label>
+
+        <p class="perspective-explanation">
+            Share your own recollection of this experience.
+            Your contribution will retain your name and date.
+            The memory owner and other authorized recipients
+            may read it.
+        </p>
+
+        <textarea id="memoryPerspectiveContent"
+                  name="content"
+                  maxlength="20000"
+                  rows="6"
+                  placeholder="What do you remember about this experience?"
+                  required></textarea>
+
+        <div class="perspective-form-footer">
+
+            <span id="memoryPerspectiveCount"
+                  class="perspective-meta">
+                0 / 20,000
+            </span>
+
+            <div class="perspective-actions">
+
+                <button id="memoryPerspectiveCancelEdit"
+                        class="perspective-secondary"
+                        type="button"
+                        hidden>
+                    Cancel edit
+                </button>
+
+                <button id="memoryPerspectiveSubmit"
+                        class="perspective-primary"
+                        type="submit">
+                    Add perspective
+                </button>
+
+            </div>
+
+        </div>
+
+    </form>
+
+</dialog>

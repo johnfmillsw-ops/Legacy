@@ -457,6 +457,33 @@ document.addEventListener("DOMContentLoaded", () => {
 
         download.href = asset.image_url + "?download=1";
 
+
+        let shareMemoryButton = document.getElementById(
+            "archivePhotoShareMemory"
+        );
+
+        if (!shareMemoryButton) {
+
+            shareMemoryButton = document.createElement("button");
+
+            shareMemoryButton.id = "archivePhotoShareMemory";
+            shareMemoryButton.type = "button";
+            shareMemoryButton.className = "archive-action";
+            shareMemoryButton.textContent = "Share Memory";
+
+            dialogDescription.after(shareMemoryButton);
+        }
+
+        shareMemoryButton.hidden = !(
+            typeof asset.description === "string"
+            && asset.description.trim()
+        );
+
+        shareMemoryButton.dataset.shareMemoryType = "archive_asset";
+        shareMemoryButton.dataset.shareMemoryId = asset.id;
+        shareMemoryButton.dataset.shareMemoryTitle =
+            asset.title || "Photographic memory";
+
         dialog.dataset.assetId = asset.id;
 
         if (!dialog.open) dialog.showModal();

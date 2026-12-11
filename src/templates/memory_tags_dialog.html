@@ -1,0 +1,111 @@
+<dialog
+    id="memoryTagsDialog"
+    class="memory-tags-dialog"
+    aria-labelledby="memoryTagsHeading"
+>
+    <div class="memory-tags-shell">
+
+        <header class="memory-tags-header">
+            <div>
+                <span class="memory-tags-eyebrow">
+                    Shared history
+                </span>
+
+                <h2 id="memoryTagsHeading">
+                    Tag friends
+                </h2>
+            </div>
+
+            <button
+                type="button"
+                id="memoryTagsClose"
+                class="memory-tags-close"
+                aria-label="Close tagging dialog"
+            >
+                &times;
+            </button>
+        </header>
+
+        <div class="memory-tags-source">
+            <span>Historical record</span>
+
+            <strong id="memoryTagsTitle">
+                Memory
+            </strong>
+        </div>
+
+        <p class="memory-tags-description">
+            Connect friends to the memories and journals
+            they were part of. Each friend can review
+            and accept their tag.
+        </p>
+
+        <div
+            id="memoryTagsNotice"
+            class="memory-tags-notice"
+            role="status"
+            aria-live="polite"
+            hidden
+        ></div>
+
+        <section class="memory-tags-section">
+
+            <h3>Select friends</h3>
+
+            <div
+                id="memoryTagsFriends"
+                class="memory-tags-list"
+            ></div>
+
+            <button
+                type="button"
+                id="memoryTagsMoreFriends"
+                class="memory-tags-secondary"
+                hidden
+            >
+                Load more friends
+            </button>
+
+            <button
+                type="button"
+                id="memoryTagsSubmit"
+                class="memory-tags-primary"
+                disabled
+            >
+                Send tag requests
+            </button>
+
+        </section>
+
+        <section class="memory-tags-section">
+
+            <h3>Tagged people</h3>
+
+            <p class="memory-tags-description">
+                Manage pending requests and accepted tags.
+            </p>
+
+            <div
+                id="memoryTagsExisting"
+                class="memory-tags-list"
+            ></div>
+
+            <button
+                type="button"
+                id="memoryTagsMoreExisting"
+                class="memory-tags-secondary"
+                hidden
+            >
+                Load more tags
+            </button>
+
+        </section>
+
+        <footer class="memory-tags-footer">
+            Tagging creates a historical association.
+            It does not change the original record
+            or automatically share its contents.
+        </footer>
+
+    </div>
+</dialog>

@@ -81,6 +81,24 @@ document.addEventListener("DOMContentLoaded", () => {
         return button;
     }
 
+
+    function memoryShareAction(type, id, recordTitle, label) {
+
+        const button = element(
+            "button",
+            label || "Share Memory",
+            "archive-action"
+        );
+
+        button.type = "button";
+
+        button.dataset.shareMemoryType = type;
+        button.dataset.shareMemoryId = id;
+        button.dataset.shareMemoryTitle = recordTitle;
+
+        return button;
+    }
+
     function formatDate(value) {
 
         if (!value) return "Date unavailable";
@@ -215,6 +233,21 @@ document.addEventListener("DOMContentLoaded", () => {
                     "p",
                     journal.transcript
                 ));
+
+                if (
+                    ["approved", "indexed"].includes(journal.status)
+                    && journal.transcript.trim()
+                ) {
+                    content.append(
+                        memoryShareAction(
+                            "voice_journal",
+                            journal.id || record.id,
+                            journal.title || "Oral history",
+                            "Share Transcript"
+                        )
+                    );
+                }
+
                 return;
             }
 
@@ -465,6 +498,21 @@ document.addEventListener("DOMContentLoaded", () => {
 
             content.textContent =
                 record.content || "This entry is empty.";
+
+            if (
+                record.status === "published"
+                && record.content
+                && record.content.trim()
+            ) {
+                content.append(
+                    memoryShareAction(
+                        "journal_entry",
+                        record.id || entry.id,
+                        record.title || "Untitled entry",
+                        "Share Memory"
+                    )
+                );
+            }
 
         } catch (error) {
 

@@ -63,6 +63,24 @@ document.addEventListener("DOMContentLoaded", () => {
         return element;
     }
 
+
+    function memoryShareButton(type, id, title) {
+
+        const element = node(
+            "button",
+            "Share Memory",
+            "archive-action"
+        );
+
+        element.type = "button";
+
+        element.dataset.shareMemoryType = type;
+        element.dataset.shareMemoryId = id;
+        element.dataset.shareMemoryTitle = title;
+
+        return element;
+    }
+
     function humanize(value) {
         return String(value || "Uncategorized")
             .replaceAll("_", " ");
@@ -155,6 +173,19 @@ document.addEventListener("DOMContentLoaded", () => {
                 record.original_text ||
                 "No document text is available.";
 
+
+            if (record.original_text &&
+                record.original_text.trim()) {
+
+                dialogRelated.append(
+                    memoryShareButton(
+                        "knowledge_document",
+                        id,
+                        record.title || "Historical document"
+                    )
+                );
+            }
+
             const related = result.memories || [];
 
             if (related.length) {
@@ -226,6 +257,22 @@ document.addEventListener("DOMContentLoaded", () => {
 
             dialogBody.textContent =
                 memory.memory_text || "";
+
+
+            if (
+                memory.status === "approved"
+                && memory.memory_text
+                && memory.memory_text.trim()
+            ) {
+
+                dialogRelated.append(
+                    memoryShareButton(
+                        "structured_memory",
+                        id,
+                        humanize(memory.category)
+                    )
+                );
+            }
 
             if (memory.source_excerpt) {
 

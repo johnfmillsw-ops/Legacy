@@ -1,0 +1,91 @@
+<section
+    id="friendsTagsWorld"
+    class="friends-panel friends-tags-panel"
+>
+    <span class="friends-eyebrow">
+        THE MEMORIES THAT CONNECT US
+    </span>
+
+    <h2>Shared History</h2>
+
+    <p>
+        Discover the memories and journals that
+        connect your life with the lives of others.
+    </p>
+
+    <button
+        type="button"
+        id="friendsTagsToggle"
+        class="friends-button friends-secondary"
+        aria-expanded="false"
+        aria-controls="friendsTagsContent"
+    >
+        Manage historical tags
+    </button>
+
+    <div id="friendsTagsContent" hidden>
+
+        <div
+            class="friends-tags-tabs"
+            role="group"
+            aria-label="Historical tag categories"
+        >
+            <button
+                type="button"
+                data-tag-category="incoming"
+                aria-pressed="true"
+            >
+                Incoming tags
+            </button>
+
+            <button
+                type="button"
+                data-tag-category="outgoing"
+                aria-pressed="false"
+            >
+                Sent tags
+            </button>
+
+            <button
+                type="button"
+                data-tag-category="accepted"
+                aria-pressed="false"
+            >
+                Tagged in
+            </button>
+
+            <button
+                type="button"
+                data-tag-category="owned"
+                aria-pressed="false"
+            >
+                People you've tagged
+            </button>
+        </div>
+
+        <p
+            id="friendsTagsNotice"
+            class="friends-tags-notice"
+            role="status"
+            aria-live="polite"
+            hidden
+        ></p>
+
+        <div
+            id="friendsTagsList"
+            class="friends-tags-list"
+            aria-live="polite"
+        ></div>
+
+        <button
+            type="button"
+            id="friendsTagsMore"
+            class="friends-button friends-secondary"
+            hidden
+        >
+            Load more
+        </button>
+
+    </div>
+
+</section>

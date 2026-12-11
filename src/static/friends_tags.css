@@ -1,0 +1,174 @@
+.friends-tags-panel {
+    min-width: 0;
+}
+
+.friends-tags-panel [hidden] {
+    display: none !important;
+}
+
+#friendsTagsToggle {
+    margin-top: 14px;
+}
+
+#friendsTagsContent {
+    margin-top: 24px;
+}
+
+.friends-tags-tabs {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 20px;
+}
+
+.friends-tags-tabs button {
+    position: static;
+    flex: 0 1 auto;
+    min-height: 40px;
+    padding: 10px 15px;
+    border: 1px solid rgba(194, 161, 103, .2);
+    border-radius: 8px;
+    background: transparent;
+    color: #bcb4a6;
+    font: inherit;
+    font-size: 13px;
+    cursor: pointer;
+}
+
+.friends-tags-tabs button[aria-pressed="true"] {
+    border-color: rgba(194, 161, 103, .65);
+    background: rgba(194, 161, 103, .1);
+    color: #e3c794;
+}
+
+.friends-tags-list {
+    display: grid;
+    gap: 12px;
+}
+
+.friends-tag-card {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 18px;
+    min-width: 0;
+    padding: 18px;
+    border: 1px solid rgba(194, 161, 103, .16);
+    border-radius: 12px;
+    background: rgba(194, 161, 103, .025);
+}
+
+.friends-tag-details {
+    flex: 1 1 220px;
+    min-width: 0;
+    display: grid;
+    gap: 7px;
+}
+
+.friends-tag-type {
+    color: #b59a6b;
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: .08em;
+}
+
+.friends-tag-title {
+    margin: 0;
+    color: #eee9df;
+    font-size: 16px;
+    font-weight: 500;
+    overflow-wrap: anywhere;
+}
+
+.friends-tag-person {
+    color: #c0b7a7;
+    font-size: 13px;
+    overflow-wrap: anywhere;
+}
+
+.friends-tag-date {
+    color: #918b81;
+    font-size: 12px;
+}
+
+.friends-tag-status {
+    color: #c2a167;
+    font-size: 12px;
+}
+
+.friends-tag-status[data-status="accepted"] {
+    color: #8ab49a;
+}
+
+.friends-tag-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+}
+
+.friends-tag-actions button {
+    position: static !important;
+    inset: auto !important;
+    transform: none !important;
+    float: none !important;
+    width: auto !important;
+    margin: 0 !important;
+    min-height: 38px;
+    flex: 0 1 auto;
+    white-space: normal;
+}
+
+.friends-tags-empty {
+    padding: 24px 12px;
+    text-align: center;
+    color: #a59e92;
+    font-size: 14px;
+}
+
+.friends-tags-notice {
+    padding: 12px;
+    margin: 0 0 14px;
+    border-radius: 8px;
+    background: rgba(194, 161, 103, .08);
+    color: #d4bc92;
+    font-size: 13px;
+    line-height: 1.5;
+}
+
+.friends-tags-notice[data-error="true"] {
+    background: rgba(190, 90, 90, .09);
+    color: #e4a0a0;
+}
+
+#friendsTagsMore {
+    margin-top: 16px;
+}
+
+.friends-tags-panel button:disabled {
+    opacity: .45;
+    cursor: not-allowed;
+}
+
+.friends-tags-panel button:focus-visible {
+    outline: 2px solid #c2a167;
+    outline-offset: 3px;
+}
+
+@media (max-width: 600px) {
+
+    .friends-tags-tabs button {
+        flex: 1 1 130px;
+    }
+
+    .friends-tag-card {
+        padding: 14px;
+    }
+
+    .friends-tag-actions {
+        width: 100%;
+    }
+
+}

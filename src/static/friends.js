@@ -151,8 +151,14 @@
             );
 
             view.type = "button";
-            view.disabled = true;
-            view.title = "Shared Legacy profiles are coming next.";
+            view.addEventListener("click", () => {
+                const url = root.dataset.profileUrl.replace(
+                    "FRIEND_ID",
+                    encodeURIComponent(person.user_id)
+                );
+
+                window.location.assign(url);
+            });
 
             actions.append(
                 view,
