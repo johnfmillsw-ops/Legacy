@@ -122,6 +122,11 @@ app.register_blueprint(baseline_bp)
 from cognitive_routes import cognitive_bp
 app.register_blueprint(cognitive_bp)
 
+from friends_routes import friends_bp
+
+app.register_blueprint(friends_bp)
+
+
 
 
 
@@ -459,6 +464,21 @@ def archive():
 
     return render_template(
         "archive.html",
+        subject=record["display_name"],
+    )
+
+
+@app.route("/friends")
+@login_required
+def friends_page():
+
+    record = active_profile()
+
+    if record is None:
+        return redirect(url_for("index"))
+
+    return render_template(
+        "friends.html",
         subject=record["display_name"],
     )
 

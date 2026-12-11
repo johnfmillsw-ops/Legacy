@@ -530,3 +530,16 @@ body.legacy-app {
     }
 }
 
+
+/* Six-destination navigation */
+.legacy-mobile-nav {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+}
+
+.legacy-mobile-link {
+    min-width: 0;
+}
+
+.legacy-mobile-link span {
+    font-size: clamp(9px, 2.5vw, 11px);
+}

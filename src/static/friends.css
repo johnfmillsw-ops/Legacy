@@ -1,0 +1,233 @@
+.friends-world {
+    --friends-gold: #c5ab85;
+    --friends-text: #eee7dc;
+    --friends-muted: #a9a49b;
+    --friends-border: rgba(197, 171, 133, .17);
+    width: 100%;
+    max-width: 1100px;
+    margin: 0 auto;
+    display: grid;
+    gap: 24px;
+    color: var(--friends-text);
+}
+
+.friends-world [hidden] {
+    display: none !important;
+}
+
+.friends-hero {
+    padding: clamp(28px, 6vw, 65px);
+    border: 1px solid var(--friends-border);
+    border-radius: 14px;
+    background: linear-gradient(125deg, #292720, #191b1e);
+}
+
+.friends-eyebrow {
+    color: var(--friends-gold);
+    font-size: 10px;
+    font-weight: 600;
+    letter-spacing: .18em;
+}
+
+.friends-hero h1 {
+    font-family: Georgia, serif;
+    font-weight: 400;
+    font-size: clamp(38px, 6vw, 64px);
+    margin: 14px 0;
+    color: var(--friends-text);
+}
+
+.friends-hero p {
+    max-width: 520px;
+    line-height: 1.7;
+    color: var(--friends-muted);
+}
+
+.friends-panel {
+    padding: clamp(18px, 3vw, 30px);
+    border: 1px solid var(--friends-border);
+    border-radius: 12px;
+    background: #191b1e;
+}
+
+.friends-panel h2 {
+    font-family: Georgia, serif;
+    font-weight: 400;
+    font-size: 26px;
+    margin: 10px 0;
+    color: var(--friends-text);
+}
+
+.friends-panel p {
+    color: var(--friends-muted);
+    line-height: 1.6;
+}
+
+.friends-add-form {
+    display: flex;
+    gap: 12px;
+    margin-top: 20px;
+}
+
+.friends-add-form input[type="email"] {
+    flex: 1;
+    min-width: 0;
+    width: 100%;
+    padding: 13px 16px;
+    background: #101215;
+    color: var(--friends-text);
+    border: 1px solid var(--friends-border);
+    border-radius: 7px;
+    font-size: 16px;
+}
+
+.friends-button {
+    width: auto;
+    padding: 11px 18px;
+    border: 1px solid var(--friends-gold);
+    border-radius: 7px;
+    background: var(--friends-gold);
+    color: #171717;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.friends-secondary {
+    background: transparent;
+    color: var(--friends-gold);
+}
+
+.friends-button:disabled {
+    opacity: .45;
+    cursor: not-allowed;
+}
+
+.friends-tabs {
+    display: flex;
+    gap: 24px;
+    border-bottom: 1px solid var(--friends-border);
+    margin-bottom: 10px;
+}
+
+.friends-tabs button {
+    width: auto;
+    border: 0;
+    border-bottom: 2px solid transparent;
+    border-radius: 0;
+    padding: 12px 0;
+    background: transparent;
+    color: var(--friends-muted);
+    cursor: pointer;
+    font-size: 14px;
+}
+
+.friends-tabs button[aria-pressed="true"] {
+    color: var(--friends-gold);
+    border-bottom-color: var(--friends-gold);
+}
+
+.friends-list {
+    min-height: 90px;
+}
+
+.friends-person {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    padding: 20px 0;
+    border-bottom: 1px solid var(--friends-border);
+}
+
+.friends-person:last-child {
+    border-bottom: 0;
+}
+
+.friends-avatar {
+    width: 48px;
+    height: 48px;
+    flex: 0 0 48px;
+    display: grid;
+    place-items: center;
+    border-radius: 50%;
+    background: #302b24;
+    border: 1px solid var(--friends-border);
+    color: var(--friends-gold);
+    font-family: Georgia, serif;
+    font-size: 20px;
+}
+
+.friends-person-info {
+    flex: 1;
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+.friends-person-name {
+    font-size: 16px;
+    color: var(--friends-text);
+}
+
+.friends-person-status {
+    margin-top: 5px;
+    font-size: 12px;
+    color: var(--friends-muted);
+}
+
+.friends-person-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.friends-empty {
+    padding: 35px 10px;
+    text-align: center;
+    color: var(--friends-muted);
+    line-height: 1.6;
+}
+
+.friends-notice {
+    padding: 14px 18px;
+    border: 1px solid var(--friends-border);
+    border-radius: 8px;
+    color: var(--friends-gold);
+    background: #24231f;
+}
+
+.friends-notice[data-error="true"] {
+    color: #efaaa0;
+    border-color: rgba(239, 170, 160, .3);
+}
+
+#friendsLoadMore {
+    margin: 20px auto 0;
+    display: block;
+}
+
+@media (max-width: 600px) {
+    .friends-world {
+        gap: 16px;
+    }
+
+    .friends-add-form {
+        flex-direction: column;
+    }
+
+    .friends-tabs {
+        gap: 18px;
+    }
+
+    .friends-tabs button {
+        font-size: 12px;
+    }
+
+    .friends-person {
+        flex-wrap: wrap;
+    }
+
+    .friends-person-actions {
+        width: 100%;
+        padding-left: 64px;
+    }
+}

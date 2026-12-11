@@ -15,7 +15,7 @@
     <link rel="stylesheet"
           href="{{ url_for('static', filename='style.css') }}">
 
-    <link rel="stylesheet" href="{{ url_for('static', filename='legacy_base.css') }}?v=a844abd1f06b">
+    <link rel="stylesheet" href="{{ url_for('static', filename='legacy_base.css') }}?v=friends1">
 
     {% block head %}{% endblock %}
 
@@ -61,6 +61,13 @@
     {% elif name == "chat" %}
 
         <path d="M21 11a9 9 0 0 1-9 9 10 10 0 0 1-4-.8L3 21l1.8-5A9 9 0 1 1 21 11z"/>
+
+    {% elif name == "friends" %}
+
+        <circle cx="9" cy="7" r="3"/>
+        <path d="M2 21v-3a7 7 0 0 1 14 0v3"/>
+        <path d="M16 4a3 3 0 0 1 0 6"/>
+        <path d="M22 21v-3a6 6 0 0 0-4-5.7"/>
 
     {% elif name == "user" %}
 
@@ -172,6 +179,7 @@
     ("journal", "Journal", "book", url_for("journal")),
     ("identity", "Identity", "identity", url_for("identity")),
     ("archive", "Archive", "archive", url_for("archive")),
+    ("friends", "Friends", "friends", url_for("friends_page")),
     ("guidance", "Guidance", "chat", url_for("guidance"))
 ] %}
 

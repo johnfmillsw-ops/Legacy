@@ -1,0 +1,114 @@
+{% extends "base.html" %}
+{% set active_page = "friends" %}
+
+{% block title %}Legacy — Friends{% endblock %}
+
+{% block head %}
+<link rel="stylesheet"
+      href="{{ url_for('static', filename='friends.css') }}?v=1">
+{% endblock %}
+
+{% block content %}
+
+<div class="friends-world"
+     id="friendsWorld"
+     data-list-url="{{ url_for('friends.get_friends') }}"
+     data-request-url="{{ url_for('friends.create_friend_request') }}"
+     data-respond-url="{{ url_for('friends.respond_to_friendship') }}">
+
+    <header class="friends-hero">
+        <span class="friends-eyebrow">
+            THE PEOPLE IN YOUR STORY
+        </span>
+
+        <h1>Shared Lives</h1>
+
+        <p>
+            Every life is connected to another.
+            Preserve the experiences that connect yours.
+        </p>
+    </header>
+
+    <section class="friends-panel">
+        <span class="friends-eyebrow">MAKE A CONNECTION</span>
+
+        <h2>Add a friend</h2>
+
+        <p>Connect with someone who has a Legacy of their own.</p>
+
+        <form id="friendsAddForm" class="friends-add-form">
+
+            <input type="hidden"
+                   name="_csrf_token"
+                   value="{{ csrf_token() }}">
+
+            <input type="email"
+                   name="email"
+                   placeholder="Enter their email address"
+                   aria-label="Friend's email address"
+                   maxlength="254"
+                   required>
+
+            <button type="submit" class="friends-button">
+                Send request
+            </button>
+
+        </form>
+    </section>
+
+    <p id="friendsNotice"
+       class="friends-notice"
+       role="status"
+       aria-live="polite"
+       hidden></p>
+
+    <section class="friends-panel">
+
+        <div class="friends-tabs"
+             role="group"
+             aria-label="Friendship categories">
+
+            <button type="button"
+                    data-category="friends"
+                    aria-pressed="true">
+                My Friends
+            </button>
+
+            <button type="button"
+                    data-category="incoming"
+                    aria-pressed="false">
+                Incoming
+            </button>
+
+            <button type="button"
+                    data-category="outgoing"
+                    aria-pressed="false">
+                Sent
+            </button>
+
+        </div>
+
+        <div id="friendsList"
+             class="friends-list"
+             aria-live="polite">
+            Loading your connections...
+        </div>
+
+        <button id="friendsLoadMore"
+                class="friends-button friends-secondary"
+                type="button"
+                hidden>
+            Load more
+        </button>
+
+    </section>
+
+</div>
+
+{% endblock %}
+
+{% block scripts %}
+<script defer
+        src="{{ url_for('static', filename='friends.js') }}?v=1">
+</script>
+{% endblock %}
