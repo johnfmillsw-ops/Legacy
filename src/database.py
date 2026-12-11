@@ -334,7 +334,18 @@ def save_profile_data(
             cursor.execute(
                 """
                 UPDATE profiles
-                SET profile_data = %s,
+                SET profile_data = (
+                    %s::jsonb - 'guidance_perspective'
+                ) || (
+                    CASE
+                        WHEN profile_data ? 'guidance_perspective'
+                        THEN jsonb_build_object(
+                            'guidance_perspective',
+                            profile_data -> 'guidance_perspective'
+                        )
+                        ELSE '{}'::jsonb
+                    END
+                ),
                     updated_utc = NOW()
                 WHERE id = %s
                 AND owner_id = %s

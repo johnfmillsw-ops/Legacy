@@ -532,9 +532,47 @@ def friend_legacy_page(friend_id):
     return response
 
 
+@app.post("/settings/guidance-perspective")
+@login_required
+def update_guidance_perspective():
+
+    from guidance_preferences import (
+        set_guidance_perspective,
+    )
+
+    record = active_profile()
+
+    if record is None:
+        abort(403)
+
+    perspective = request.form.get(
+        "guidance_perspective", ""
+    )
+
+    try:
+
+        set_guidance_perspective(
+            owner_id=current_user.id,
+            profile_id=record["id"],
+            perspective=perspective,
+        )
+
+    except ValueError:
+        abort(400)
+
+    except PermissionError:
+        abort(403)
+
+    flash("Guidance perspective updated.")
+
+    return redirect(url_for("settings"))
+
+
 @app.route("/settings")
 @login_required
 def settings():
+
+    from llm import get_guidance_perspective
 
     record = active_profile()
 
@@ -547,6 +585,9 @@ def settings():
         "settings.html",
         subject=record["display_name"],
         consent=profile.get("consent", {}),
+        guidance_perspective=get_guidance_perspective(
+            profile
+        ),
         has_key=bool(
             os.getenv("XAI_API_KEY", "").strip()
         ),

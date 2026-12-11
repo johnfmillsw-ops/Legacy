@@ -38,6 +38,11 @@
             Privacy and consent
         </a>
 
+        <a href="#guidance-perspective">
+            {{ nav_icon("settings") }}
+            Guidance perspective
+        </a>
+
         <a href="#system-information">
             {{ nav_icon("settings") }}
             System information
@@ -124,6 +129,96 @@
                             <p class="settings-save-note">
                                 Changes take effect when you
                                 save your preferences.
+                            </p>
+
+                        </form>
+
+                    </div>
+
+                </details>
+
+                <details class="dashboard-details"
+                         id="guidance-perspective"
+                         open>
+
+                    <summary>
+                        Guidance perspective
+                    </summary>
+
+                    <div class="details-content">
+
+                        <p class="legacy-muted">
+                            Choose how your digital identity
+                            communicates. Both perspectives
+                            use the same memories, personality,
+                            values and reasoning.
+                        </p>
+
+                        <form method="post"
+                              action="{{ url_for('update_guidance_perspective') }}">
+
+                            <input type="hidden"
+                                   name="_csrf_token"
+                                   value="{{ csrf_token() }}">
+
+                            <label class="consent-option">
+
+                                <input type="radio"
+                                       name="guidance_perspective"
+                                       value="first_person"
+                                       {% if guidance_perspective == "first_person" %}checked{% endif %}
+                                       required>
+
+                                <span>
+                                    <strong>First person</strong>
+                                    <br>
+                                    Communicates from your
+                                    perspective using I, me
+                                    and my.
+                                    <br>
+                                    <em>
+                                        "My experiences shaped
+                                        the way I see the world."
+                                    </em>
+                                </span>
+
+                            </label>
+
+                            <label class="consent-option">
+
+                                <input type="radio"
+                                       name="guidance_perspective"
+                                       value="third_person"
+                                       {% if guidance_perspective == "third_person" %}checked{% endif %}
+                                       required>
+
+                                <span>
+                                    <strong>Third person</strong>
+                                    <br>
+                                    Communicates about your life
+                                    as a knowledgeable narrator.
+                                    <br>
+                                    <em>
+                                        "Their experiences shaped
+                                        the way they see the world."
+                                    </em>
+                                </span>
+
+                            </label>
+
+                            <button type="submit"
+                                    class="legacy-button legacy-button-primary">
+
+                                Save perspective
+
+                            </button>
+
+                            <p class="settings-save-note">
+                                This preference changes how
+                                Guidance communicates, not
+                                who it represents. Guidance
+                                remains an AI-generated
+                                representation of you.
                             </p>
 
                         </form>
