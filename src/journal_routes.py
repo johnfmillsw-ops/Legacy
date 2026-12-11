@@ -1015,6 +1015,17 @@ from journal_shares_db import (
 )
 
 
+
+from io import BytesIO
+from flask import send_file
+
+from shared_journal_collections import (
+    list_shared_collected_memories,
+    get_shared_collected_memory,
+    get_shared_collected_photo,
+)
+
+
 def sharing_pagination():
 
     limit = int(request.args.get("limit", 25))
@@ -1227,6 +1238,187 @@ def shared_journal_entry_detail(
 # --------------------------------------------------
 # Prevent caching of shared journal responses
 # --------------------------------------------------
+
+
+# --------------------------------------------------
+# Read collected memories from a shared journal
+# --------------------------------------------------
+
+@journal_bp.get(
+    "/shared/<friend_id>/<journal_id>/collected"
+)
+@login_required
+def shared_collected_memory_library(
+    friend_id, journal_id
+):
+
+    if not all(
+        0 < len(value) <= 64
+        for value in (friend_id, journal_id)
+    ):
+        return error_response(
+            "Journal not found.", 404
+        )
+
+    try:
+        limit, offset = sharing_pagination()
+
+        page = list_shared_collected_memories(
+            current_user.id,
+            friend_id,
+            journal_id,
+            limit,
+            offset,
+        )
+
+        if page is None:
+            return error_response(
+                "Journal not found.", 404
+            )
+
+        return jsonify(
+            success=True,
+            **serialize_sharing_page(page),
+        )
+
+    except ValueError as exc:
+        return error_response(str(exc), 400)
+
+
+# --------------------------------------------------
+# Read an original collected memory
+# --------------------------------------------------
+
+@journal_bp.get(
+    "/shared/<friend_id>/<journal_id>/collected/<memory_id>"
+)
+@login_required
+def shared_collected_memory_detail(
+    friend_id, journal_id, memory_id
+):
+
+    if not all(
+        0 < len(value) <= 64
+        for value in (
+            friend_id, journal_id, memory_id
+        )
+    ):
+        return error_response(
+            "Memory not found.", 404
+        )
+
+    memory = get_shared_collected_memory(
+        current_user.id,
+        friend_id,
+        journal_id,
+        memory_id,
+    )
+
+    if memory is None:
+        return error_response(
+            "Memory not found.", 404
+        )
+
+    return jsonify(
+        success=True,
+        memory=serialize_record(memory),
+    )
+
+
+
+# --------------------------------------------------
+# Shared journal photograph delivery
+# --------------------------------------------------
+
+def serve_shared_collected_photo(
+    friend_id,
+    journal_id,
+    memory_id,
+    thumbnail=True,
+):
+
+    if not all(
+        0 < len(value) <= 64
+        for value in (
+            friend_id,
+            journal_id,
+            memory_id,
+        )
+    ):
+        return error_response(
+            "Photograph not found.", 404
+        )
+
+    image = get_shared_collected_photo(
+        current_user.id,
+        friend_id,
+        journal_id,
+        memory_id,
+        thumbnail=thumbnail,
+    )
+
+    if image is None:
+        return error_response(
+            "Photograph not found.", 404
+        )
+
+    response = send_file(
+        BytesIO(bytes(image["image_data"])),
+        mimetype=image["mime_type"],
+        as_attachment=False,
+        max_age=0,
+        conditional=False,
+        etag=False,
+    )
+
+    response.headers["Cache-Control"] = (
+        "private, no-store"
+    )
+
+    response.headers["X-Content-Type-Options"] = (
+        "nosniff"
+    )
+
+    return response
+
+
+@journal_bp.get(
+    "/shared/<friend_id>/<journal_id>"
+    "/collected/<memory_id>/thumbnail"
+)
+@login_required
+def shared_collected_photo_thumbnail(
+    friend_id,
+    journal_id,
+    memory_id,
+):
+
+    return serve_shared_collected_photo(
+        friend_id,
+        journal_id,
+        memory_id,
+        thumbnail=True,
+    )
+
+
+@journal_bp.get(
+    "/shared/<friend_id>/<journal_id>"
+    "/collected/<memory_id>/image"
+)
+@login_required
+def shared_collected_photo_image(
+    friend_id,
+    journal_id,
+    memory_id,
+):
+
+    return serve_shared_collected_photo(
+        friend_id,
+        journal_id,
+        memory_id,
+        thumbnail=False,
+    )
+
 
 @journal_bp.after_request
 def prevent_shared_journal_caching(response):

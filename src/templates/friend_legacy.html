@@ -115,9 +115,17 @@
             All shared journals
         </button>
 
-        <h2 id="sharedJournalTitle"></h2>
-        <p id="sharedJournalAuthor"></p>
-        <p id="sharedJournalSubtitle"></p>
+        <header id="sharedJournalHeading"
+                class="shared-journal-heading">
+
+            <span id="sharedJournalEmblem"
+                  aria-hidden="true"></span>
+
+            <h2 id="sharedJournalTitle"></h2>
+            <p id="sharedJournalSubtitle"></p>
+            <p id="sharedJournalAuthor"></p>
+
+        </header>
 
         <div id="sharedJournalEntries"></div>
 
@@ -127,6 +135,26 @@
                 hidden>
             Load more entries
         </button>
+
+
+        <section id="sharedCollectedSection" hidden>
+
+            <h3>Collected Memories</h3>
+
+            <p id="sharedCollectedStatus"
+               class="legacy-muted"
+               role="status"></p>
+
+            <div id="sharedCollectedList"></div>
+
+            <button type="button"
+                    class="legacy-button"
+                    id="sharedCollectedMore"
+                    hidden>
+                Load more memories
+            </button>
+
+        </section>
 
     </section>
 
@@ -144,6 +172,8 @@
 
             <p id="sharedEntryMeta"
                class="legacy-muted"></p>
+
+            <div id="sharedEntryPhoto" hidden></div>
 
             <div id="sharedEntryContent"></div>
 
@@ -221,6 +251,79 @@
     font-family: Georgia, serif;
 }
 
+#sharedCollectedSection {
+    margin-top: 32px;
+    padding-top: 24px;
+    border-top: 1px solid rgba(197,171,133,.2);
+}
+
+#sharedJournalWorld {
+    --shared-cover: #594536;
+    --shared-accent: #c5ab85;
+}
+
+.shared-journal-heading {
+    margin: 24px 0;
+    padding: clamp(28px, 6vw, 60px);
+    border-radius: 4px 12px 12px 4px;
+    background: var(--shared-cover);
+    color: var(--shared-accent);
+    text-align: center;
+    font-family: Georgia, serif;
+    box-shadow:
+        5px 8px 18px rgba(0,0,0,.25),
+        inset 5px 0 12px rgba(0,0,0,.25);
+    overflow-wrap: anywhere;
+}
+
+.shared-journal-heading h2,
+.shared-journal-heading p {
+    color: inherit;
+}
+
+#sharedJournalEmblem {
+    display: block;
+    font-size: 36px;
+    margin-bottom: 12px;
+}
+
+#sharedJournalEmblem:empty {
+    display: none;
+}
+
+#sharedJournalWorld .shared-journal-entry {
+    border-bottom-color: var(--shared-accent);
+}
+
+#sharedJournalWorld .shared-entry-paper {
+    border-top: 4px solid var(--shared-accent);
+}
+
+.shared-collected-thumbnail {
+    display: block;
+    width: 180px;
+    max-width: 100%;
+    height: 120px;
+    object-fit: cover;
+    border-radius: 6px;
+    margin: 0 0 16px;
+}
+
+#sharedEntryPhoto {
+    margin: 24px 0;
+}
+
+#sharedEntryPhoto img {
+    display: block;
+    max-width: 100%;
+    max-height: 75vh;
+    width: auto;
+    height: auto;
+    margin: 0 auto 16px;
+    border-radius: 8px;
+    object-fit: contain;
+}
+
 .shared-entry-paper {
     max-width: 760px;
     margin: 24px auto;
@@ -258,7 +361,7 @@
 </style>
 
 <script defer
-        src="{{ url_for('static', filename='shared_journals.js') }}?v=1">
+        src="{{ url_for('static', filename='shared_journals.js') }}?v=photos-1">
 </script>
 
 
