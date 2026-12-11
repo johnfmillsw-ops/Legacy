@@ -1,0 +1,31 @@
+.legacy-tag-notification {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 20px;
+    height: 20px;
+    padding: 0 5px;
+    box-sizing: border-box;
+    border-radius: 999px;
+    background: #c5ab85;
+    color: #171511;
+    font-size: 11px;
+    font-weight: 700;
+    line-height: 1;
+    margin-left: auto;
+}
+
+.legacy-tag-notification[hidden] {
+    display: none !important;
+}
+
+.legacy-mobile-link[data-legacy-page="friends"] {
+    position: relative;
+}
+
+.legacy-mobile-link .legacy-tag-notification {
+    position: absolute;
+    top: 2px;
+    right: 12%;
+    margin: 0;
+}

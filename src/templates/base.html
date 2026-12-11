@@ -242,6 +242,13 @@
 
                     <span>{{ label }}</span>
 
+                {% if key == "friends" and current_user.is_authenticated %}
+                <span class="legacy-tag-notification"
+                      data-tag-notification
+                      aria-label="Pending historical tags"
+                      hidden></span>
+                {% endif %}
+
                 </a>
 
             {% endfor %}
@@ -320,6 +327,13 @@
                 {{ nav_icon(icon) }}
 
                 <span>{{ label }}</span>
+
+                {% if key == "friends" and current_user.is_authenticated %}
+                <span class="legacy-tag-notification"
+                      data-tag-notification
+                      aria-label="Pending historical tags"
+                      hidden></span>
+                {% endif %}
 
             </a>
 
@@ -420,7 +434,7 @@
 {% if current_user.is_authenticated and (active_page | default("home")) in ["home", "journal", "archive", "identity", "guidance"] %}
 {% include "memory_tags_dialog.html" %}
 <script defer
-        src="{{ url_for('static', filename='memory_tags.js') }}?v=2">
+        src="{{ url_for('static', filename='memory_tags.js') }}?v=photo-tag-1">
 </script>
 {% endif %}
 
@@ -457,6 +471,15 @@
         src="{{ url_for('static', filename='memory_perspectives.js') }}?v=2">
 </script>
 
+{% endif %}
+
+
+{% if current_user.is_authenticated %}
+<link rel="stylesheet"
+      href="{{ url_for('static', filename='tag_notifications.css') }}?v=1">
+<script defer
+        src="{{ url_for('static', filename='tag_notifications.js') }}?v=1">
+</script>
 {% endif %}
 
 </body>

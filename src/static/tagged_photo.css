@@ -1,0 +1,147 @@
+.tagged-photo-world {
+    width: min(1040px, 100%);
+    margin: 0 auto;
+    padding: 32px 24px 72px;
+    box-sizing: border-box;
+    color: #e8dfd0;
+}
+
+.tagged-photo-back {
+    display: inline-block;
+    margin-bottom: 32px;
+    color: #c4a477;
+    text-decoration: none;
+    font-size: 0.9rem;
+}
+
+.tagged-photo-back:hover {
+    text-decoration: underline;
+}
+
+.tagged-photo-heading {
+    margin-bottom: 30px;
+}
+
+.tagged-photo-eyebrow {
+    display: block;
+    color: #b99a6b;
+    font-size: 0.72rem;
+    font-weight: 600;
+    letter-spacing: 0.18em;
+    margin-bottom: 12px;
+}
+
+.tagged-photo-heading h1 {
+    font-family: Georgia, serif;
+    font-weight: 400;
+    font-size: clamp(2rem, 5vw, 3.5rem);
+    line-height: 1.15;
+    margin: 0 0 14px;
+    overflow-wrap: anywhere;
+}
+
+.tagged-photo-attribution {
+    color: #c4a477;
+    margin: 0 0 12px;
+}
+
+.tagged-photo-context {
+    color: #a69e92;
+    line-height: 1.7;
+    margin: 0;
+}
+
+.tagged-photo-figure {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin: 0 0 32px;
+    padding: 16px;
+    background: #141310;
+    border: 1px solid rgba(185, 154, 107, 0.22);
+    border-radius: 8px;
+}
+
+.tagged-photo-figure img {
+    display: block;
+    width: auto;
+    height: auto;
+    max-width: 100%;
+    max-height: 75vh;
+    object-fit: contain;
+}
+
+.tagged-photo-details {
+    padding: 26px;
+    border: 1px solid rgba(185, 154, 107, 0.2);
+    border-radius: 8px;
+    background: rgba(185, 154, 107, 0.035);
+}
+
+.tagged-photo-metadata {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 22px;
+    margin: 24px 0;
+}
+
+.tagged-photo-metadata dt {
+    color: #a69e92;
+    font-size: 0.78rem;
+    margin-bottom: 7px;
+}
+
+.tagged-photo-metadata dd {
+    margin: 0;
+    line-height: 1.5;
+    overflow-wrap: anywhere;
+}
+
+.tagged-photo-story {
+    border-top: 1px solid rgba(185, 154, 107, 0.2);
+    padding-top: 24px;
+    margin-top: 24px;
+}
+
+.tagged-photo-story h2 {
+    font-family: Georgia, serif;
+    font-size: 1.35rem;
+    font-weight: 400;
+}
+
+.tagged-photo-story p {
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    line-height: 1.85;
+}
+
+.tagged-photo-note {
+    color: #a69e92;
+    font-size: 0.85rem;
+    line-height: 1.7;
+    margin: 28px 0 0;
+}
+
+.tagged-photo-back:focus-visible {
+    outline: 2px solid #c4a477;
+    outline-offset: 5px;
+}
+
+@media (max-width: 600px) {
+    .tagged-photo-world {
+        padding: 22px 14px 48px;
+    }
+
+    .tagged-photo-figure {
+        padding: 8px;
+    }
+
+    .tagged-photo-details {
+        padding: 18px;
+    }
+
+    .tagged-photo-metadata {
+        grid-template-columns: 1fr;
+        gap: 16px;
+    }
+}

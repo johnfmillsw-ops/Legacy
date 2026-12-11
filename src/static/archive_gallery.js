@@ -361,6 +361,28 @@ document.addEventListener("DOMContentLoaded", () => {
     }
 
     let assets = [];
+    let taggedAssets = [];
+    let taggedOffset = 0;
+    let taggedHasMore = false;
+    let taggedLoading = false;
+    let taggedGeneration = 0;
+
+    const taggedMore = document.createElement("button");
+
+    taggedMore.type = "button";
+    taggedMore.className = "archive-action";
+    taggedMore.textContent = "Load more tagged photographs";
+    taggedMore.hidden = true;
+
+    gallery.insertAdjacentElement("afterend", taggedMore);
+
+    const taggedNotice = document.createElement("p");
+
+    taggedNotice.hidden = true;
+
+    taggedMore.insertAdjacentElement(
+        "afterend", taggedNotice
+    );
     const editForm = document.getElementById("archivePhotoEditForm");
     const manage = document.getElementById("archivePhotoManage");
     const manageMessage = document.getElementById("archivePhotoManageMessage");
@@ -484,6 +506,26 @@ document.addEventListener("DOMContentLoaded", () => {
         shareMemoryButton.dataset.shareMemoryTitle =
             asset.title || "Photographic memory";
 
+        let tagFriendsButton = document.getElementById(
+            "archivePhotoTagFriends"
+        );
+
+        if (!tagFriendsButton) {
+            tagFriendsButton = document.createElement("button");
+            tagFriendsButton.id = "archivePhotoTagFriends";
+            tagFriendsButton.type = "button";
+            tagFriendsButton.className = "archive-action";
+            tagFriendsButton.textContent = "Tag Friends";
+            dialogDescription.after(tagFriendsButton);
+        }
+
+        tagFriendsButton.dataset.tagMemoryType = "archive_asset";
+        tagFriendsButton.dataset.tagMemoryId = asset.id;
+        tagFriendsButton.dataset.tagMemoryTitle =
+            asset.title || "Photograph";
+
+        tagFriendsButton.hidden = false;
+
         dialog.dataset.assetId = asset.id;
 
         if (!dialog.open) dialog.showModal();
@@ -496,13 +538,17 @@ document.addEventListener("DOMContentLoaded", () => {
 
         const query = search.value.trim().toLowerCase();
 
-        const filtered = assets.filter(asset =>
+        const combined = [...assets, ...taggedAssets];
+
+        const filtered = combined.filter(asset =>
             [
                 asset.title,
                 asset.description,
                 asset.location,
                 asset.people,
-                asset.event_date
+                asset.event_date,
+                asset.owner_name,
+                asset.historical_date
             ].join(" ").toLowerCase().includes(query)
         );
 
@@ -514,10 +560,13 @@ document.addEventListener("DOMContentLoaded", () => {
 
             if (sort.value === "event") {
 
-                if (!a.event_date) return b.event_date ? 1 : 0;
-                if (!b.event_date) return -1;
+                const dateA = a.historical_date || a.event_date;
+                const dateB = b.historical_date || b.event_date;
 
-                return a.event_date.localeCompare(b.event_date);
+                if (!dateA) return dateB ? 1 : 0;
+                if (!dateB) return -1;
+
+                return dateA.localeCompare(dateB);
             }
 
             return new Date(b.created_utc) -
@@ -527,7 +576,8 @@ document.addEventListener("DOMContentLoaded", () => {
         gallery.replaceChildren();
 
         count.textContent =
-            `${filtered.length} of ${assets.length} photographs`;
+            `${filtered.length} of ${combined.length} loaded photographs` +
+            (taggedHasMore ? " · More tagged photographs available" : "");
 
         if (!filtered.length) {
 
@@ -578,16 +628,124 @@ document.addEventListener("DOMContentLoaded", () => {
                 )
             );
 
+            if (asset.is_tagged_photo) {
+                const attribution = node(
+                    "p",
+                    "Tagged · Preserved by " +
+                        (asset.owner_name || "Original contributor"),
+                    "archive-tagged-attribution"
+                );
+
+                caption.append(attribution);
+
+                if (asset.date_is_fallback) {
+                    caption.append(
+                        node(
+                            "p",
+                            "Preserved " + asset.historical_date
+                        )
+                    );
+                }
+            }
+
             card.append(image, caption);
 
             card.addEventListener(
                 "click",
-                () => openPhoto(asset)
+                () => {
+                    if (asset.is_tagged_photo) {
+                        window.location.assign(asset.viewer_url);
+                        return;
+                    }
+
+                    openPhoto(asset);
+                }
             );
 
             gallery.append(card);
         }
     }
+
+    async function loadTaggedGallery(reset = false) {
+
+        if (taggedLoading && !reset) return;
+
+        if (reset) {
+            taggedGeneration += 1;
+            taggedAssets = [];
+            taggedOffset = 0;
+            taggedHasMore = false;
+        }
+
+        const generation = taggedGeneration;
+
+        taggedLoading = true;
+        taggedMore.disabled = true;
+        taggedMore.hidden = true;
+        taggedNotice.hidden = true;
+
+        try {
+            const response = await fetch(
+                "/archive/tagged-photos/gallery?limit=25&offset=" +
+                    taggedOffset,
+                {
+                    credentials: "same-origin",
+                    cache: "no-store"
+                }
+            );
+
+            if (!response.ok) {
+                throw new Error(
+                    "Unable to retrieve tagged photographs."
+                );
+            }
+
+            const result = await response.json();
+
+            if (generation !== taggedGeneration) return;
+
+            const existing = new Set(
+                taggedAssets.map(asset => asset.id)
+            );
+
+            for (const asset of result.items || []) {
+                if (!existing.has(asset.id)) {
+                    taggedAssets.push(asset);
+                    existing.add(asset.id);
+                }
+            }
+
+            taggedOffset = result.next_offset;
+            taggedHasMore = Boolean(result.has_more);
+
+            renderGallery();
+
+        } catch (error) {
+            if (generation !== taggedGeneration) return;
+
+            taggedNotice.textContent =
+                "Tagged photographs unavailable. Refresh or retry.";
+
+            taggedNotice.hidden = false;
+            taggedHasMore = true;
+
+        } finally {
+            if (generation === taggedGeneration) {
+                taggedLoading = false;
+                taggedMore.disabled = false;
+                taggedMore.hidden = !taggedHasMore;
+            }
+        }
+    }
+
+    taggedMore.addEventListener(
+        "click",
+        () => loadTaggedGallery()
+    );
+
+    window.addEventListener("pageshow", event => {
+        if (event.persisted) loadTaggedGallery(true);
+    });
 
     async function loadGallery() {
 
@@ -608,6 +766,8 @@ document.addEventListener("DOMContentLoaded", () => {
         assets = result.assets || [];
 
         renderGallery();
+
+        await loadTaggedGallery(true);
     }
 
     form.addEventListener("submit", async event => {

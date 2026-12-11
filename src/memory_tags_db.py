@@ -27,6 +27,38 @@ def resolve_tag_source(
     if source_type not in SUPPORTED_TAG_SOURCES:
         return None
 
+    if source_type == "archive_asset":
+
+        cursor.execute(
+            """
+            SELECT
+                a.id,
+                a.title,
+                a.event_date,
+                a.created_utc AS recorded_date
+            FROM archive_assets a
+            JOIN profiles p ON p.id = a.profile_id
+            WHERE a.id = %s
+              AND a.profile_id = %s
+              AND p.owner_id = %s
+              AND a.asset_type = 'photo'
+            """,
+            (source_id, profile_id, owner_id),
+        )
+
+        photo = cursor.fetchone()
+
+        if photo is None:
+            return None
+
+        return {
+            "source_type": "archive_asset",
+            "source_id": photo["id"],
+            "title": photo["title"] or "Untitled photograph",
+            "event_date": photo["event_date"],
+            "recorded_date": photo["recorded_date"],
+        }
+
     if source_type == "journal":
 
         cursor.execute(
@@ -700,3 +732,60 @@ def list_source_tags(
                     offset + min(len(rows), limit)
                 ),
             }
+
+
+def get_incoming_tag_counts(user_id):
+    """Count active incoming tags without loading source content."""
+
+    with database_connection() as connection:
+        with connection.cursor() as cursor:
+            cursor.execute(
+                """
+                SELECT
+                    COUNT(*) AS total,
+                    COUNT(*) FILTER (
+                        WHERE t.source_type = 'archive_asset'
+                    ) AS photographs
+                FROM memory_tags t
+                WHERE t.tagged_user_id = %s
+                  AND t.status = 'pending'
+                  AND EXISTS (
+                      SELECT 1
+                      FROM friendships f
+                      WHERE f.status = 'accepted'
+                        AND (
+                            (
+                                f.requester_id = t.owner_id
+                                AND f.recipient_id = t.tagged_user_id
+                            )
+                            OR
+                            (
+                                f.recipient_id = t.owner_id
+                                AND f.requester_id = t.tagged_user_id
+                            )
+                        )
+                  )
+                  AND (
+                      t.source_type <> 'archive_asset'
+                      OR EXISTS (
+                          SELECT 1
+                          FROM archive_assets a
+                          WHERE a.id = t.source_id
+                            AND a.profile_id = t.profile_id
+                            AND a.asset_type = 'photo'
+                      )
+                  )
+                """,
+                (user_id,),
+            )
+
+            record = cursor.fetchone()
+
+    total = int(record["total"])
+    photographs = int(record["photographs"])
+
+    return {
+        "total": total,
+        "photographs": photographs,
+        "other": total - photographs,
+    }

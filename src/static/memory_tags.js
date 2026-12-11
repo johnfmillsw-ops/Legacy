@@ -560,7 +560,7 @@
     // No network requests are made by this integration.
 
     const ownerMemorySelector =
-        "[data-share-memory-type][data-share-memory-id]";
+        "[data-share-memory-type][data-share-memory-id]:not([data-share-memory-type=\"archive_asset\"])";
 
     function registerMemoryTagButtons(scope) {
         if (!(scope instanceof Element)) return;

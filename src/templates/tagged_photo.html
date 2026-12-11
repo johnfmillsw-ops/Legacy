@@ -1,0 +1,112 @@
+{% extends "base.html" %}
+
+{% set active_page = "archive" %}
+
+{% block title %}{{ photo.title }} — Legacy{% endblock %}
+
+{% block head %}
+<link rel="stylesheet"
+      href="{{ url_for('static', filename='tagged_photo.css') }}?v=1">
+{% endblock %}
+
+{% block content %}
+
+<main class="tagged-photo-world">
+
+    <a class="tagged-photo-back"
+       href="/archive?room=timeline">
+        ← Return to your timeline
+    </a>
+
+    <header class="tagged-photo-heading">
+
+        <span class="tagged-photo-eyebrow">
+            SHARED HISTORY
+        </span>
+
+        <h1>{{ photo.title }}</h1>
+
+        <p class="tagged-photo-attribution">
+            Preserved by {{ photo.owner_name or "Legacy member" }}
+        </p>
+
+        <p class="tagged-photo-context">
+            A photograph from another life that forms
+            part of your own history.
+        </p>
+
+    </header>
+
+    <figure class="tagged-photo-figure">
+
+        <img
+            src="{{ url_for('tagged_photos.image', asset_id=photo.id) }}"
+            alt="{{ photo.title }}"
+            decoding="async">
+
+    </figure>
+
+    <section class="tagged-photo-details">
+
+        <span class="tagged-photo-eyebrow">
+            THE HISTORICAL RECORD
+        </span>
+
+        <dl class="tagged-photo-metadata">
+
+            <div>
+                <dt>Historical date</dt>
+
+                <dd>
+                    {% if photo.event_date %}
+                        {{ photo.event_date }}
+                    {% else %}
+                        Not recorded
+                    {% endif %}
+                </dd>
+            </div>
+
+            <div>
+                <dt>Originally preserved</dt>
+                <dd>
+                    {{ photo.created_utc.strftime('%Y-%m-%d') }}
+                </dd>
+            </div>
+
+            {% if photo.location %}
+            <div>
+                <dt>Location</dt>
+                <dd>{{ photo.location }}</dd>
+            </div>
+            {% endif %}
+
+            <div>
+                <dt>Original contributor</dt>
+                <dd>{{ photo.owner_name or "Legacy member" }}</dd>
+            </div>
+
+        </dl>
+
+        {% if photo.description %}
+
+        <div class="tagged-photo-story">
+
+            <h2>The story behind this photograph</h2>
+
+            <p>{{ photo.description }}</p>
+
+        </div>
+
+        {% endif %}
+
+        <p class="tagged-photo-note">
+            This photograph appears in your history through
+            an accepted tag. The original remains preserved
+            in its contributor's Legacy.
+        </p>
+
+    </section>
+
+</main>
+
+{% endblock %}

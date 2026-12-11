@@ -36,7 +36,7 @@
         knowledge_entry: "Personal knowledge",
         knowledge_document: "Historical document",
         voice_journal: "Voice journal",
-        archive_asset: "Archive memory",
+        archive_asset: "Photograph",
     };
 
     const emptyMessages = {
@@ -268,6 +268,92 @@
             );
         }
 
+        if (
+            tag.source_type === "archive_asset" &&
+            (
+                category === "incoming" ||
+                category === "accepted"
+            )
+        ) {
+            const preview = element(
+                "div",
+                "friends-tag-photo-preview"
+            );
+
+            const image = element(
+                "img",
+                "friends-tag-photo"
+            );
+
+            image.alt = tag.title || "Tagged photograph";
+            image.loading = "lazy";
+            image.decoding = "async";
+
+            const assetId = encodeURIComponent(
+                tag.source_id
+            );
+
+            if (category === "incoming") {
+                image.src =
+                    "/archive/tagged-photos/pending/" +
+                    encodeURIComponent(tag.tag_id) +
+                    "/thumbnail";
+
+                preview.appendChild(image);
+
+            } else {
+                const link = element(
+                    "a",
+                    "friends-tag-photo-link"
+                );
+
+                link.href =
+                    "/archive/tagged-photos/" + assetId;
+
+                link.setAttribute(
+                    "aria-label",
+                    "Open tagged photograph"
+                );
+
+                image.src =
+                    "/archive/tagged-photos/" +
+                    assetId + "/thumbnail";
+
+                link.appendChild(image);
+                preview.appendChild(link);
+
+                const openPhoto = element(
+                    "a",
+                    "friends-button friends-secondary",
+                    "View photograph"
+                );
+
+                openPhoto.href = link.href;
+
+                actions.prepend(openPhoto);
+            }
+
+            image.addEventListener(
+                "error",
+                () => {
+                    preview.replaceChildren(
+                        element(
+                            "span",
+                            "friends-tag-photo-unavailable",
+                            "Photograph unavailable"
+                        )
+                    );
+                },
+                { once: true }
+            );
+
+            card.classList.add(
+                "friends-tag-card-with-photo"
+            );
+
+            card.appendChild(preview);
+        }
+
         card.append(details, actions);
 
         list.appendChild(card);
@@ -404,6 +490,10 @@
 
             busy = false;
 
+            window.dispatchEvent(
+                new Event("legacy:tags-changed")
+            );
+
             await loadTags(true);
 
         } catch (error) {
@@ -468,9 +558,23 @@
         }
     });
 
-    // No initial API request.
-    // Historical tags load only when the section is opened.
-
     syncControls();
+
+    const requestedCategory = new URLSearchParams(
+        window.location.search
+    ).get("tags");
+
+    if (requestedCategory === "incoming") {
+        category = "incoming";
+
+        if (content.hidden) {
+            toggle.click();
+        }
+
+        root.scrollIntoView({
+            behavior: "smooth",
+            block: "start",
+        });
+    }
 
 })();

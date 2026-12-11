@@ -194,6 +194,27 @@ document.addEventListener("DOMContentLoaded", () => {
                 )
             );
 
+            if (record.is_tagged_photo) {
+                detail.append(
+                    node(
+                        "p",
+                        "Preserved by " +
+                            (record.owner_name || "Legacy member"),
+                        "archive-note"
+                    )
+                );
+            }
+
+            if (mode === "event" && record.date_is_fallback) {
+                detail.append(
+                    node(
+                        "p",
+                        "Placed by upload date — historical date not recorded.",
+                        "archive-note"
+                    )
+                );
+            }
+
             if (record.preview) {
 
                 detail.append(
@@ -235,7 +256,8 @@ document.addEventListener("DOMContentLoaded", () => {
 
             if (
                 mode === "preserved" &&
-                record.event_date
+                record.event_date &&
+                !record.date_is_fallback
             ) {
 
                 detail.append(

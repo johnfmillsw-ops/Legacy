@@ -134,6 +134,9 @@ app.register_blueprint(memory_perspectives_bp)
 from memory_tags_routes import memory_tags_bp
 app.register_blueprint(memory_tags_bp)
 
+from tagged_photos_routes import tagged_photos_bp
+app.register_blueprint(tagged_photos_bp)
+
 
 
 
@@ -199,7 +202,8 @@ def security_headers(response):
 
     else:
 
-        response.headers["Cache-Control"] = "no-store"
+        if not response.cache_control.no_store:
+            response.headers["Cache-Control"] = "no-store"
 
     return response
 

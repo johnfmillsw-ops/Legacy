@@ -243,3 +243,18 @@ def respond_to_tag(tag_id):
 
     except ValueError as exc:
         return error_response(str(exc), 400)
+
+
+@memory_tags_bp.get("/notifications")
+@login_required
+def incoming_tag_notifications():
+    """Return pending historical tag notification counts."""
+
+    from memory_tags_db import get_incoming_tag_counts
+
+    counts = get_incoming_tag_counts(current_user.id)
+
+    return jsonify({
+        "success": True,
+        **counts,
+    })
