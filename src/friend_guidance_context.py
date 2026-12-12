@@ -102,10 +102,69 @@ def load_shared_guidance_context(
     )
 
 
+
+def build_conversation_retrieval_query(
+    question,
+    conversation_history=None,
+):
+    """Supplement ambiguous follow-ups with recent topics."""
+
+    import re
+
+    from friend_guidance_retrieval import query_terms
+
+    question = question.strip()
+    current_terms = query_terms(question)
+
+    reference_words = {
+        "it", "that", "this", "they", "them",
+        "those", "these", "he", "she", "there",
+    }
+
+    words = set(
+        re.findall(r"[a-z0-9]+", question.lower())
+    )
+
+    needs_context = (
+        len(current_terms) <= 2
+        or bool(words & reference_words)
+    )
+
+    if not needs_context or not conversation_history:
+        return question
+
+    previous_topics = []
+
+    for exchange in conversation_history[-2:]:
+
+        if not isinstance(exchange, dict):
+            continue
+
+        previous_question = exchange.get("question")
+
+        if isinstance(previous_question, str):
+            previous_question = previous_question.strip()
+
+            if previous_question:
+                previous_topics.append(
+                    previous_question[:500]
+                )
+
+    if not previous_topics:
+        return question
+
+    return (
+        question
+        + " "
+        + " ".join(previous_topics)
+    )[:4000]
+
+
 def prepare_friend_guidance_context(
     viewer_id,
     friend_id,
     question,
+    conversation_history=None,
 ):
     """Assemble temporary context for the existing Guidance engine."""
 
@@ -158,10 +217,15 @@ def prepare_friend_guidance_context(
         friend_id,
     )
 
+    retrieval_query = build_conversation_retrieval_query(
+        question,
+        conversation_history,
+    )
+
     evidence = load_shared_guidance_context(
         viewer_id,
         friend_id,
-        question,
+        retrieval_query,
     )
 
     current = authorized_accounts()
@@ -193,6 +257,7 @@ def generate_friend_guidance_response(
     viewer_id,
     friend_id,
     question,
+    conversation_history=None,
 ):
     """Use the existing Guidance engine for an authorized visitor.
 
@@ -206,6 +271,38 @@ def generate_friend_guidance_response(
         viewer_id,
         friend_id,
         question,
+        conversation_history=conversation_history,
+    )
+
+    conversation_parts = []
+
+    for exchange in (conversation_history or [])[-6:]:
+
+        if not isinstance(exchange, dict):
+            continue
+
+        previous_question = exchange.get("question")
+        previous_answer = exchange.get("answer")
+
+        if not isinstance(previous_question, str):
+            continue
+
+        if not isinstance(previous_answer, str):
+            continue
+
+        if not previous_question.strip():
+            continue
+
+        if not previous_answer.strip():
+            continue
+
+        conversation_parts.append(
+            "Visitor: " + previous_question.strip()[:1200]
+            + "\nLegacy: " + previous_answer.strip()[:1800]
+        )
+
+    conversation_context = "\n\n".join(
+        conversation_parts
     )
 
     answer = generate_guidance_llm(
@@ -217,6 +314,7 @@ def generate_friend_guidance_response(
         identity_context=context["identity_context"],
         cognitive_context=context["cognitive_context"],
         action_handler=None,
+        conversation_context=conversation_context,
     )
 
     if not isinstance(answer, str) or not answer.strip():

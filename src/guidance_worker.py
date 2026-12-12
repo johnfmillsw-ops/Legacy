@@ -1,10 +1,12 @@
 
 import logging
 import threading
+import time
 
 from guidance_jobs import (
     claim_guidance_job,
     finish_guidance_job,
+    cleanup_friend_guidance_history,
 )
 
 logger = logging.getLogger(__name__)
@@ -13,6 +15,8 @@ _worker_thread = None
 _worker_lock = threading.Lock()
 _stop_event = threading.Event()
 _wake_event = threading.Event()
+
+FRIEND_HISTORY_CLEANUP_INTERVAL = 300.0
 
 
 def process_next_job(processor):
@@ -71,7 +75,32 @@ def process_next_job(processor):
 def worker_loop(processor):
     logger.info("Guidance background worker started.")
 
+    next_cleanup = time.monotonic()
+
     while not _stop_event.is_set():
+
+        now = time.monotonic()
+
+        if now >= next_cleanup:
+
+            next_cleanup = (
+                now + FRIEND_HISTORY_CLEANUP_INTERVAL
+            )
+
+            try:
+                deleted = cleanup_friend_guidance_history()
+
+                if deleted:
+                    logger.info(
+                        "Expired friend Guidance records removed: %s",
+                        deleted,
+                    )
+
+            except Exception:
+                logger.exception(
+                    "Friend Guidance history cleanup failed."
+                )
+
         try:
             processed = process_next_job(processor)
 

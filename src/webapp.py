@@ -1209,6 +1209,168 @@ def acknowledge_completed_guidance_job(job_id):
 
 
 
+@app.post("/api/friends/<friend_id>/guidance/jobs")
+@login_required
+def submit_friend_guidance_job(friend_id):
+
+    from flask import jsonify
+    from guidance_jobs import enqueue_friend_guidance_job
+    from guidance_worker import wake_guidance_worker
+
+    record = active_profile()
+
+    if record is None or len(friend_id) > 64:
+        return jsonify({
+            "success": False,
+            "error": "Friend Guidance is unavailable.",
+        }), 403
+
+    question = (
+        request.form.get("question") or ""
+    ).strip()
+
+    if not question or len(question) > 4000:
+        return jsonify({
+            "success": False,
+            "error": "Enter a valid question.",
+        }), 400
+
+    if not os.getenv("XAI_API_KEY", "").strip():
+        return jsonify({
+            "success": False,
+            "error": "AI provider unavailable.",
+        }), 503
+
+    try:
+        job = enqueue_friend_guidance_job(
+            current_user.id,
+            record["id"],
+            friend_id,
+            question,
+        )
+    except PermissionError:
+        return jsonify({
+            "success": False,
+            "error": "Friend Guidance is unavailable.",
+        }), 403
+    except ValueError:
+        return jsonify({
+            "success": False,
+            "error": "Enter a valid question.",
+        }), 400
+
+    wake_guidance_worker()
+
+    response = jsonify({
+        "success": True,
+        "job_id": job["id"],
+        "status": job["status"],
+    })
+
+    response.headers["Cache-Control"] = "no-store"
+
+    return response, 202
+
+
+@app.get("/api/friends/<friend_id>/guidance/jobs/<job_id>")
+@login_required
+def friend_guidance_job_status(friend_id, job_id):
+
+    from flask import jsonify
+    from guidance_jobs import get_friend_guidance_job
+
+    record = active_profile()
+
+    if (
+        record is None
+        or len(friend_id) > 64
+        or len(job_id) > 64
+    ):
+        return jsonify({
+            "success": False,
+            "error": "Conversation unavailable.",
+        }), 403
+
+    try:
+        job = get_friend_guidance_job(
+            job_id,
+            current_user.id,
+            record["id"],
+            friend_id,
+        )
+    except PermissionError:
+        return jsonify({
+            "success": False,
+            "error": "Friend Guidance is unavailable.",
+        }), 403
+
+    if job is None:
+        return jsonify({
+            "success": False,
+            "error": "Conversation request not found.",
+        }), 404
+
+    response = jsonify({
+        "success": True,
+        "job": job,
+    })
+
+    response.headers["Cache-Control"] = "no-store"
+
+    return response
+
+
+@app.get("/api/friends/<friend_id>/guidance/history")
+@login_required
+def friend_guidance_history(friend_id):
+
+    from flask import jsonify
+    from guidance_jobs import list_friend_guidance_jobs
+
+    record = active_profile()
+
+    if record is None or len(friend_id) > 64:
+        return jsonify({
+            "success": False,
+            "error": "Conversation unavailable.",
+        }), 403
+
+    before = request.args.get("before")
+
+    try:
+        limit = int(request.args.get("limit", "20"))
+
+        page = list_friend_guidance_jobs(
+            current_user.id,
+            record["id"],
+            friend_id,
+            limit=limit,
+            before=before,
+        )
+    except PermissionError:
+        return jsonify({
+            "success": False,
+            "error": "Friend Guidance is unavailable.",
+        }), 403
+    except ValueError:
+        return jsonify({
+            "success": False,
+            "error": "Invalid conversation page.",
+        }), 400
+
+    response = jsonify({
+        "success": True,
+        "jobs": page["jobs"],
+        "has_more": page["has_more"],
+        "next_cursor": page["next_cursor"],
+    })
+
+    response.headers["Cache-Control"] = "no-store"
+
+    return response
+
+
+
 
 
 def initialize_background_guidance():
@@ -1250,6 +1412,86 @@ def process_background_guidance(job):
 
     owner_id = job["owner_id"]
     profile_id = job["profile_id"]
+
+    friend_id = job.get("friend_id")
+
+    if friend_id is not None:
+
+        from friend_guidance_context import (
+            generate_friend_guidance_response,
+        )
+        from guidance_jobs import (
+            load_friend_conversation_context,
+        )
+        from friend_guidance_consent import (
+            load_guidance_accounts,
+        )
+
+        def validate_friend_job():
+
+            with database_connection() as connection:
+                with connection.cursor() as cursor:
+
+                    cursor.execute(
+                        "SET TRANSACTION READ ONLY"
+                    )
+
+                    accounts = load_guidance_accounts(
+                        cursor,
+                        owner_id,
+                        friend_id,
+                    )
+
+                    if (
+                        accounts is None
+                        or accounts["viewer_profile_id"]
+                            != profile_id
+                    ):
+                        raise PermissionError(
+                            "Friend Guidance is not authorized."
+                        )
+
+                    return accounts
+
+        with app.app_context():
+
+            accounts = validate_friend_job()
+
+            if not os.getenv("XAI_API_KEY", "").strip():
+                raise RuntimeError(
+                    "AI provider unavailable."
+                )
+
+            conversation_history = load_friend_conversation_context(
+                job_id=job["id"],
+                viewer_id=owner_id,
+                profile_id=profile_id,
+                friend_id=friend_id,
+            )
+
+            generated = generate_friend_guidance_response(
+                viewer_id=owner_id,
+                friend_id=friend_id,
+                question=job["question"],
+                conversation_history=conversation_history,
+            )
+
+            answer = generated.get("answer")
+
+            if not isinstance(answer, str) or not answer.strip():
+                raise RuntimeError(
+                    "Guidance returned no answer."
+                )
+
+            if validate_friend_job() != accounts:
+                raise PermissionError(
+                    "Friend Guidance authorization changed."
+                )
+
+            return {
+                "answer": answer.strip(),
+                "action_result": None,
+            }
 
     def validate_profile(record):
         if record is None:

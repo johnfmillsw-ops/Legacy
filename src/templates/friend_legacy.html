@@ -10,6 +10,9 @@
 
 <link rel="stylesheet"
       href="{{ url_for('static', filename='friends.css') }}?v=1">
+
+<link rel="stylesheet"
+      href="{{ url_for('static', filename='friend_guidance.css') }}?v=1">
 {% endblock %}
 
 {% block content %}
@@ -76,7 +79,81 @@
 
         <h2>Guidance</h2>
 
-        <p>Shared Legacy Guidance will be available in a future update.</p>
+        <div id="friendGuidanceWorld"
+             data-friend-id="{{ friend.user_id }}"
+             data-subject-name="{{ friend.display_name }}"
+             data-submit-url="{{ url_for('submit_friend_guidance_job', friend_id=friend.user_id) }}"
+             data-history-url="{{ url_for('friend_guidance_history', friend_id=friend.user_id) }}">
+
+            <p class="friend-guidance-intro">
+                Explore {{ friend.display_name }}'s experiences,
+                perspectives and preserved wisdom through conversation.
+            </p>
+
+            <button type="button"
+                    id="friendGuidanceOpen"
+                    class="friends-button">
+                Begin conversation
+            </button>
+
+            <div id="friendGuidanceConversation" hidden>
+
+                <div class="friend-guidance-notice">
+                    AI representation of {{ friend.display_name }},
+                    informed by their authorized Legacy.
+                    Responses may not perfectly reflect their views.
+                </div>
+
+                <div id="friendGuidanceMessages"
+                     class="friend-guidance-messages"
+                     role="log"
+                     aria-label="Conversation"
+                     aria-live="polite">
+                </div>
+
+                <p id="friendGuidanceStatus"
+                   class="friend-guidance-status"
+                   role="status"
+                   aria-live="polite"></p>
+
+                <form id="friendGuidanceForm"
+                      class="friend-guidance-form">
+
+                    <input type="hidden"
+                           name="_csrf_token"
+                           value="{{ session.get('_csrf_token', '') }}">
+
+                    <label for="friendGuidanceQuestion">
+                        Continue the conversation
+                    </label>
+
+                    <textarea id="friendGuidanceQuestion"
+                              name="question"
+                              maxlength="4000"
+                              rows="3"
+                              placeholder="What would you like to ask?"
+                              required></textarea>
+
+                    <div class="friend-guidance-actions">
+
+                        <small>
+                            Conversations are temporary.
+                        </small>
+
+                        <button type="submit"
+                                id="friendGuidanceSend"
+                                class="friends-button"
+                                disabled>
+                            Send
+                        </button>
+
+                    </div>
+
+                </form>
+
+            </div>
+
+        </div>
 
     </section>
 
@@ -455,6 +532,10 @@
 
 <script defer
         src="{{ url_for('static', filename='shared_memories.js') }}?v=2">
+</script>
+
+<script defer
+        src="{{ url_for('static', filename='friend_guidance.js') }}?v=1">
 </script>
 
 {% endblock %}

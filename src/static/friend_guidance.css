@@ -1,0 +1,145 @@
+#friendGuidanceWorld [hidden] {
+    display: none !important;
+}
+
+.friend-guidance-intro {
+    line-height: 1.7;
+    margin-bottom: 20px;
+}
+
+#friendGuidanceConversation {
+    margin-top: 24px;
+}
+
+.friend-guidance-notice {
+    font-size: 12px;
+    line-height: 1.6;
+    opacity: .72;
+    padding-bottom: 16px;
+    border-bottom: 1px solid rgba(197,171,133,.18);
+}
+
+.friend-guidance-messages {
+    display: flex;
+    flex-direction: column;
+    gap: 24px;
+    max-height: 560px;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding: 24px 4px;
+    scrollbar-width: thin;
+}
+
+.friend-guidance-message {
+    max-width: 92%;
+    box-sizing: border-box;
+    overflow-wrap: anywhere;
+}
+
+.friend-guidance-message-visitor {
+    align-self: flex-end;
+    padding: 14px 18px;
+    background: rgba(197,171,133,.10);
+    border: 1px solid rgba(197,171,133,.16);
+    border-radius: 14px 14px 3px 14px;
+}
+
+.friend-guidance-message-legacy {
+    align-self: flex-start;
+    width: 100%;
+    padding: 8px 4px;
+}
+
+.friend-guidance-message-author {
+    display: block;
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: .08em;
+    opacity: .7;
+    margin-bottom: 8px;
+}
+
+.friend-guidance-message-body {
+    white-space: pre-wrap;
+    line-height: 1.8;
+    font-size: 15px;
+}
+
+.friend-guidance-message-legacy
+.friend-guidance-message-body {
+    font-family: Georgia, serif;
+    font-size: 17px;
+    line-height: 1.85;
+}
+
+.friend-guidance-status {
+    font-size: 13px;
+    line-height: 1.6;
+    opacity: .8;
+    min-height: 20px;
+}
+
+.friend-guidance-form {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    border-top: 1px solid rgba(197,171,133,.18);
+    padding-top: 18px;
+}
+
+.friend-guidance-form label {
+    font-size: 13px;
+    opacity: .8;
+}
+
+.friend-guidance-form textarea {
+    width: 100%;
+    box-sizing: border-box;
+    min-height: 90px;
+    max-height: 240px;
+    resize: vertical;
+    padding: 14px;
+    border: 1px solid rgba(197,171,133,.3);
+    border-radius: 10px;
+    background: rgba(197,171,133,.05);
+    color: inherit;
+    font: inherit;
+    line-height: 1.6;
+}
+
+.friend-guidance-form textarea:focus-visible {
+    outline: 2px solid #c5ab85;
+    outline-offset: 2px;
+}
+
+.friend-guidance-actions {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+}
+
+.friend-guidance-actions small {
+    font-size: 11px;
+    opacity: .65;
+}
+
+#friendGuidanceSend:disabled {
+    opacity: .45;
+    cursor: not-allowed;
+}
+
+@media (max-width: 600px) {
+    .friend-guidance-messages {
+        max-height: 55vh;
+    }
+
+    .friend-guidance-message {
+        max-width: 96%;
+    }
+
+    .friend-guidance-message-legacy
+    .friend-guidance-message-body {
+        font-size: 16px;
+    }
+}
