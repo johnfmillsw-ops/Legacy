@@ -334,8 +334,40 @@ def save_profile_data(
             cursor.execute(
                 """
                 UPDATE profiles
-                SET profile_data = (
-                    %s::jsonb - 'guidance_perspective'
+                SET profile_data = jsonb_set(
+                    jsonb_set(
+                        (
+                            (
+                                %s::jsonb - 'guidance_perspective'
+                            ) #- '{consent,allow_friend_guidance}'
+                        ) #- '{consent,friend_guidance_version}',
+                        '{consent,allow_friend_guidance}',
+                        CASE
+                            WHEN profile_data
+                                #> '{consent,allow_friend_guidance}'
+                                = 'true'::jsonb
+                            AND profile_data
+                                #> '{consent,friend_guidance_version}'
+                                = '2'::jsonb
+                            AND profile_data
+                                #> '{consent,has_consent}'
+                                = 'true'::jsonb
+                            AND profile_data
+                                #> '{consent,allow_remote_processing}'
+                                = 'true'::jsonb
+                            AND %s::boolean
+                            THEN 'true'::jsonb
+                            ELSE 'false'::jsonb
+                        END,
+                        true
+                    ),
+                    '{consent,friend_guidance_version}',
+                    COALESCE(
+                        profile_data
+                            #> '{consent,friend_guidance_version}',
+                        '0'::jsonb
+                    ),
+                    true
                 ) || (
                     CASE
                         WHEN profile_data ? 'guidance_perspective'
@@ -352,6 +384,17 @@ def save_profile_data(
                 """,
                 (
                     Jsonb(profile_data),
+                    (
+                        isinstance(
+                            profile_data.get("consent"), dict
+                        )
+                        and profile_data["consent"].get(
+                            "has_consent"
+                        ) is True
+                        and profile_data["consent"].get(
+                            "allow_remote_processing"
+                        ) is True
+                    ),
                     profile_id,
                     owner_id,
                 ),

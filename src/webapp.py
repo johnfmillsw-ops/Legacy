@@ -568,10 +568,59 @@ def update_guidance_perspective():
     return redirect(url_for("settings"))
 
 
+@app.route("/settings/friend-guidance", methods=["POST"])
+@login_required
+def update_friend_guidance():
+
+    from friend_guidance_preferences import (
+        set_friend_guidance_consent,
+    )
+
+    record = active_profile()
+
+    if record is None:
+        return redirect(url_for("index"))
+
+    preference = request.form.get(
+        "friend_guidance"
+    )
+
+    if preference not in ("enabled", "disabled"):
+        abort(400)
+
+    enabled = preference == "enabled"
+
+    try:
+        set_friend_guidance_consent(
+            current_user.id,
+            record["id"],
+            enabled,
+        )
+
+    except PermissionError:
+        flash(
+            "Friend Guidance could not be updated. "
+            "General AI consent is required to enable it."
+        )
+        return redirect(url_for("settings"))
+
+    flash(
+        "Friend Guidance enabled."
+        if enabled
+        else "Friend Guidance disabled."
+    )
+
+    return redirect(url_for("settings"))
+
+
 @app.route("/settings")
 @login_required
 def settings():
 
+    from friend_guidance_consent import (
+        friend_guidance_allowed,
+        remote_processing_allowed,
+    )
     from llm import get_guidance_perspective
 
     record = active_profile()
@@ -585,6 +634,12 @@ def settings():
         "settings.html",
         subject=record["display_name"],
         consent=profile.get("consent", {}),
+        friend_guidance_enabled=friend_guidance_allowed({
+            "profile_data": profile,
+        }),
+        friend_guidance_can_enable=remote_processing_allowed({
+            "profile_data": profile,
+        }),
         guidance_perspective=get_guidance_perspective(
             profile
         ),

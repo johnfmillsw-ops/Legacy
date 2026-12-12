@@ -43,6 +43,11 @@
             Guidance perspective
         </a>
 
+        <a href="#friend-guidance">
+            {{ nav_icon("settings") }}
+            Friend Guidance
+        </a>
+
         <a href="#system-information">
             {{ nav_icon("settings") }}
             System information
@@ -129,6 +134,140 @@
                             <p class="settings-save-note">
                                 Changes take effect when you
                                 save your preferences.
+                            </p>
+
+                        </form>
+
+                    </div>
+
+                </details>
+
+                <details class="dashboard-details"
+                         id="friend-guidance"
+                         open>
+
+                    <summary>
+                        Friend Guidance
+                    </summary>
+
+        <p>
+            Friend Guidance uses your existing Legacy intelligence,
+            including your personality model, enabled cognitive
+            model, authorized values, and eligible shared memories.
+        </p>
+
+        <p>
+            By enabling Friend Guidance, you authorize these
+            characteristics to inform AI responses to accepted
+            friends. Your existing cognitive integration preference
+            remains in effect.
+        </p>
+
+        <p>
+            Assessment characteristics inform reasoning and
+            communication. Friend Guidance is not intended to
+            provide access to private assessment records.
+            Conversations with friends do not contribute to
+            your personality or cognitive model.
+        </p>
+
+
+                    <div class="details-content">
+
+                        <p class="legacy-muted">
+                            Allow accepted friends to converse
+                            with your digital Legacy using
+                            eligible shared memories and
+                            derived personality characteristics.
+                        </p>
+
+                        <p class="legacy-muted">
+                            These conversations do not become
+                            your memories or contribute to
+                            your personality development.
+                        </p>
+
+
+                        {% if friend_guidance_can_enable
+                              and consent.allow_friend_guidance is sameas true
+                              and not friend_guidance_enabled %}
+                            <div class="dashboard-notice">
+                                Please renew your Friend Guidance
+                                consent to authorize personality
+                                and cognitive integration.
+                            </div>
+                        {% endif %}
+
+                        {% if not friend_guidance_can_enable %}
+
+                            <div class="dashboard-notice">
+                                General AI consent is required
+                                to enable Friend Guidance.
+                            </div>
+
+                        {% endif %}
+
+                        <form method="post"
+                              action="{{ url_for('update_friend_guidance') }}">
+
+                            <input type="hidden"
+                                   name="_csrf_token"
+                                   value="{{ csrf_token() }}">
+
+                            <label class="consent-option">
+
+                                <input type="radio"
+                                       name="friend_guidance"
+                                       value="enabled"
+                                       {% if friend_guidance_enabled %}
+                                           checked
+                                       {% endif %}
+                                       {% if not friend_guidance_can_enable %}
+                                           disabled
+                                       {% endif %}
+                                       required>
+
+                                <span>
+                                    <strong>Enabled</strong>
+                                    <br>
+                                    Authorize accepted friends
+                                    to use your Legacy Guidance.
+                                </span>
+
+                            </label>
+
+                            <label class="consent-option">
+
+                                <input type="radio"
+                                       name="friend_guidance"
+                                       value="disabled"
+                                       {% if not friend_guidance_enabled %}
+                                           checked
+                                       {% endif %}
+                                       required>
+
+                                <span>
+                                    <strong>Disabled</strong>
+                                    <br>
+                                    Keep Guidance available
+                                    only to yourself.
+                                </span>
+
+                            </label>
+
+                            <button type="submit"
+                                    class="legacy-button legacy-button-primary">
+
+                                Save Friend Guidance preference
+
+                            </button>
+
+                            <p class="settings-save-note">
+                                Disabling Friend Guidance does
+                                not remove friendships or
+                                revoke existing memory shares.
+                                The conversation feature is
+                                currently under development.
                             </p>
 
                         </form>

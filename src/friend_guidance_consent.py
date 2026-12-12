@@ -11,6 +11,7 @@ from journal_privacy import (
 )
 
 from shared_memory_sources import resolve_memory_source
+from llm import get_guidance_perspective
 
 
 def remote_processing_allowed(profile):
@@ -27,7 +28,9 @@ def friend_guidance_allowed(profile):
 
     return (
         remote_processing_allowed(profile)
-        and consent.get("allow_friend_guidance") is True
+        and (consent.get("allow_friend_guidance") is True
+        and type(consent.get("friend_guidance_version")) is int
+        and consent.get("friend_guidance_version") == 2)
     )
 
 
@@ -93,6 +96,9 @@ def load_guidance_accounts(cursor, viewer_id, friend_id):
         "viewer_profile_id": row["viewer_profile_id"],
         "owner_profile_id": row["owner_profile_id"],
         "author": row["author"],
+        "guidance_perspective": get_guidance_perspective(
+            row["owner_data"]
+        ),
     }
 
 

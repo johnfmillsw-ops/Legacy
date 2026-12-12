@@ -429,6 +429,31 @@ def generate_guidance_response(
             cognitive_context
         )
 
+        personality_text = ""
+
+        consent = profile.get("consent") or {}
+
+        if (
+            profile_id
+            and owner_id
+            and consent.get("has_consent") is True
+            and consent.get("allow_remote_processing") is True
+        ):
+
+            from personality_view import build_personality_view
+            from friend_guidance_identity import (
+                format_personality_context,
+            )
+
+            personality = build_personality_view(
+                profile_id,
+                owner_id,
+            )
+
+            personality_text = format_personality_context(
+                personality
+            )
+
         action_handler = None
 
         if profile_id and owner_id:
@@ -510,6 +535,7 @@ def generate_guidance_response(
             profile=profile,
             cognitive_context=cognitive_text,
             action_handler=action_handler,
+            identity_context=personality_text,
         )
 
         if not response_text:
