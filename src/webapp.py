@@ -1545,11 +1545,6 @@ def process_background_guidance(job):
 
         original_summary = profile.get("core_summary")
 
-        profile = update_core_summary(
-            profile,
-            force=False,
-        )
-
         generated = generate_guidance_response(
             profile=profile,
             question=job["question"],
