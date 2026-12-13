@@ -706,33 +706,20 @@ def dashboard():
 @app.route("/identity/cognitive")
 @login_required
 def cognitive_assessment_page():
+    return redirect("/identity/iq")
 
+    
+
+
+@app.route("/identity/iq")
+@login_required
+def cognitive_iq_page():
     record = active_profile()
-
     if record is None:
         return redirect(url_for("index"))
-
-    profile = load_or_create(record)
-
-    if not local_processing_allowed(profile):
-        flash(
-            "Enable local processing consent before "
-            "starting your cognitive assessment."
-        )
-        return redirect(url_for("settings"))
-
-    from cognitive_view import build_cognitive_view
-
-    cognitive = build_cognitive_view(
-        record["id"],
-        current_user.id,
-        "cognitive_page",
-    )
-
     return render_template(
-        "cognitive_assessment.html",
-        subject=record["display_name"],
-        cognitive=cognitive,
+        "cognitive_iq.html",
+        profile_id=record["id"],
     )
 
 

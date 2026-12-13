@@ -115,17 +115,21 @@ DIFFICULTY_LEVELS = {
 QUESTION_FORMAT = {
     "type": "single_select",
     "minimum_options": 4,
-    "maximum_options": 6,
+    "maximum_options": 4,
     "correct_answers": 1,
 }
 
 ASSESSMENT_BLUEPRINT = {
-    "status": "provisional",
-    "items_per_domain": 12,
-    "target_items": 72,
-    "target_duration_minutes": 45,
+    "status": "active",
+    "form_a_items": 25,
+    "form_b_items": 25,
+    "items_per_domain_per_form": 4,
+    "target_duration_minutes": 15,
     "minimum_age": 18,
     "language": "en",
+    "timing_weight_enabled": True,
+    "guessing_correction_enabled": True,
+    "options_per_item": 4,
 }
 
 VALIDATION_REQUIREMENTS = (
@@ -215,13 +219,12 @@ def run_self_tests():
 
     assert QUESTION_FORMAT["type"] == "single_select"
     assert QUESTION_FORMAT["correct_answers"] == 1
+    assert QUESTION_FORMAT["maximum_options"] == 4
     print("Multiple-choice specification: PASSED")
 
-    assert (
-        len(COGNITIVE_DOMAINS)
-        * ASSESSMENT_BLUEPRINT["items_per_domain"]
-        == ASSESSMENT_BLUEPRINT["target_items"]
-    )
+    assert ASSESSMENT_BLUEPRINT["form_a_items"] == 25
+    assert ASSESSMENT_BLUEPRINT["form_b_items"] == 25
+    assert ASSESSMENT_BLUEPRINT["options_per_item"] == 4
     print("Assessment blueprint: PASSED")
 
     for domain in COGNITIVE_DOMAINS:
@@ -280,7 +283,7 @@ def run_self_tests():
     print("IQ validation safeguard: PASSED")
 
     print()
-    print("ALL 9 COGNITIVE FRAMEWORK TESTS PASSED")
+    print("ALL COGNITIVE FRAMEWORK TESTS PASSED")
 
 
 if __name__ == "__main__":

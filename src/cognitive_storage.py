@@ -910,3 +910,68 @@ def assessment_results(
         conn.commit()
 
     return result
+
+def store_batch_result(
+    assessment_id,
+    profile_id,
+    owner_id,
+    form_id,
+    items,
+):
+    """
+    Score a 25-item batch and store the result
+    in the format guidance already expects.
+    """
+    from cognitive_batch_scoring import score_batch
+    from psycopg.types.json import Jsonb
+
+    scored = score_batch(items)
+
+    domain_results = {}
+    for domain, value in scored["domain_scores"].items():
+        domain_results[domain] = {
+            "theoretical_scale_score": value,
+            "correct_count": None,
+            "item_count": None,
+        }
+
+    with database_connection() as conn:
+        with conn.cursor() as cur:
+            cur.execute("""
+                INSERT INTO cognitive_assessment_results (
+                    assessment_id,
+                    profile_id,
+                    scoring_version,
+                    reporting_status,
+                    domain_results,
+                    estimated_iq,
+                    scoring_methodology,
+                    scientifically_validated
+                )
+                VALUES (
+                    %s, %s, 1,
+                    'provisional_estimate',
+                    %s, %s,
+                    %s, FALSE
+                )
+                ON CONFLICT (assessment_id) DO UPDATE SET
+                    domain_results = EXCLUDED.domain_results,
+                    estimated_iq = EXCLUDED.estimated_iq,
+                    scoring_methodology = EXCLUDED.scoring_methodology
+            """, (
+                assessment_id,
+                profile_id,
+                Jsonb(domain_results),
+                scored["weighted"],
+                Jsonb({
+                    "form_id": form_id,
+                    "raw_correct": scored["raw_correct"],
+                    "corrected": scored["corrected"],
+                    "weighted": scored["weighted"],
+                    "item_count": scored["item_count"],
+                    "guessing_correction": True,
+                    "timing_weight": True,
+                }),
+            ))
+
+    return scored

@@ -1,0 +1,339 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Legacy — Cognitive Assessment</title>
+    <style>
+        :root {
+            --background: #101215;
+            --surface: #191c20;
+            --surface-raised: #22262b;
+            --border: #30343a;
+            --text-primary: #e8e5df;
+            --text-secondary: #b0b3ba;
+            --text-muted: #92969e;
+            --accent: #c5ab85;
+            --accent-hover: #d8c19f;
+            --font-body: -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
+            --font-heading: Georgia, "Times New Roman", serif;
+        }
+        body {
+            font-family: var(--font-body);
+            background: var(--background);
+            color: var(--text-primary);
+            margin: 0;
+            padding: 2rem 1rem;
+        }
+        .iq-shell {
+            max-width: 720px;
+            margin: 0 auto;
+        }
+        .iq-progress {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+            margin-bottom: 1.5rem;
+            color: var(--text-secondary);
+            font-size: 0.9rem;
+        }
+        .iq-progress-bar {
+            flex: 1;
+            height: 4px;
+            background: var(--surface-raised);
+            border-radius: 2px;
+            overflow: hidden;
+        }
+        .iq-progress-fill {
+            height: 100%;
+            background: var(--accent);
+            width: 0%;
+            transition: width 0.3s;
+        }
+        .iq-timer {
+            width: 64px;
+            height: 64px;
+            border-radius: 50%;
+            border: 2px solid var(--accent);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 600;
+            font-size: 0.85rem;
+            background: var(--surface);
+            color: var(--accent);
+        }
+        .iq-card {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 18px;
+            padding: 2rem;
+        }
+        .iq-question {
+            font-family: var(--font-heading);
+            font-size: 1.5rem;
+            font-weight: 500;
+            margin-bottom: 0.5rem;
+            color: var(--text-primary);
+            line-height: 1.3;
+        }
+        .iq-hint {
+            color: var(--text-muted);
+            font-size: 0.9rem;
+            margin-bottom: 1.5rem;
+        }
+        .iq-options {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 0.75rem;
+        }
+        .iq-option {
+            padding: 1rem 1.1rem;
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            background: var(--surface-raised);
+            color: var(--text-primary);
+            cursor: pointer;
+            text-align: left;
+            font-size: 1rem;
+            font-family: inherit;
+            transition: border-color 0.15s, background 0.15s;
+        }
+        .iq-option:hover {
+            border-color: var(--accent);
+            background: var(--surface);
+        }
+        .iq-results { text-align: center; }
+        .iq-score {
+            font-family: var(--font-heading);
+            font-size: 4rem;
+            font-weight: 500;
+            color: var(--accent);
+            margin: 0.5rem 0;
+        }
+        .iq-score-label {
+            color: var(--text-muted);
+            font-size: 0.85rem;
+            letter-spacing: 0.05em;
+            text-transform: uppercase;
+        }
+        .iq-domains { margin-top: 1.5rem; text-align: left; }
+        .iq-domain-row {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            margin-bottom: 0.7rem;
+        }
+        .iq-domain-label {
+            width: 150px;
+            font-size: 0.85rem;
+            color: var(--text-secondary);
+            text-transform: capitalize;
+        }
+        .iq-domain-bar {
+            flex: 1;
+            height: 6px;
+            background: var(--surface-raised);
+            border-radius: 3px;
+            overflow: hidden;
+        }
+        .iq-domain-fill {
+            height: 100%;
+            border-radius: 3px;
+            background: var(--accent);
+        }
+        .iq-domain-score {
+            width: 36px;
+            text-align: right;
+            font-weight: 600;
+            font-size: 0.85rem;
+            color: var(--text-primary);
+        }
+        .iq-continue {
+            margin-top: 1.5rem;
+            padding: 0.9rem 2rem;
+            background: var(--accent);
+            color: #101215;
+            border: none;
+            border-radius: 24px;
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            font-family: inherit;
+        }
+        .iq-continue:hover { background: var(--accent-hover); }
+        .iq-meta {
+            margin-top: 0.75rem;
+            color: var(--text-muted);
+            font-size: 0.85rem;
+        }
+    </style>
+</head>
+<body>
+
+<div class="iq-shell" id="iqApp" data-api="/api/cognitive">
+
+    <div id="iqQuestionView">
+        <div class="iq-progress">
+            <span id="iqProgressLabel">Question 1 of 25</span>
+            <div class="iq-progress-bar">
+                <div class="iq-progress-fill" id="iqProgressFill"></div>
+            </div>
+            <div class="iq-timer" id="iqTimer">0:30</div>
+        </div>
+        <div class="iq-card">
+            <div class="iq-question" id="iqQuestionText">Loading...</div>
+            <div class="iq-hint">Choose the option that best answers the question.</div>
+            <div class="iq-options" id="iqOptions"></div>
+        </div>
+    </div>
+
+    <div id="iqResultsView" style="display:none;">
+        <div class="iq-card iq-results">
+            <div class="iq-score-label">Estimated IQ</div>
+            <div class="iq-score" id="iqScoreValue">—</div>
+            <div class="iq-domains" id="iqDomains"></div>
+            <div class="iq-meta" id="iqMeta"></div>
+            <button class="iq-continue" id="iqContinueBtn" style="display:none;">
+                Continue with 25 more questions
+            </button>
+        </div>
+    </div>
+
+</div>
+
+<script>
+(function () {
+    const app = document.getElementById("iqApp");
+    const api = app.dataset.api;
+    let currentIndex = 0;
+    let items = [];
+    let responses = [];
+    let formId = "form_a";
+    let timerInterval = null;
+    let timeLeft = 30;
+
+    const questionView = document.getElementById("iqQuestionView");
+    const resultsView = document.getElementById("iqResultsView");
+    const progressLabel = document.getElementById("iqProgressLabel");
+    const progressFill = document.getElementById("iqProgressFill");
+    const timerEl = document.getElementById("iqTimer");
+    const questionText = document.getElementById("iqQuestionText");
+    const optionsEl = document.getElementById("iqOptions");
+    const scoreValue = document.getElementById("iqScoreValue");
+    const domainsEl = document.getElementById("iqDomains");
+    const metaEl = document.getElementById("iqMeta");
+    const continueBtn = document.getElementById("iqContinueBtn");
+
+    function startTimer() {
+        timeLeft = 30;
+        timerEl.textContent = "0:30";
+        clearInterval(timerInterval);
+        timerInterval = setInterval(function () {
+            timeLeft--;
+            if (timeLeft < 0) timeLeft = 0;
+            const m = Math.floor(timeLeft / 60);
+            const s = timeLeft % 60;
+            timerEl.textContent = m + ":" + (s < 10 ? "0" : "") + s;
+            if (timeLeft <= 0) {
+                clearInterval(timerInterval);
+                submitAnswer(null);
+            }
+        }, 1000);
+    }
+
+    function renderQuestion() {
+        if (currentIndex >= items.length) {
+            finishBatch();
+            return;
+        }
+        const item = items[currentIndex];
+        progressLabel.textContent = "Question " + (currentIndex + 1) + " of " + items.length;
+        progressFill.style.width = ((currentIndex / items.length) * 100) + "%";
+        questionText.textContent = item.question || "Question";
+        optionsEl.innerHTML = "";
+        (item.options || []).forEach(function (opt, i) {
+            const btn = document.createElement("button");
+            btn.className = "iq-option";
+            btn.textContent = String.fromCharCode(65 + i) + "  " + (opt.text || "");
+            btn.onclick = function () { submitAnswer(opt.id); };
+            optionsEl.appendChild(btn);
+        });
+        startTimer();
+    }
+
+    function submitAnswer(optionId) {
+        clearInterval(timerInterval);
+        const item = items[currentIndex];
+        const elapsed = 30 - timeLeft;
+        responses.push({
+            item_id: item.id,
+            domain: item.domain,
+            correct: optionId === item.correct_id,
+            response_seconds: elapsed,
+            target_seconds: item.target_seconds || 30,
+        });
+        currentIndex++;
+        renderQuestion();
+    }
+
+    function finishBatch() {
+        questionView.style.display = "none";
+        resultsView.style.display = "block";
+        fetch(api + "/batch-complete", {
+            method: "POST",
+            credentials: "same-origin",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ form_id: formId, items: responses }),
+        })
+        .then(function (r) { return r.json(); })
+        .then(function (data) {
+            scoreValue.textContent = Math.round(data.weighted || data.corrected || 0);
+            domainsEl.innerHTML = "";
+            const domains = data.domain_scores || {};
+            let ci = 0;
+            for (const [domain, score] of Object.entries(domains)) {
+                const row = document.createElement("div");
+                row.className = "iq-domain-row";
+                row.innerHTML =
+                    '<span class="iq-domain-label">' + domain.replace(/_/g, " ") + '</span>' +
+                    '<div class="iq-domain-bar"><div class="iq-domain-fill" style="width:' +
+                    Math.min(100, score) + '%"></div></div>' +
+                    '<span class="iq-domain-score">' + Math.round(score) + '</span>';
+                domainsEl.appendChild(row);
+                ci++;
+            }
+            metaEl.textContent = "Based on " + (data.batch_count || 1) + " assessment(s)";
+            if (formId === "form_a") continueBtn.style.display = "inline-block";
+        });
+    }
+
+    continueBtn.onclick = function () {
+        formId = "form_b";
+        currentIndex = 0;
+        responses = [];
+        continueBtn.style.display = "none";
+        resultsView.style.display = "none";
+        questionView.style.display = "block";
+        loadItems();
+    };
+
+    function loadItems() {
+        fetch(api + "/batch-items?form=" + formId, { credentials: "same-origin" })
+        .then(function (r) { return r.json(); })
+        .then(function (data) {
+            items = (data && data.items) ? data.items : [];
+            if (!items.length) {
+                questionText.textContent = "No questions returned.";
+                return;
+            }
+            renderQuestion();
+        });
+    }
+
+    loadItems();
+})();
+</script>
+
+</body>
+</html>
