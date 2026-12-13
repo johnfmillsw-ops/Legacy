@@ -247,15 +247,37 @@
             ) {
                 latestSubmittedJob = null;
 
-                window.location.replace(
-                    "/guidance?job=" +
-                    encodeURIComponent(completed.id)
-                );
+                // Insert the answer into the conversation without reloading
+                fetch("/api/guidance/jobs/" + encodeURIComponent(completed.id), {
+                    credentials: "same-origin",
+                    cache: "no-store"
+                })
+                .then(function (r) { return r.json(); })
+                .then(function (data) {
+                    if (data.success && data.answer) {
+                        const conversation = document.querySelector(".guidance-conversation");
+                        if (conversation) {
+                            const article = document.createElement("article");
+                            article.className = "guidance-answer";
+                            article.innerHTML =
+                                '<div class="guidance-answer-body">' +
+                                    '<div class="guidance-answer-heading">Legacy</div>' +
+                                    '<div class="guidance-answer-content">' +
+                                        data.answer +
+                                    '</div>' +
+                                '</div>';
+                            conversation.appendChild(article);
+                            conversation.scrollTop = conversation.scrollHeight;
+                        }
+                    }
+                })
+                .catch(function (err) {
+                    console.warn(err);
+                });
 
                 return;
             }
         }
-
 
 
         window.dispatchEvent(new CustomEvent(
@@ -325,14 +347,6 @@
         }
     );
 
-    window.addEventListener("pageshow", refresh);
-
-    document.addEventListener(
-        "visibilitychange",
-        function () {
-            if (!document.hidden) refresh();
-        }
-    );
-
     refresh();
+
 })();
