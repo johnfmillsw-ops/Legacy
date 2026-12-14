@@ -172,6 +172,12 @@ def protect_post_requests():
             "",
         )
 
+        if request.path == "/api/cognitive/batch-complete":
+            provided = request.headers.get(
+                "X-CSRF-Token",
+                "",
+            )
+
         if not expected or not secrets.compare_digest(
             expected,
             provided,

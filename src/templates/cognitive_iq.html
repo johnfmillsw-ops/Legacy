@@ -167,6 +167,23 @@
             color: var(--text-muted);
             font-size: 0.85rem;
         }
+
+        .iq-back {
+            display: block;
+            width: fit-content;
+            margin: 1rem auto 0;
+            padding: 0.9rem 2rem;
+            border: 1px solid var(--border);
+            border-radius: 24px;
+            color: var(--text-primary);
+            text-decoration: none;
+            font-size: 1rem;
+            font-weight: 600;
+            transition: border-color 0.15s;
+        }
+        .iq-back:hover {
+            border-color: var(--accent);
+        }
     </style>
 </head>
 <body>
@@ -190,13 +207,16 @@
 
     <div id="iqResultsView" style="display:none;">
         <div class="iq-card iq-results">
-            <div class="iq-score-label">Estimated IQ</div>
+            <div class="iq-score-label">Experimental IQ Estimate</div>
             <div class="iq-score" id="iqScoreValue">—</div>
             <div class="iq-domains" id="iqDomains"></div>
             <div class="iq-meta" id="iqMeta"></div>
             <button class="iq-continue" id="iqContinueBtn" style="display:none;">
                 Continue with 25 more questions
             </button>
+            <a href="/identity" class="iq-back">
+                Back to Identity
+            </a>
         </div>
     </div>
 
@@ -212,6 +232,7 @@
     let formId = "form_a";
     let timerInterval = null;
     let timeLeft = 30;
+    let questionStartedAt = 0;
 
     const questionView = document.getElementById("iqQuestionView");
     const resultsView = document.getElementById("iqResultsView");
@@ -226,11 +247,12 @@
     const continueBtn = document.getElementById("iqContinueBtn");
 
     function startTimer() {
+        questionStartedAt = performance.now();
         timeLeft = 30;
         timerEl.textContent = "0:30";
         clearInterval(timerInterval);
         timerInterval = setInterval(function () {
-            timeLeft--;
+            timeLeft = Math.max(0, Math.ceil(30 - (performance.now() - questionStartedAt) / 1000));
             if (timeLeft < 0) timeLeft = 0;
             const m = Math.floor(timeLeft / 60);
             const s = timeLeft % 60;
@@ -265,7 +287,7 @@
     function submitAnswer(optionId) {
         clearInterval(timerInterval);
         const item = items[currentIndex];
-        const elapsed = 30 - timeLeft;
+        const elapsed = Math.min(30, Math.max(0, (performance.now() - questionStartedAt) / 1000));
         responses.push({
             item_id: item.id,
             domain: item.domain,
@@ -283,12 +305,18 @@
         fetch(api + "/batch-complete", {
             method: "POST",
             credentials: "same-origin",
-            headers: { "Content-Type": "application/json" },
+            headers: {
+                "Content-Type": "application/json",
+                "X-CSRF-Token": {{ csrf_token() | tojson }},
+            },
             body: JSON.stringify({ form_id: formId, items: responses }),
         })
         .then(function (r) { return r.json(); })
         .then(function (data) {
-            scoreValue.textContent = Math.round(data.weighted || data.corrected || 0);
+            if (!data.success) {
+                throw new Error(data.error || "Assessment submission failed.");
+            }
+            scoreValue.textContent = Math.round(data.experimental_iq);
             domainsEl.innerHTML = "";
             const domains = data.domain_scores || {};
             let ci = 0;
@@ -303,8 +331,18 @@
                 domainsEl.appendChild(row);
                 ci++;
             }
-            metaEl.textContent = "Based on " + (data.batch_count || 1) + " assessment(s)";
+            metaEl.textContent =
+                "Latest assessment: " +
+                Math.round(data.individual_iq) +
+                " | Based on " +
+                (data.batch_count || 1) +
+                " assessment(s) | Not population-normed";
             if (formId === "form_a") continueBtn.style.display = "inline-block";
+        })
+        .catch(function (error) {
+            scoreValue.textContent = "Error";
+            metaEl.textContent = error.message || "Unable to save assessment.";
+            console.error("IQ assessment:", error);
         });
     }
 
@@ -331,7 +369,69 @@
         });
     }
 
-    loadItems();
+    function restoreProgress() {
+        fetch(api + "/batch-progress", {
+            credentials: "same-origin",
+            cache: "no-store"
+        })
+        .then(function (r) {
+            if (!r.ok) {
+                throw new Error("Unable to load assessment progress.");
+            }
+            return r.json();
+        })
+        .then(function (data) {
+            if (!data.success) {
+                throw new Error("Unable to restore assessment progress.");
+            }
+
+            if (!data.batch_count) {
+                formId = "form_a";
+                loadItems();
+                return;
+            }
+
+            questionView.style.display = "none";
+            resultsView.style.display = "block";
+
+            scoreValue.textContent = Math.round(data.experimental_iq);
+            domainsEl.innerHTML = "";
+
+            for (const [domain, score] of Object.entries(data.domain_scores || {})) {
+                const row = document.createElement("div");
+                row.className = "iq-domain-row";
+
+                row.innerHTML =
+                    '<span class="iq-domain-label">' +
+                    domain.replace(/_/g, " ") + '</span>' +
+                    '<div class="iq-domain-bar">' +
+                    '<div class="iq-domain-fill" style="width:' +
+                    Math.min(100, score) + '%"></div></div>' +
+                    '<span class="iq-domain-score">' +
+                    Math.round(score) + '</span>';
+
+                domainsEl.appendChild(row);
+            }
+
+            metaEl.textContent =
+                "Based on " + data.batch_count +
+                " assessment(s) | Not population-normed";
+
+            continueBtn.style.display =
+                data.next_form === "form_b"
+                ? "inline-block" : "none";
+        })
+        .catch(function (error) {
+            questionView.style.display = "none";
+            resultsView.style.display = "block";
+            scoreValue.textContent = "Error";
+            metaEl.textContent = error.message;
+            continueBtn.style.display = "none";
+            console.error("Assessment progress:", error);
+        });
+    }
+
+    restoreProgress();
 })();
 </script>
 

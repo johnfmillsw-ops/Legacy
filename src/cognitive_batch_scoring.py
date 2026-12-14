@@ -44,67 +44,69 @@ def score_item(correct, response_seconds, target_seconds, options=4):
     return weight
 
 
+def experimental_iq(weighted, total=25):
+    """Uncalibrated IQ-scale performance index."""
+    if total <= 0:
+        raise ValueError("No assessment items.")
+
+    performance = max(0.0, min(1.0, weighted / total))
+
+    # Assumed midpoint: 50% adjusted performance.
+    # Assumed scale: 20 percentage points per 15 IQ points.
+    return round(100 + 15 * ((performance - 0.5) / 0.2), 2)
+
+
 def score_batch(items):
-    """
-    items: list of dicts with keys:
-        correct (bool),
-        response_seconds (float),
-        target_seconds (float),
-        domain (str)
-
-    Returns:
-        {
-            "raw_correct": int,
-            "corrected": float,
-            "weighted": float,
-            "domain_scores": {domain: float},
-            "item_count": int
-        }
-    """
     if not items:
-        return {
-            "raw_correct": 0,
-            "corrected": 0.0,
-            "weighted": 0.0,
-            "domain_scores": {},
-            "item_count": 0,
-        }
+        raise ValueError("No assessment items.")
 
-    raw_correct = sum(1 for i in items if i.get("correct"))
-    total = len(items)
-    options = ASSESSMENT_BLUEPRINT.get("options_per_item", 4)
-
-    corrected = guessing_correction(raw_correct, total, options)
-
+    raw_correct = 0
     weighted_sum = 0.0
     domain_raw = {}
 
     for item in items:
-        domain = item.get("domain", "unknown")
-        domain_raw.setdefault(domain, {"correct": 0, "total": 0, "weighted": 0.0})
-        domain_raw[domain]["total"] += 1
+        domain = item["domain"]
+        correct = item.get("correct") is True
 
-        if item.get("correct"):
-            domain_raw[domain]["correct"] += 1
-            w = timing_weight(
-                item.get("response_seconds", 0),
-                item.get("target_seconds", 30),
-            )
-            weighted_sum += w
-            domain_raw[domain]["weighted"] += w
+        response = float(item["response_seconds"])
+        target = float(item["target_seconds"])
 
-    domain_scores = {}
-    for domain, data in domain_raw.items():
-        domain_scores[domain] = guessing_correction(
-            data["correct"], data["total"], options
+        if not 0 <= response <= 30 or target <= 0:
+            raise ValueError("Invalid response timing.")
+
+        data = domain_raw.setdefault(
+            domain, {"total": 0, "weighted": 0.0}
         )
+
+        data["total"] += 1
+
+        if correct:
+            raw_correct += 1
+            weight = timing_weight(response, target)
+        else:
+            weight = -1.0 / 3.0
+
+        weighted_sum += weight
+        data["weighted"] += weight
+
+    weighted = max(0.0, weighted_sum)
+
+    domain_scores = {
+        domain: round(max(0.0, data["weighted"]), 2)
+        for domain, data in domain_raw.items()
+    }
 
     return {
         "raw_correct": raw_correct,
-        "corrected": round(corrected, 2),
-        "weighted": round(weighted_sum, 2),
+        "corrected": round(
+            guessing_correction(raw_correct, len(items)), 2
+        ),
+        "weighted": round(weighted, 2),
         "domain_scores": domain_scores,
-        "item_count": total,
+        "item_count": len(items),
+        "experimental_iq": experimental_iq(
+            weighted, len(items)
+        ),
     }
 
 
@@ -141,11 +143,8 @@ def average_batches(batch_results):
 
 
 def load_and_average_for_profile(profile_id, owner_id):
-    """
-    Load all completed batch results for a profile
-    and return the averaged scores.
-    Uses existing cognitive_assessment_results table.
-    """
+    """Average completed assessments from the new batch system."""
+
     from database import database_connection
 
     with database_connection() as connection:
@@ -153,17 +152,22 @@ def load_and_average_for_profile(profile_id, owner_id):
             cursor.execute("""
                 SELECT
                     r.domain_results,
-                    r.estimated_iq,
-                    a.form_id,
-                    a.completed_utc
+                    r.scoring_methodology
                 FROM cognitive_assessment_results r
                 JOIN cognitive_assessments a
                   ON a.id = r.assessment_id
+                 AND a.profile_id = r.profile_id
+                JOIN profiles p
+                  ON p.id = a.profile_id
                 WHERE a.profile_id = %s
+                  AND p.owner_id = %s
                   AND a.status = 'completed'
+                  AND a.instrument_id = 'legacy_cognitive_batch'
+                  AND r.reporting_status = 'experimental_raw'
+                  AND r.scoring_version = 2
                   AND a.form_id IN ('form_a', 'form_b')
                 ORDER BY a.completed_utc ASC
-            """, (profile_id,))
+            """, (profile_id, owner_id))
 
             rows = cursor.fetchall()
 
@@ -171,12 +175,22 @@ def load_and_average_for_profile(profile_id, owner_id):
         return None
 
     batch_results = []
+
     for row in rows:
-        domain_scores = row["domain_results"] or {}
+        methodology = row["scoring_methodology"]
+        domains = row["domain_results"]
+
         batch_results.append({
-            "corrected": float(row["estimated_iq"] or 0),
-            "weighted": float(row["estimated_iq"] or 0),
-            "domain_scores": domain_scores,
+            "corrected": float(methodology["corrected"]),
+            "weighted": float(methodology["weighted"]),
+            "domain_scores": {
+                domain: round(
+                    100 * float(value["raw_score"])
+                    / value["item_count"], 2
+                )
+                for domain, value in domains.items()
+                if value["item_count"] > 0
+            },
         })
 
     return average_batches(batch_results)

@@ -918,60 +918,87 @@ def store_batch_result(
     form_id,
     items,
 ):
-    """
-    Score a 25-item batch and store the result
-    in the format guidance already expects.
-    """
     from cognitive_batch_scoring import score_batch
-    from psycopg.types.json import Jsonb
+    from uuid import uuid4
+
+    if form_id not in ("form_a", "form_b"):
+        raise ValueError("Invalid assessment form.")
+
+    if not isinstance(items, list) or len(items) != 25:
+        raise ValueError("A complete batch requires 25 answers.")
 
     scored = score_batch(items)
+    assessment_id = "batch_" + uuid4().hex
 
-    domain_results = {}
-    for domain, value in scored["domain_scores"].items():
-        domain_results[domain] = {
-            "theoretical_scale_score": value,
-            "correct_count": None,
-            "item_count": None,
+    domain_results = {
+        domain: {
+            "raw_score": value,
+            "correct_count": sum(
+                1 for item in items
+                if item.get("domain") == domain
+                and item.get("correct") is True
+            ),
+            "item_count": sum(
+                1 for item in items
+                if item.get("domain") == domain
+            ),
         }
+        for domain, value in scored["domain_scores"].items()
+    }
 
     with database_connection() as conn:
         with conn.cursor() as cur:
+            authorize_profile(cur, profile_id, owner_id)
+
+            cur.execute("""
+                INSERT INTO cognitive_assessments (
+                    id, profile_id, instrument_id,
+                    instrument_version, session_version,
+                    blueprint_version, bank_id, form_id,
+                    form_manifest, administration_protocol,
+                    status, session_state, completed_utc
+                )
+                VALUES (
+                    %s, %s, 'legacy_cognitive_batch',
+                    1, 1, 1, 'batch_v1', %s,
+                    %s, %s, 'completed', %s, NOW()
+                )
+            """, (
+                assessment_id,
+                profile_id,
+                form_id,
+                Jsonb({"form_id": form_id, "item_count": 25}),
+                Jsonb({"type": "batch"}),
+                Jsonb({"status": "completed"}),
+            ))
+
             cur.execute("""
                 INSERT INTO cognitive_assessment_results (
-                    assessment_id,
-                    profile_id,
-                    scoring_version,
-                    reporting_status,
-                    domain_results,
-                    estimated_iq,
+                    assessment_id, profile_id,
+                    scoring_version, reporting_status,
+                    domain_results, estimated_iq,
                     scoring_methodology,
                     scientifically_validated
                 )
                 VALUES (
-                    %s, %s, 1,
-                    'provisional_estimate',
-                    %s, %s,
-                    %s, FALSE
+                    %s, %s, 2, 'experimental_raw',
+                    %s, NULL, %s, FALSE
                 )
-                ON CONFLICT (assessment_id) DO UPDATE SET
-                    domain_results = EXCLUDED.domain_results,
-                    estimated_iq = EXCLUDED.estimated_iq,
-                    scoring_methodology = EXCLUDED.scoring_methodology
             """, (
                 assessment_id,
                 profile_id,
                 Jsonb(domain_results),
-                scored["weighted"],
                 Jsonb({
                     "form_id": form_id,
                     "raw_correct": scored["raw_correct"],
                     "corrected": scored["corrected"],
                     "weighted": scored["weighted"],
+                    "experimental_iq": scored["experimental_iq"],
                     "item_count": scored["item_count"],
-                    "guessing_correction": True,
-                    "timing_weight": True,
+                    "population_normed": False,
                 }),
             ))
+
+        conn.commit()
 
     return scored
