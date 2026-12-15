@@ -1,940 +1,525 @@
 {% extends "base.html" %}
 {% set active_page = "home" %}
 
-{% block title %}Legacy — Your Story{% endblock %}
+{% block title %}Legacy — Home{% endblock %}
+
+
 
 {% block head %}
 <style>
-.home-page {
-    display: flex;
-    flex-direction: column;
-    gap: 34px;
+.lh {
+    container-type: inline-size;
+    color: var(--text-primary);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
     padding-bottom: 24px;
 }
-
-.home-hero {
-    position: relative;
-    padding: 20px 0 10px;
+.lh * { box-sizing: border-box; }
+.lh h1, .lh h2, .lh p { margin: 0; }
+.lh a {
+    color: inherit;
+    text-decoration: none;
 }
-
-.home-hero .eyebrow {
-    color: var(--accent);
-    font-size: 10px;
-    letter-spacing: .19em;
-    text-transform: uppercase;
+.lh-welcome {
+    margin-bottom: 24px;
+}
+.lh-welcome h1 {
+    font-family: inherit;
+    font-size: clamp(28px, 3vw, 36px);
     font-weight: 600;
+    letter-spacing: -.04em;
+    overflow-wrap: anywhere;
 }
-
-.home-hero h1 {
-    font-family: var(--font-heading);
-    font-size: clamp(38px, 5vw, 58px);
-    font-weight: 400;
-    letter-spacing: -.045em;
-    line-height: 1.1;
-    margin: 12px 0;
-}
-
-.home-hero p {
+.lh-muted {
     color: var(--text-secondary);
-    font-size: 15px;
-    max-width: 510px;
-    line-height: 1.8;
+    font-size: 13px;
+    line-height: 1.6;
 }
+.lh-welcome p { margin-top: 7px; }
 
-.home-actions {
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 12px;
-}
-
-.home-action {
+.lh-feed, .lh-side {
     display: flex;
-    align-items: center;
-    gap: 14px;
-    min-height: 78px;
-    padding: 16px;
-    background: var(--surface);
-    border: 1px solid var(--border);
-    border-radius: 12px;
-    color: var(--text-primary) !important;
-    transition: border-color 180ms ease, background 180ms ease;
-}
-
-.home-action:hover {
-    border-color: rgba(197,171,133,.45);
-    background: var(--surface-raised);
-}
-
-.home-action-icon {
-    display: grid;
-    place-items: center;
-    width: 42px;
-    height: 42px;
-    flex: 0 0 42px;
-    border-radius: 10px;
-    background: rgba(197,171,133,.09);
-    color: var(--accent);
-}
-
-.home-action-icon svg {
-    width: 21px;
-    height: 21px;
-}
-
-.home-action-copy {
+    flex-direction: column;
+    gap: 26px;
     min-width: 0;
 }
-
-.home-action-copy strong {
-    display: block;
-    font-size: 14px;
-    font-weight: 550;
-}
-
-.home-action-copy small {
-    display: block;
-    margin-top: 3px;
-    color: var(--text-muted);
-    font-size: 11px;
-}
-
-.home-section-heading {
+.lh-composer {
     display: flex;
-    justify-content: space-between;
     align-items: center;
     gap: 12px;
-    margin-bottom: 17px;
+    padding: 10px 16px;
+    background: var(--surface-raised);
+    border: 1px solid var(--border);
+    border-radius: 40px;
 }
-
-.home-section-heading h2 {
-    font-family: var(--font-heading);
-    font-weight: 400;
-    font-size: 25px;
-    letter-spacing: -.025em;
-}
-
-.home-section-heading a {
-    color: var(--accent);
-    font-size: 12px;
-}
-
-.home-main-grid {
+.lh-avatar {
     display: grid;
-    grid-template-columns: minmax(0, 1.45fr) minmax(260px, .85fr);
-    gap: 18px;
+    place-items: center;
+    width: 40px;
+    height: 40px;
+    flex: 0 0 40px;
+    border-radius: 50%;
+    background: var(--surface-raised);
+    font-size: 15px;
+    font-weight: 600;
+    color: var(--accent);
+}
+.lh-prompt {
+    flex: 1;
+    min-width: 0;
+    font-size: 14px;
+    color: var(--text-secondary) !important;
+}
+
+.lh-section-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 14px;
+}
+.lh-section-head h2 {
+    font-family: inherit;
+    font-size: 18px;
+    font-weight: 600;
+    letter-spacing: -.02em;
+}
+.lh-section-head a {
+    font-size: 12px;
+    color: var(--text-secondary);
+}
+.lh-panel {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 18px;
+    min-width: 0;
+}
+.lh-profile {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding-bottom: 16px;
+    border-bottom: 1px solid var(--border);
+}
+.lh-profile-copy {
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+.lh-profile-copy strong {
+    display: block;
+    font-size: 15px;
+}
+.lh-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 13px 0;
+    font-size: 14px;
+    min-width: 0;
+}
+.lh-row svg {
+    flex-shrink: 0;
+    color: var(--text-secondary);
+}
+.lh-row + .lh-row {
+    border-top: 1px solid var(--border);
+}
+.lh-row-copy {
+    flex: 1;
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+.lh-row-copy strong {
+    display: block;
+    font-weight: 500;
+    font-size: 14px;
+}
+.lh-row-copy small {
+    display: block;
+    color: var(--text-muted);
+    font-size: 12px;
+    margin-top: 4px;
+}
+.lh-arrow {
+    margin-left: auto;
+    color: var(--text-muted);
+}
+.lh-journal-title {
+    font-size: 17px;
+    font-weight: 600;
+    overflow-wrap: anywhere;
+    margin-bottom: 7px !important;
+}
+.lh-action {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 14px;
+    margin-top: 14px;
+    border: 1px solid var(--border);
+    border-radius: 9px;
+    font-size: 13px;
+}
+.lh-action:hover { background: var(--border); }
+.lh a:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 4px;
+}
+
+@media (max-width: 760px) {
+
+    .lh-feed, .lh-side { gap: 22px; }
+    .lh-panel { padding: 15px; }
+    .lh-welcome { margin-bottom: 20px; }
+}
+
+.lh-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 310px;
+    gap: 36px;
     align-items: start;
 }
 
-.home-journal {
-    position: relative;
-    min-width: 0;
-    padding: 27px;
-    background: linear-gradient(
-        125deg,
-        rgba(197,171,133,.075),
-        transparent 65%
-    ), var(--surface);
-    border: 1px solid var(--border);
-    border-radius: 15px;
-    overflow: hidden;
-}
-
-.home-journal .eyebrow {
-    color: var(--accent);
-    font-size: 10px;
-    letter-spacing: .15em;
-    text-transform: uppercase;
-}
-
-.home-journal h3 {
-    font-family: var(--font-heading);
-    font-size: 27px;
-    font-weight: 400;
-    margin: 10px 0;
-}
-
-.home-journal p {
-    color: var(--text-secondary);
-    font-size: 13px;
-    line-height: 1.7;
-    overflow-wrap: anywhere;
-}
-
-.home-journal-layout {
+.lh-capture {
     display: flex;
-    align-items: center;
-    gap: 22px;
-    margin-top: 22px;
+    flex-direction: column;
+    gap: 12px;
 }
 
-.home-book {
-    flex: 0 0 100px;
-    aspect-ratio: 3 / 4;
+.lh-capture-actions {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 8px;
+}
+
+.lh-capture-actions a {
     display: flex;
     align-items: center;
     justify-content: center;
-    position: relative;
-    padding: 12px;
-    text-align: center;
-    border-radius: 3px 8px 8px 3px;
-    background: linear-gradient(
-        90deg,
-        #0005,
-        transparent 22%
-    ), var(--book-color);
-    border: 1px solid #ffffff25;
-    box-shadow: 4px 7px 18px #0005;
-    color: var(--book-accent);
-    font-family: Georgia, serif;
-    overflow-wrap: anywhere;
-}
-
-.home-book::after {
-    content: "";
-    position: absolute;
-    inset: 7px;
-    border: 1px solid currentColor;
-    opacity: .4;
-    pointer-events: none;
-}
-
-.home-book-title {
+    gap: 8px;
+    padding: 10px 4px;
+    color: var(--text-secondary);
     font-size: 12px;
+    border-radius: 10px;
 }
 
-.home-journal-copy {
+.lh-capture-actions a:hover {
+    background: var(--surface-raised);
+    color: var(--accent);
+}
+
+.lh-capture-actions svg {
+    width: 20px;
+    height: 20px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.6;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    color: var(--accent);
+}
+
+.lh-discover-intro {
+    margin-bottom: 16px !important;
+}
+
+.lh-discover-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px;
+}
+
+.lh-discover-card {
     min-width: 0;
-}
-
-.home-journal-copy h4 {
-    font-size: 16px;
-    font-weight: 500;
-    overflow-wrap: anywhere;
-}
-
-.home-journal-copy p {
-    margin: 7px 0;
-    font-size: 12px;
-}
-
-.home-journal-copy .legacy-button {
-    margin-top: 9px;
-}
-
-.home-empty {
-    padding: 14px 0 4px;
-}
-
-.home-empty p {
-    max-width: 400px;
-}
-
-.home-side {
-    display: flex;
-    flex-direction: column;
-    gap: 18px;
-}
-
-.home-identity,
-.home-discoveries,
-.home-activity-section {
-    min-width: 0;
-    padding: 23px;
-    background: var(--surface);
+    overflow: hidden;
     border: 1px solid var(--border);
     border-radius: 14px;
+    background: var(--surface);
 }
 
-.home-identity .eyebrow,
-.home-discoveries .eyebrow {
-    color: var(--accent);
-    font-size: 10px;
-    letter-spacing: .14em;
-    text-transform: uppercase;
-}
-
-.home-identity h3 {
-    font-family: var(--font-heading);
-    font-size: 23px;
-    font-weight: 400;
-    margin: 9px 0;
-}
-
-.home-identity-score {
-    font-family: var(--font-heading);
-    font-size: 43px;
-    color: var(--accent);
-    margin: 8px 0;
-}
-
-.home-identity p {
-    color: var(--text-secondary);
-    font-size: 12px;
-    line-height: 1.7;
-}
-
-.home-text-link {
-    display: inline-block;
-    margin-top: 12px;
-    font-size: 12px;
-    color: var(--accent);
-}
-
-.home-discovery {
-    padding: 15px 0;
-    border-top: 1px solid var(--border);
-}
-
-.home-discovery:first-of-type {
-    margin-top: 12px;
-}
-
-.home-discovery-category {
-    color: var(--accent);
-    font-size: 10px;
-    text-transform: uppercase;
-    letter-spacing: .11em;
-}
-
-.home-discovery p {
-    margin: 7px 0;
-    font-size: 13px;
-    line-height: 1.65;
-    overflow-wrap: anywhere;
-}
-
-.home-discovery-source {
-    color: var(--text-muted);
-    font-size: 11px;
-}
-
-.home-activity-section {
-    padding: 24px;
-}
-
-.home-activity-row {
-    display: flex;
-    align-items: center;
-    gap: 14px;
-    padding: 15px 0;
-    border-top: 1px solid var(--border);
-}
-
-.home-activity-icon {
+.lh-discover-preview {
     display: grid;
     place-items: center;
-    flex: 0 0 38px;
-    height: 38px;
-    border-radius: 10px;
-    background: rgba(197,171,133,.08);
+    aspect-ratio: 16 / 9;
+    background: var(--surface-raised);
     color: var(--accent);
 }
 
-.home-activity-icon svg {
-    width: 19px;
-    height: 19px;
+.lh-discover-preview svg {
+    width: 34px;
+    height: 34px;
 }
 
-.home-activity-copy {
-    min-width: 0;
-    flex: 1;
-}
-
-.home-activity-copy a,
-.home-activity-copy strong {
-    display: block;
-    color: var(--text-primary);
-    font-size: 13px;
-    font-weight: 500;
-    overflow-wrap: anywhere;
-}
-
-.home-activity-copy a:hover {
-    color: var(--accent);
-}
-
-.home-activity-copy small {
-    display: block;
-    margin-top: 4px;
-    color: var(--text-muted);
-    font-size: 11px;
-}
-
-.home-empty-state {
-    color: var(--text-muted);
-    font-size: 13px;
-    line-height: 1.7;
-    padding: 10px 0;
-}
-
-@media (max-width: 850px) {
-    .home-main-grid {
-        grid-template-columns: 1fr;
-    }
-
-    .home-side {
-        display: grid;
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-        align-items: start;
-    }
-}
-
-@media (max-width: 639px) {
-    .home-page {
-        gap: 27px;
-    }
-
-    .home-hero {
-        padding-top: 12px;
-    }
-
-    .home-hero h1 {
-        font-size: 40px;
-    }
-
-    .home-hero p {
-        font-size: 13px;
-    }
-
-    .home-actions {
-        grid-template-columns: 1fr;
-        gap: 9px;
-    }
-
-    .home-action {
-        min-height: 65px;
-        padding: 11px 14px;
-    }
-
-    .home-main-grid {
-        gap: 13px;
-    }
-
-    .home-journal {
-        padding: 21px;
-    }
-
-    .home-journal-layout {
-        gap: 16px;
-    }
-
-    .home-book {
-        flex-basis: 88px;
-    }
-
-    .home-side {
-        grid-template-columns: 1fr;
-        gap: 13px;
-    }
-
-    .home-section-heading h2 {
-        font-size: 23px;
-    }
-
-    .home-identity,
-    .home-discoveries,
-    .home-activity-section {
-        padding: 20px;
-    }
-}
-
-@media (prefers-reduced-motion: reduce) {
-    .home-action {
-        transition: none;
-    }
-}
-
-/* Editorial Home composition */
-
-.home-page {
-    gap: 26px;
-}
-
-.home-hero {
-    position: relative;
-    isolation: isolate;
-    min-height: 340px;
+.lh-discover-copy {
     display: flex;
-    align-items: center;
-    padding: 42px;
-    border-radius: 20px;
-    overflow: hidden;
-    border: 1px solid rgba(197,171,133,.16);
-    background: #191c20;
+    flex-direction: column;
+    gap: 6px;
+    padding: 14px;
 }
 
-.home-hero-landscape {
-    position: absolute;
-    inset: 0;
-    z-index: -2;
-}
-
-.home-hero-landscape svg {
-    display: block;
-    width: 100%;
-    height: 100%;
-}
-
-.home-hero::after {
-    content: "";
-    position: absolute;
-    inset: 0;
-    z-index: -1;
-    background: linear-gradient(
-        90deg,
-        rgba(14,16,18,.98) 0%,
-        rgba(14,16,18,.82) 35%,
-        rgba(14,16,18,.25) 75%,
-        rgba(14,16,18,.08) 100%
-    );
-}
-
-.home-hero-content {
-    max-width: 520px;
-}
-
-.home-hero h1 {
-    font-size: clamp(40px, 4.5vw, 62px);
-    line-height: 1.08;
-    letter-spacing: -.045em;
-    color: #f0eae0;
-    margin: 16px 0;
-    overflow-wrap: anywhere;
-}
-
-.home-hero p {
-    color: #c0bcb5;
-    max-width: 390px;
+.lh-discover-copy strong {
     font-size: 14px;
-    margin: 18px 0 26px;
+    font-weight: 500;
 }
 
-.home-hero .legacy-button {
-    padding: 12px 21px;
-    font-size: 13px;
-    gap: 24px;
-}
-
-.home-action {
-    min-height: 88px;
-    border-radius: 13px;
-    padding: 18px;
-}
-
-.home-action-copy strong {
-    font-size: 15px;
-}
-
-.home-action-copy small {
-    color: var(--text-secondary);
+.lh-discover-copy span {
     font-size: 12px;
+    color: var(--text-muted);
 }
 
-.home-ask {
-    display: flex;
-    align-items: center;
-    gap: 16px;
-    min-height: 88px;
-    padding: 18px 24px;
-    border: 1px solid rgba(197,171,133,.23);
-    border-radius: 14px;
-    background: linear-gradient(
-        100deg,
-        rgba(197,171,133,.07),
-        transparent
-    ), #191b1e;
-    transition: border-color 180ms ease;
-}
-
-.home-ask:hover {
-    border-color: var(--accent);
-}
-
-.home-ask-icon {
-    display: grid;
-    place-items: center;
-    flex: 0 0 42px;
-    height: 42px;
-    border: 1px solid rgba(197,171,133,.25);
-    border-radius: 50%;
-    color: var(--accent);
-}
-
-.home-ask-copy {
-    flex: 1;
-    min-width: 0;
-}
-
-.home-ask-copy strong {
-    display: block;
-    color: var(--text-primary);
-    font-family: var(--font-heading);
-    font-size: 21px;
-    font-weight: 400;
-}
-
-.home-ask-copy small {
-    display: block;
-    color: var(--text-secondary);
-    font-size: 12px;
-    margin-top: 3px;
-}
-
-.home-ask-arrow {
-    font-size: 23px;
-    color: var(--accent);
-}
-
-.home-main-grid {
-    grid-template-columns: minmax(0,1.35fr) minmax(260px,1fr);
-    align-items: start;
-    gap: 20px;
-}
-
-.home-journal {
-    min-height: 280px;
-    padding: 30px;
-}
-
-.home-journal h3 {
-    font-size: 32px;
-    letter-spacing: -.035em;
-}
-
-.home-book {
-    flex-basis: 116px;
-}
-
-.home-identity,
-.home-discoveries,
-.home-activity-section {
-    background: #181a1d;
-    border-radius: 15px;
-}
-
-.home-activity-section {
-    padding: 28px;
-}
-
-@media (max-width: 850px) {
-    .home-main-grid {
-        grid-template-columns: 1fr;
+@container (max-width: 760px) {
+    .lh-grid {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 24px;
     }
 }
 
-@media (max-width: 639px) {
-    .home-page {
-        gap: 20px;
+@media (max-width: 900px) {
+    .lh-grid {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 24px;
     }
 
-    .home-hero {
-        min-height: 310px;
-        padding: 25px;
-        align-items: flex-end;
-        border-radius: 16px;
+    .lh-discover-grid {
+        grid-template-columns: none;
+        grid-auto-flow: column;
+        grid-auto-columns: 76%;
+        overflow-x: auto;
+        scroll-snap-type: x mandatory;
+        scrollbar-width: thin;
+        padding-bottom: 8px;
     }
 
-    .home-hero::after {
-        background: linear-gradient(
-            0deg,
-            rgba(14,16,18,.98),
-            rgba(14,16,18,.68) 60%,
-            rgba(14,16,18,.18)
-        );
-    }
-
-    .home-hero h1 {
-        font-size: 38px;
-    }
-
-    .home-hero p {
-        font-size: 13px;
-        margin: 12px 0 18px;
-    }
-
-    .home-action {
-        min-height: 68px;
-        padding: 12px 15px;
-    }
-
-    .home-ask {
-        min-height: 82px;
-        padding: 15px;
-        gap: 12px;
-    }
-
-    .home-ask-copy strong {
-        font-size: 19px;
-    }
-
-    .home-journal {
-        min-height: auto;
-        padding: 23px;
-    }
-
-    .home-journal h3 {
-        font-size: 27px;
-    }
-
-    .home-book {
-        flex-basis: 90px;
-    }
-
-    .home-activity-section {
-        padding: 20px;
+    .lh-discover-card {
+        scroll-snap-align: start;
     }
 }
 
-
-/* Rotating Identity centerpiece */
-
-.home-identity {
-    position: relative;
-    overflow: hidden;
-    background:
-        radial-gradient(
-            ellipse at 50% 38%,
-            rgba(197,171,133,.065),
-            transparent 65%
-        ),
-        #141619;
-    border-color: rgba(197,171,133,.22);
-}
-
-.home-brain-link {
-    display: block;
-    position: relative;
-    text-decoration: none;
-    margin: 4px -12px 18px;
-    border-radius: 12px;
-}
-
-#homeBrain {
-    display: block;
-    width: 100%;
-    height: 255px;
-    pointer-events: none;
-    transition: filter .25s ease;
-}
-
-.home-brain-link:hover #homeBrain {
-    filter: brightness(1.2);
-}
-
-.home-brain-caption {
-    display: block;
-    text-align: center;
-    color: var(--accent);
-    font-size: 12px;
-    letter-spacing: .025em;
-    padding: 6px 0 12px;
-}
-
-.home-brain-link:hover .home-brain-caption {
-    color: #f1d6ae;
-}
-
-@media (max-width: 639px) {
-    #homeBrain {
-        height: 245px;
-    }
-}
-
-@media (prefers-reduced-motion: reduce) {
-    #homeBrain {
-        transition: none;
+@media (max-width: 480px) {
+    .lh-capture-actions a {
+        flex-direction: column;
+        gap: 6px;
     }
 }
 
 </style>
-<link rel="stylesheet" href="{{ url_for('static', filename='home_destinations.css') }}?v=07024e9ae1fc">
-<script src="{{ url_for('static', filename='personality_brain.js') }}?v=c11823726d3f" defer></script>
 {% endblock %}
 
 {% block content %}
-
 {% set journal = workspace.journal %}
 
-<div class="home-page">
+<div class="lh">
 
-    <header class="home-hero">
-        <div class="home-hero-landscape home-welcome-photo" aria-hidden="true"></div>
-
-        <div class="home-hero-content">
-            <div class="eyebrow">YOUR PERSONAL LEGACY</div>
-            <h1>Welcome back,<br>{{ subject }}.</h1>
-            <p>
-                Every experience shapes who you are.
-                Take a moment to reflect, discover
-                and continue your story.
-            </p>
-
-
-        </div>
+    <header class="lh-welcome">
+        <h1>Welcome back, {{ (subject or 'friend').split()[0] }}.</h1>
+        <p class="lh-muted">Make today part of your story.</p>
     </header>
 
+    <div class="lh-grid">
 
+        <div class="lh-feed">
 
+            <section class="lh-capture">
+    <div class="lh-composer">
+        <span class="lh-avatar">
+            {{ (subject or 'L')[:1] | upper }}
+        </span>
+        <a class="lh-prompt" href="{{ url_for('journal') }}">
+            What would you like to remember?
+        </a>
+    </div>
 
+    <div class="lh-capture-actions">
+        <a href="{{ url_for('archive') }}">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+                <rect x="3" y="3" width="18" height="18" rx="3"/>
+                <circle cx="8" cy="8" r="2"/>
+                <path d="m3 17 6-6 5 5 3-3 4 4"/>
+            </svg>
+            Photo
+        </a>
 
+        <a href="{{ url_for('archive') }}">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+                <rect x="3" y="5" width="13" height="14" rx="2"/>
+                <path d="m16 9 5-3v12l-5-3"/>
+            </svg>
+            Video
+        </a>
 
+        <a href="{{ url_for('archive') }}">
+            {{ nav_icon('mic') }}
+            Voice
+        </a>
 
-<div class="home-main-grid">
+        <a href="{{ url_for('journal') }}">
+            {{ nav_icon('book') }}
+            Journal
+        </a>
+    </div>
+</section>
 
-<section class="home-journal">
+            <section id="discover" class="lh-discover">
 
-            <div class="eyebrow">YOUR JOURNAL</div>
-            <h3>Your story continues.</h3>
+    <div class="lh-section-head">
+        <h2>Discover</h2>
+        <span class="lh-muted">For you</span>
+    </div>
 
-            {% if journal %}
+    <p class="lh-muted lh-discover-intro">
+        Explore a world shaped by your curiosity.
+    </p>
 
-                {% set design = journal.design or {} %}
+    <div class="lh-discover-grid">
 
-                <div class="home-journal-layout">
+        {% for key, label, icon in [
+            ('articles', 'Articles', 'book'),
+            ('videos', 'Videos', 'compass'),
+            ('science_technology', 'Science & Technology', 'identity'),
+            ('culture_history', 'Culture & History', 'archive')
+        ] %}
 
-                    <div class="home-book"
-                         style="--book-color: {{ design.get('cover_color', '#594536') }};
-                                --book-accent: {{ design.get('accent_color', '#c5ab85') }};">
+        {% set preview = discover_previews.get(key) %}
 
-                        <span class="home-book-title">
-                            {{ journal.title }}
-                        </span>
+        <a class="lh-discover-card"
+           style="text-decoration:none;color:inherit;"
+           href="{{ url_for('discover_page', category=key) }}">
 
-                    </div>
+            <div class="lh-discover-preview">
 
-                    <div class="home-journal-copy">
-                        <h4>{{ journal.title }}</h4>
+                {% if preview and preview.thumbnail_url %}
+                <img src="{{ preview.thumbnail_url }}"
+                     alt=""
+                     loading="lazy"
+                     referrerpolicy="no-referrer"
+                     style="width:100%;height:100%;object-fit:cover;">
+                {% else %}
+                    {{ nav_icon(icon) }}
+                {% endif %}
 
+            </div>
+
+            <div class="lh-discover-copy">
+                <strong>{{ label }}</strong>
+                <span>
+                    {% if preview %}
+                        {{ preview.title | truncate(65) }}
+                    {% else %}
+                        Explore recommendations
+                    {% endif %}
+                </span>
+            </div>
+
+        </a>
+
+        {% endfor %}
+
+    </div>
+
+</section>
+
+            <section>
+                <div class="lh-section-head">
+                    <h2>Your journal</h2>
+                </div>
+                <div class="lh-panel">
+                    {% if journal %}
+                        <p class="lh-journal-title">{{ journal.title }}</p>
                         {% if journal.entry_title %}
-                            <p>Last entry: {{ journal.entry_title }}</p>
+                            <p class="lh-muted">{{ journal.entry_title }}</p>
                         {% endif %}
-
                         {% if journal.entry_date %}
-                            <p>{{ journal.entry_date.strftime('%B %d, %Y') }}</p>
+                            <p class="lh-muted">
+                                {{ journal.entry_date.strftime('%B %d, %Y') }}
+                            </p>
                         {% endif %}
-
                         {% if journal.entry_status == 'draft' %}
-                            <p>Draft in progress</p>
+                            <p class="lh-muted">Draft in progress</p>
                         {% endif %}
-
-                        <a href="{{ url_for('journal') }}"
-                           class="legacy-button legacy-button-primary">
-                            Continue writing
+                        <a class="lh-action" href="{{ url_for('journal') }}">
+                            Continue writing &rarr;
                         </a>
-                    </div>
-
+                    {% else %}
+                        <p class="lh-muted">Begin documenting your story.</p>
+                        <a class="lh-action" href="{{ url_for('journal') }}">
+                            Open journal &rarr;
+                        </a>
+                    {% endif %}
                 </div>
+            </section>
 
-            {% else %}
+        </div>
 
-                <div class="home-empty">
-                    <p class="legacy-muted">
-                        Your journal is where your experiences,
-                        thoughts and memories begin to take shape.
-                    </p>
+        <div class="lh-side">
 
-                    <a href="{{ url_for('journal') }}"
-                       class="legacy-button legacy-button-primary">
-                        Begin your journal
-                    </a>
-                </div>
-
-            {% endif %}
-
-        </section><section class="home-identity">
-
-                <div class="eyebrow">YOUR IDENTITY</div>
-                <h3>A developing portrait.</h3>
-
-                <a class="home-brain-link"
-                   href="{{ url_for('identity') }}"
-                   aria-label="Explore your identity">
-
-                    <canvas id="homeBrain"
-                            aria-hidden="true"></canvas>
-
-                    <span class="home-brain-caption">
-                        Explore your identity →
+            <section class="lh-panel">
+                <a class="lh-profile" href="{{ url_for('identity') }}">
+                    <span class="lh-avatar">
+                        {{ (subject or 'L')[:1] | upper }}
                     </span>
-
+                    <span class="lh-profile-copy">
+                        <strong>{{ subject or 'My Legacy' }}</strong>
+                        <span class="lh-muted">View identity &rsaquo;</span>
+                    </span>
                 </a>
 
-                {% if cognitive %}
-                    <div class="home-identity-score">
-                        {{ cognitive.score }}
-                    </div>
+                <a class="lh-row" href="{{ url_for('identity') }}">
+                    {{ nav_icon('identity') }}
+                    <span>Personality</span>
+                    <span class="lh-arrow">&rsaquo;</span>
+                </a>
 
-                    <p>{{ cognitive.label }}</p>
-                    <p>{{ cognitive.qualification }}</p>
-                {% else %}
-                    <p>
-                        Your identity profile develops as you
-                        document experiences and complete assessments.
-                    </p>
-                {% endif %}
+                <a class="lh-row" href="{{ url_for('cognitive_assessment_page') }}">
+                    {{ nav_icon('compass') }}
+                    <span class="lh-row-copy">
+                        Intelligence
+                        {% if cognitive %}
+                            <small>{{ cognitive.score }} · {{ cognitive.label }}</small>
+                            <small>{{ cognitive.qualification }}</small>
+                        {% endif %}
+                    </span>
+                    <span class="lh-arrow">&rsaquo;</span>
+                </a>
 
+                <a class="lh-row" href="{{ url_for('journal') }}">
+                    {{ nav_icon('book') }}
+                    <span>Journal</span>
+                    <span class="lh-arrow">&rsaquo;</span>
+                </a>
 
-
-                {% if cognitive %}
-                    <br>
-                    <a class="home-text-link"
-                       href="{{ url_for('cognitive_assessment_page') }}">
-                        Cognitive profile →
-                    </a>
-                {% endif %}
-
+                <a class="lh-row" href="{{ url_for('archive') }}">
+                    {{ nav_icon('archive') }}
+                    <span>Archive</span>
+                    <span class="lh-arrow">&rsaquo;</span>
+                </a>
             </section>
-<section class="home-archive home-destination">
 
-    <div class="eyebrow">YOUR ARCHIVE</div>
-    <h3>A lifetime preserved.</h3>
+            <section>
+                <div class="lh-section-head">
+                    <h2>Your world</h2>
+                </div>
+                <a class="lh-row" href="{{ url_for('friends_page') }}">
+                    {{ nav_icon('friends') }}
+                    <span class="lh-row-copy">Friends and shared memories</span>
+                    <span class="lh-arrow">&rsaquo;</span>
+                </a>
+            </section>
 
-    <a class="home-art-link"
-       href="{{ url_for('archive') }}"
-       aria-label="Explore your archive">
+            <section class="lh-panel">
+                <div class="lh-section-head">
+                    <h2>Guidance</h2>
+                    {{ nav_icon('chat') }}
+                </div>
+                <p class="lh-muted">
+                    Explore your thoughts and experiences.
+                </p>
+                <a class="lh-action" href="{{ url_for('guidance') }}">
+                    Start a conversation &rarr;
+                </a>
+            </section>
 
-        <div class="home-photo-art home-archive-photo" aria-hidden="true"></div>
+        </div>
 
-        <span class="home-destination-link">
-            Enter archive →
-        </span>
-
-    </a>
-
-    <p>
-        Preserve the photographs, documents,
-        recordings and memories that tell your story.
-    </p>
-
-</section>
-
-<section class="home-guidance home-destination">
-
-    <div class="eyebrow">PERSONAL GUIDANCE</div>
-    <h3>Find your perspective.</h3>
-
-    <a class="home-art-link"
-       href="{{ url_for('guidance') }}"
-       aria-label="Open personal guidance">
-
-        <div class="home-photo-art home-guidance-photo" aria-hidden="true"></div>
-
-        <span class="home-guidance-prompt">
-            <span>What is on your mind?</span>
-            <span aria-hidden="true">↗</span>
-        </span>
-
-    </a>
-
-    <p>
-        Reflect on your past, understand your present
-        and find clarity in your experiences.
-    </p>
-
-</section>
-
-
+    </div>
 </div>
-</div>
-
 {% endblock %}

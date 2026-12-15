@@ -1,0 +1,111 @@
+    <!-- Desktop navigation -->
+
+    <aside class="legacy-sidebar">
+
+        <a href="{{ url_for('dashboard') }}"
+           class="legacy-brand">
+
+            <span class="legacy-brand-name">
+                Legacy
+            </span>
+
+        </a>
+
+        <nav class="legacy-nav"
+             aria-label="Desktop navigation">
+
+            <div class="legacy-nav-label">
+                Your Legacy
+            </div>
+
+            {% for key, label, icon, href in navigation %}
+
+                <a href="{{ href }}"
+                   data-legacy-page="{{ key }}"
+                   class="legacy-nav-link{% if current_page == key %} active{% endif %}"
+                   {% if current_page == key %}aria-current="page"{% endif %}>
+
+                    {{ nav_icon(icon) }}
+
+                    <span>{{ label }}</span>
+
+                {% if key == "friends" and current_user.is_authenticated %}
+                <span class="legacy-tag-notification"
+                      data-tag-notification
+                      aria-label="Pending historical tags"
+                      hidden></span>
+                {% endif %}
+
+                </a>
+
+            {% endfor %}
+
+        </nav>
+
+        <div class="legacy-sidebar-footer">
+
+            <div class="legacy-header-actions">
+
+<span class="legacy-notification-bell"
+      role="img"
+      aria-label="Notifications — coming soon"
+      title="Notifications — coming soon">
+    <svg width="22" height="22"
+         viewBox="0 0 24 24"
+         fill="none"
+         stroke="currentColor"
+         stroke-width="1.6"
+         stroke-linecap="round"
+         stroke-linejoin="round"
+         aria-hidden="true">
+        <path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9"/>
+        <path d="M10 21h4"/>
+    </svg>
+</span>
+
+{{ account_menu() }}
+</div>
+
+        </div>
+
+    </aside>
+
+
+    <!-- Mobile header -->
+
+    <header class="legacy-mobile-header">
+
+        <a href="{{ url_for('dashboard') }}"
+           class="legacy-brand">
+
+            <span class="legacy-brand-name">
+                Legacy
+            </span>
+
+        </a>
+
+        <div class="legacy-header-actions">
+
+<span class="legacy-notification-bell"
+      role="img"
+      aria-label="Notifications — coming soon"
+      title="Notifications — coming soon">
+    <svg width="22" height="22"
+         viewBox="0 0 24 24"
+         fill="none"
+         stroke="currentColor"
+         stroke-width="1.6"
+         stroke-linecap="round"
+         stroke-linejoin="round"
+         aria-hidden="true">
+        <path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9"/>
+        <path d="M10 21h4"/>
+    </svg>
+</span>
+
+{{ account_menu() }}
+</div>
+
+    </header>
+
+

@@ -1,0 +1,94 @@
+{% extends "base.html" %}
+
+{% block head %}
+<link rel="stylesheet"
+      href="{{ url_for('static', filename='discover.css') }}?v=1">
+{% endblock %}
+
+{% block content %}
+<main class="discover-page">
+
+    <a class="discover-back"
+       href="{{ url_for('dashboard') }}#discover">
+        &larr; Home
+    </a>
+
+    <header class="discover-heading">
+        <span>DISCOVER / FOR YOU</span>
+        <h1>{{ category_name }}</h1>
+        <p>Explore a world shaped by your curiosity.</p>
+    </header>
+
+    <nav class="discover-tabs">
+        {% for key, label in discover_categories.items() %}
+        <a href="{{ url_for('discover_page', category=key) }}"
+           {% if key == category %}class="selected"{% endif %}>
+            {{ label }}
+        </a>
+        {% endfor %}
+    </nav>
+
+    <section class="discover-feed">
+
+        {% for item in items %}
+        <article class="discover-item">
+
+            {% if item.thumbnail_url %}
+            <a class="discover-image"
+               href="{{ item.canonical_url }}"
+               target="_blank"
+               rel="noopener noreferrer">
+                <img src="{{ item.thumbnail_url }}"
+                     alt=""
+                     loading="lazy"
+                     referrerpolicy="no-referrer">
+            </a>
+            {% endif %}
+
+            <div class="discover-item-copy">
+
+                <span class="discover-type">
+                    {{ item.content_type }}
+                </span>
+
+                <h2>{{ item.title }}</h2>
+
+                {% if item.description %}
+                <p>{{ item.description | truncate(240) }}</p>
+                {% endif %}
+
+                <a class="discover-open"
+                   href="{{ item.canonical_url }}"
+                   target="_blank"
+                   rel="noopener noreferrer">
+                    {% if item.content_type == "video" %}
+                        Watch video
+                    {% else %}
+                        Read article
+                    {% endif %}
+                    &nearr;
+                </a>
+
+            </div>
+
+        </article>
+        {% else %}
+        <div class="discover-empty">
+            Your personalized recommendations are not
+            available yet. Please check back later.
+        </div>
+        {% endfor %}
+
+    </section>
+
+    {% if next_position is not none %}
+    <a class="discover-more"
+       href="{{ url_for('discover_page',
+                        category=category,
+                        after=next_position) }}">
+        Explore more &rarr;
+    </a>
+    {% endif %}
+
+</main>
+{% endblock %}

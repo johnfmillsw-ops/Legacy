@@ -1,0 +1,190 @@
+"""Background personalized Discover feed generation."""
+
+import time
+import numpy as np
+
+from discover_storage import discover_connection
+from discover_embeddings import (
+    MODEL_IDENTIFIER,
+    content_text,
+    content_hash,
+)
+from discover_quality import prepare_content
+from discover_intelligence import build_discover_intelligence
+from discover_matching_context import build_matching_context
+from discover_ranker import rank_content
+from discover_categories import classify_content
+from discover_feed_selection import select_feeds
+from discover_feed_cache import store_feeds
+
+
+ACTIVE_INTELLIGENCE = (
+    "personality",
+    "guidance",
+    "knowledge",
+)
+
+
+def load_catalog(include_pending=False):
+
+    statuses = ["active"]
+
+    if include_pending:
+        statuses.append("pending")
+
+    with discover_connection() as conn:
+        with conn.cursor() as cur:
+
+            cur.execute("SET TRANSACTION READ ONLY")
+
+            cur.execute("""
+                SELECT
+                    c.id,
+                    c.title,
+                    c.description,
+                    c.content_type,
+                    c.canonical_url,
+                    c.thumbnail_url,
+                    e.content_hash,
+                    e.embedding::text AS embedding
+                FROM discover_content c
+                JOIN discover_content_embeddings e
+                    ON e.content_id = c.id
+                WHERE c.status = ANY(%s)
+                  AND e.model_name = %s
+                  AND (
+                      c.expires_utc IS NULL
+                      OR c.expires_utc > NOW()
+                  )
+                ORDER BY c.id
+            """, (statuses, MODEL_IDENTIFIER))
+
+            rows = cur.fetchall()
+
+    items = []
+    vectors = []
+
+    for row in rows:
+
+        item, reason = prepare_content(row)
+
+        if item is None:
+            continue
+
+        if content_hash(content_text(item)) != row["content_hash"]:
+            continue
+
+        vector = np.fromstring(
+            row["embedding"].strip("[]"),
+            sep=",",
+            dtype=np.float32,
+        )
+
+        if vector.shape != (384,):
+            continue
+
+        if not np.isfinite(vector).all():
+            continue
+
+        if np.linalg.norm(vector) == 0:
+            continue
+
+        items.append(item)
+        vectors.append(vector)
+
+    return items, vectors
+
+
+def generate_feeds(
+    profile_id,
+    owner_id,
+    *,
+    include_pending=False,
+    persist=False,
+):
+
+    started = time.perf_counter()
+
+    items, content_vectors = load_catalog(
+        include_pending=include_pending
+    )
+
+    if not items:
+        return {
+            "status": "empty_catalog",
+            "stored": 0,
+        }
+
+    intelligence = build_discover_intelligence(
+        profile_id,
+        owner_id,
+    )
+
+    if intelligence["unavailable"]:
+        return {
+            "status": "intelligence_unavailable",
+            "unavailable": intelligence["unavailable"],
+            "stored": 0,
+        }
+
+    context = build_matching_context(intelligence)
+
+    from embeddings import embed_texts
+
+    intelligence_vectors = {}
+
+    for name in ACTIVE_INTELLIGENCE:
+
+        texts = context.get(name) or []
+
+        if texts:
+            intelligence_vectors[name] = embed_texts(texts)
+
+    if not intelligence_vectors:
+        return {
+            "status": "empty_intelligence",
+            "stored": 0,
+        }
+
+    classified = classify_content(
+        items,
+        content_vectors,
+    )
+
+    ranked = rank_content(
+        items,
+        content_vectors,
+        intelligence_vectors,
+    )
+
+    feeds = select_feeds(
+        ranked,
+        classified,
+    )
+
+    stored = 0
+
+    if persist:
+
+        result = store_feeds(
+            owner_id,
+            feeds,
+        )
+
+        stored = result["stored"]
+
+    return {
+        "status": "completed",
+        "catalog_items": len(items),
+        "intelligence_sources": list(intelligence_vectors),
+        "feed_counts": {
+            category: len(feed)
+            for category, feed in feeds.items()
+        },
+        "feeds": feeds,
+        "stored": stored,
+        "elapsed_seconds": round(
+            time.perf_counter() - started,
+            3,
+        ),
+    }

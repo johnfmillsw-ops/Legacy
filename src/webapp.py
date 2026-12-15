@@ -684,8 +684,17 @@ def dashboard():
         "home",
     )
 
+    discover_previews = {}
+
+    try:
+        from discover_reader import load_previews
+        discover_previews = load_previews(current_user.id)
+    except Exception:
+        app.logger.warning("Discover previews unavailable")
+
     return render_template(
         "dashboard.html",
+        discover_previews=discover_previews,
         cognitive=cognitive,
         workspace=workspace,
         subject=record["display_name"],
@@ -706,6 +715,61 @@ def dashboard():
             {},
         ),
     )
+
+
+@app.route("/discover/<category>")
+@login_required
+def discover_page(category):
+    from flask import abort, request
+    from discover_reader import (
+        CATEGORIES,
+        PAGE_SIZE,
+        read_recommendations,
+    )
+
+    if category not in CATEGORIES:
+        abort(404)
+
+    if active_profile() is None:
+        return redirect(url_for("index"))
+
+    after = request.args.get("after", "0")
+
+    try:
+        after = int(after)
+        if not 0 <= after <= 100:
+            raise ValueError()
+    except ValueError:
+        abort(400)
+
+    try:
+        rows = read_recommendations(
+            current_user.id,
+            category,
+            after,
+        )
+    except Exception:
+        app.logger.warning("Discover feed unavailable")
+        rows = []
+
+    items = rows[:PAGE_SIZE]
+
+    next_position = (
+        items[-1]["position"]
+        if len(rows) > PAGE_SIZE and items
+        else None
+    )
+
+    return render_template(
+        "discover.html",
+        category=category,
+        category_name=CATEGORIES[category],
+        discover_categories=CATEGORIES,
+        items=items,
+        next_position=next_position,
+        active_page="dashboard",
+    )
+
 
 
 

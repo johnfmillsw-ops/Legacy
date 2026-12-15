@@ -13,9 +13,9 @@
     <title>{% block title %}Legacy{% endblock %}</title>
 
     <link rel="stylesheet"
-          href="{{ url_for('static', filename='style.css') }}">
+          href="{{ url_for('static', filename='style.css') }}?v=nav20261215">
 
-    <link rel="stylesheet" href="{{ url_for('static', filename='legacy_base.css') }}?v=friends1">
+    <link rel="stylesheet" href="{{ url_for('static', filename='legacy_base.css') }}?v=nav20261215">
 
 
 {% if current_user.is_authenticated and
@@ -37,6 +37,8 @@
 <link rel="stylesheet"
       href="{{ url_for('static', filename='memory_tags.css') }}?v=3">
 {% endif %}
+
+<link rel="stylesheet" href="{{ url_for('static', filename='navigation.css') }}?v=nav20261215b">
 
 {% block head %}{% endblock %}
 
@@ -211,76 +213,7 @@
 
 <div class="legacy-shell">
 
-    <!-- Desktop navigation -->
-
-    <aside class="legacy-sidebar">
-
-        <a href="{{ url_for('dashboard') }}"
-           class="legacy-brand">
-
-            <span class="legacy-brand-name">
-                Legacy
-            </span>
-
-        </a>
-
-        <nav class="legacy-nav"
-             aria-label="Desktop navigation">
-
-            <div class="legacy-nav-label">
-                Your Legacy
-            </div>
-
-            {% for key, label, icon, href in navigation %}
-
-                <a href="{{ href }}"
-                   data-legacy-page="{{ key }}"
-                   class="legacy-nav-link{% if current_page == key %} active{% endif %}"
-                   {% if current_page == key %}aria-current="page"{% endif %}>
-
-                    {{ nav_icon(icon) }}
-
-                    <span>{{ label }}</span>
-
-                {% if key == "friends" and current_user.is_authenticated %}
-                <span class="legacy-tag-notification"
-                      data-tag-notification
-                      aria-label="Pending historical tags"
-                      hidden></span>
-                {% endif %}
-
-                </a>
-
-            {% endfor %}
-
-        </nav>
-
-        <div class="legacy-sidebar-footer">
-
-            {{ account_menu() }}
-
-        </div>
-
-    </aside>
-
-
-    <!-- Mobile header -->
-
-    <header class="legacy-mobile-header">
-
-        <a href="{{ url_for('dashboard') }}"
-           class="legacy-brand">
-
-            <span class="legacy-brand-name">
-                Legacy
-            </span>
-
-        </a>
-
-        {{ account_menu() }}
-
-    </header>
-
+    {% include "components/navigation.html" %}
 
     <!-- Main page content -->
 
@@ -312,34 +245,7 @@
     </main>
 
 
-    <!-- Mobile navigation -->
-
-    <nav class="legacy-mobile-nav"
-         aria-label="Mobile navigation">
-
-        {% for key, label, icon, href in navigation %}
-
-            <a href="{{ href }}"
-               data-legacy-page="{{ key }}"
-               class="legacy-mobile-link{% if current_page == key %} active{% endif %}"
-               {% if current_page == key %}aria-current="page"{% endif %}>
-
-                {{ nav_icon(icon) }}
-
-                <span>{{ label }}</span>
-
-                {% if key == "friends" and current_user.is_authenticated %}
-                <span class="legacy-tag-notification"
-                      data-tag-notification
-                      aria-label="Pending historical tags"
-                      hidden></span>
-                {% endif %}
-
-            </a>
-
-        {% endfor %}
-
-    </nav>
+    {% include "components/mobile_navigation.html" %}
 
 </div>
 

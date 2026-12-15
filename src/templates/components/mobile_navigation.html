@@ -1,0 +1,28 @@
+    <!-- Mobile navigation -->
+
+    <nav class="legacy-mobile-nav"
+         aria-label="Mobile navigation">
+
+        {% for key, label, icon, href in navigation %}
+
+            <a href="{{ href }}"
+               data-legacy-page="{{ key }}"
+               class="legacy-mobile-link{% if current_page == key %} active{% endif %}"
+               {% if current_page == key %}aria-current="page"{% endif %}>
+
+                {{ nav_icon(icon) }}
+
+                <span>{{ label }}</span>
+
+                {% if key == "friends" and current_user.is_authenticated %}
+                <span class="legacy-tag-notification"
+                      data-tag-notification
+                      aria-label="Pending historical tags"
+                      hidden></span>
+                {% endif %}
+
+            </a>
+
+        {% endfor %}
+
+    </nav>

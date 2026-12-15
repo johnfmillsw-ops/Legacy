@@ -1,5 +1,4 @@
-
-        .legacy-account-menu {
+.legacy-account-menu {
             position: relative;
         }
 
@@ -46,8 +45,7 @@
 
         .legacy-account-dropdown {
             position: absolute;
-            bottom: calc(100% + 8px);
-            left: 0;
+            top: calc(100% + 12px);
             right: 0;
             min-width: 190px;
             padding: 6px;
@@ -86,11 +84,6 @@
             flex-shrink: 0;
         }
 
-        .legacy-mobile-header {
-            position: relative;
-            z-index: 110;
-        }
-
         .legacy-mobile-header .legacy-account-dropdown {
             top: calc(100% + 8px);
             bottom: auto;
@@ -107,10 +100,6 @@
             margin: 0;
         }
 
-        .legacy-brand-name {
-            color: var(--accent);
-        }
-
 /* ==================================================
    PHASE VIII-B — Premium Application Shell
    ================================================== */
@@ -118,78 +107,6 @@
 :root {
     --sidebar-width: 248px;
     --transition: 180ms ease;
-}
-
-/* Desktop navigation */
-
-.legacy-sidebar {
-    background: #141619;
-    border-right: 1px solid rgba(197, 171, 133, 0.10);
-    padding: 32px 18px 20px;
-    gap: 40px;
-}
-
-.legacy-sidebar .legacy-brand {
-    padding: 0 14px;
-}
-
-.legacy-brand-name {
-    font-size: 32px;
-    letter-spacing: -0.8px;
-    font-weight: 400;
-}
-
-.legacy-nav {
-    gap: 6px;
-}
-
-.legacy-nav-label {
-    font-size: 10px;
-    letter-spacing: 1.8px;
-    padding: 8px 14px 14px;
-    color: var(--text-muted);
-}
-
-.legacy-nav-link {
-    position: relative;
-    min-height: 48px;
-    padding: 12px 14px;
-    border-radius: 10px;
-    font-size: 14px;
-    font-weight: 500;
-    transition:
-        background var(--transition),
-        color var(--transition);
-}
-
-.legacy-nav-link:hover {
-    background: rgba(255, 255, 255, 0.035);
-}
-
-.legacy-nav-link.active {
-    background: rgba(197, 171, 133, 0.09);
-}
-
-.legacy-nav-link.active::before {
-    content: "";
-    position: absolute;
-    left: 0;
-    top: 12px;
-    bottom: 12px;
-    width: 2px;
-    border-radius: 2px;
-    background: var(--accent);
-}
-
-.legacy-nav-link svg {
-    width: 19px;
-    height: 19px;
-}
-
-/* Account controls */
-
-.legacy-sidebar-footer {
-    border-color: rgba(255, 255, 255, 0.07);
 }
 
 .legacy-account-menu summary {
@@ -209,42 +126,6 @@
     box-shadow: 0 12px 32px rgba(0, 0, 0, 0.30);
 }
 
-/* Mobile application shell */
-
-.legacy-mobile-header {
-    background: #141619;
-    border-bottom-color: rgba(197, 171, 133, 0.10);
-    padding-left: 20px;
-    padding-right: 20px;
-}
-
-.legacy-mobile-header .legacy-brand-name {
-    font-size: 28px;
-}
-
-.legacy-mobile-nav {
-    background: #141619;
-    border-top-color: rgba(197, 171, 133, 0.12);
-}
-
-.legacy-mobile-link {
-    gap: 5px;
-    font-size: 10px;
-    font-weight: 500;
-    transition: color var(--transition);
-}
-
-.legacy-mobile-link svg {
-    box-sizing: content-box;
-    padding: 6px 12px;
-    border-radius: 10px;
-    transition: background var(--transition);
-}
-
-.legacy-mobile-link.active svg {
-    background: rgba(197, 171, 133, 0.10);
-}
-
 @media (prefers-reduced-motion: reduce) {
     .legacy-nav-link,
     .legacy-account-menu summary,
@@ -253,7 +134,6 @@
         transition: none;
     }
 }
-
 
 /* =====================================================
    LEGACY PHASE VIII-B.2
@@ -309,71 +189,6 @@ body.legacy-app {
     box-shadow: 0 8px 30px rgba(0,0,0,.10);
 }
 
-/* Desktop application shell */
-
-.legacy-sidebar {
-    width: var(--sidebar-width);
-    padding: 34px 20px 22px;
-    gap: 48px;
-    background: #141619;
-    border-right: 1px solid var(--border);
-}
-
-.legacy-sidebar .legacy-brand {
-    padding: 0 14px;
-}
-
-.legacy-brand-name {
-    font-size: 32px;
-    letter-spacing: -.045em;
-}
-
-.legacy-nav {
-    gap: 7px;
-}
-
-.legacy-nav-label {
-    padding: 8px 14px 14px;
-    font-size: 10px;
-    letter-spacing: .17em;
-}
-
-.legacy-nav-link {
-    min-height: 48px;
-    padding: 12px 14px;
-    border-radius: 9px;
-    gap: 13px;
-    font-size: 14px;
-    transition:
-        background var(--transition),
-        color var(--transition);
-}
-
-.legacy-nav-link:hover {
-    background: rgba(255,255,255,.045);
-}
-
-.legacy-nav-link.active {
-    background: rgba(197,171,133,.085);
-    color: var(--accent) !important;
-}
-
-.legacy-nav-link.active::before {
-    content: "";
-    position: absolute;
-    left: 0;
-    top: 12px;
-    bottom: 12px;
-    width: 2px;
-    border-radius: 2px;
-    background: var(--accent);
-}
-
-.legacy-nav-link svg {
-    width: 19px;
-    height: 19px;
-}
-
 /* Account menu */
 
 .legacy-account-menu summary {
@@ -399,68 +214,6 @@ body.legacy-app {
 }
 
 /* Main content */
-
-@media (min-width: 1024px) {
-    .legacy-main {
-        margin-left: var(--sidebar-width);
-        padding: 48px clamp(32px, 5vw, 72px);
-    }
-}
-
-/* Mobile header */
-
-.legacy-mobile-header {
-    min-height: 66px;
-    padding-left: 20px;
-    padding-right: 20px;
-    background: rgba(20,22,25,.97);
-    border-bottom: 1px solid var(--border);
-    backdrop-filter: blur(18px);
-    -webkit-backdrop-filter: blur(18px);
-}
-
-.legacy-mobile-header .legacy-brand-name {
-    font-size: 29px;
-}
-
-/* Mobile bottom navigation */
-
-.legacy-mobile-nav {
-    min-height: 68px;
-    padding: 7px 5px;
-    padding-bottom: calc(
-        7px + env(safe-area-inset-bottom, 0px)
-    );
-    background: rgba(20,22,25,.97);
-    border-top: 1px solid var(--border);
-    backdrop-filter: blur(20px);
-    -webkit-backdrop-filter: blur(20px);
-}
-
-.legacy-mobile-link {
-    min-height: 52px;
-    gap: 4px;
-    font-size: 10px;
-    font-weight: 500;
-    letter-spacing: .01em;
-}
-
-.legacy-mobile-link svg {
-    width: 21px;
-    height: 21px;
-    padding: 5px 12px;
-    box-sizing: content-box;
-    border-radius: 10px;
-    transition: background var(--transition);
-}
-
-.legacy-mobile-link.active svg {
-    background: rgba(197,171,133,.11);
-}
-
-.legacy-mobile-link.active {
-    color: var(--accent) !important;
-}
 
 /* Touch and interaction refinement */
 
@@ -528,18 +281,4 @@ body.legacy-app {
         transition: none !important;
         animation: none !important;
     }
-}
-
-
-/* Six-destination navigation */
-.legacy-mobile-nav {
-    grid-template-columns: repeat(6, minmax(0, 1fr));
-}
-
-.legacy-mobile-link {
-    min-width: 0;
-}
-
-.legacy-mobile-link span {
-    font-size: clamp(9px, 2.5vw, 11px);
 }
