@@ -12,139 +12,7 @@
       href="{{ url_for('static', filename='journal_editor.css', v='2') }}">
 <link rel="stylesheet"
       href="{{ url_for('static', filename='journal_designer.css') }}">
-<style>
-    .journal-header {
-        display: flex;
-        justify-content: space-between;
-        align-items: center;
-        gap: 20px;
-        flex-wrap: wrap;
-    }
 
-
-    .journal-empty {
-        text-align: center;
-        padding: 48px 24px;
-        border: 1px dashed #30343a;
-        border-radius: 12px;
-    }
-
-    .journal-empty h2 {
-        font-family: Georgia, serif;
-        font-weight: normal;
-        margin: 12px 0;
-    }
-
-    .journal-empty p {
-        color: #92969e;
-        line-height: 1.6;
-        margin-bottom: 24px;
-    }
-
-    .journal-dialog {
-        width: min(440px, calc(100% - 32px));
-        padding: 28px;
-        border: 1px solid #30343a;
-        border-radius: 14px;
-        background: #191c20;
-        color: #e8e5df;
-        box-sizing: border-box;
-    }
-
-    .journal-dialog::backdrop {
-        background: rgba(0,0,0,.65);
-    }
-
-    .journal-dialog h2 {
-        font-family: Georgia, serif;
-        font-weight: normal;
-        margin: 0 0 24px;
-    }
-
-    .journal-form-field {
-        display: flex;
-        flex-direction: column;
-        gap: 8px;
-        margin-bottom: 18px;
-    }
-
-    .journal-form-field label {
-        font-size: 13px;
-        color: #b0b3ba;
-    }
-
-    .journal-form-field input {
-        width: 100%;
-        box-sizing: border-box;
-        padding: 12px;
-        border: 1px solid #30343a;
-        border-radius: 8px;
-        background: #101215;
-        color: #e8e5df;
-        font: inherit;
-    }
-
-    .journal-dialog-actions {
-        display: flex;
-        justify-content: flex-end;
-        gap: 10px;
-        margin-top: 24px;
-    }
-
-    .journal-status {
-        font-size: 13px;
-        color: #dc7777;
-    }
-
-    .journal-detail {
-        padding: 24px;
-        border: 1px solid #30343a;
-        border-radius: 12px;
-        background: #191c20;
-    }
-
-    .journal-detail h2 {
-        font-family: Georgia, serif;
-        font-weight: normal;
-        overflow-wrap: anywhere;
-    }
-
-    .journal-entry-row {
-        padding: 16px 0;
-        border-bottom: 1px solid #30343a;
-        overflow-wrap: anywhere;
-    }
-
-
-    .journal-entry-actions {
-        display: flex;
-        flex-direction: row;
-        flex-wrap: wrap;
-        align-items: center;
-        gap: 12px;
-        margin-top: 14px;
-        width: 100%;
-    }
-
-    .journal-entry-actions > button {
-        position: static;
-        inset: auto;
-        transform: none;
-        float: none;
-        margin: 0;
-        width: auto;
-        min-height: 40px;
-        flex: 0 1 auto;
-    }
-
-    .journal-voice-section {
-        margin-top: 28px;
-    }
-
-    [hidden] {
-        display: none !important;
-    }
-</style>
 
 <style>
 .journal-learning-button {
@@ -169,7 +37,7 @@
 }
 </style>
 
-<link rel="stylesheet" href="{{ url_for('static', filename='journal_editorial.css') }}?v=journal-minimal-2">
+<link rel="stylesheet" href="{{ url_for('static', filename='journal_editorial.css') }}?v=journal-identity-clean-3">
 <link rel="stylesheet" href="{{ url_for('static', filename='journal_writing.css') }}?v=c212ee598725">
 {% endblock %}
 
@@ -240,8 +108,13 @@
 
 
 
+
 <header class="legacy-page-header journal-header journal-editorial-hero">
-    <h1 class="legacy-page-title">Journal</h1>
+    <div class="journal-heading">
+        <span class="journal-kicker">YOUR PERSONAL LEGACY</span>
+        <h1 class="legacy-page-title">Journal</h1>
+        <p>Your thoughts, experiences and reflections.</p>
+    </div>
 
     {% if consent.get("has_consent") %}
     <button
@@ -257,9 +130,10 @@
 
 <section id="journalLibrarySection">
 
-    <div class="journal-section-heading">
-        <h2>Your journals</h2>
-    </div>
+
+<div class="journal-section-heading">
+    <h2>Your journals</h2>
+</div>
 
     <p id="journalLoading" class="legacy-muted">
         Loading your journals...
@@ -276,10 +150,11 @@
 
         {{ nav_icon("book") }}
 
-        <h2>No journals yet</h2>
+        <h2>Every life has a story.</h2>
 
         <p>
-            Create a journal to start writing.
+            Create your first journal and begin
+            preserving yours.
         </p>
 
         {% if consent.get("has_consent") %}
@@ -364,7 +239,7 @@
         Customize design
     </button>
 
-    
+
     <button
         type="button"
         id="journalLearningButton"
@@ -554,8 +429,8 @@
 {% include "journal_designer.html" %}
 {% include "journal_editor.html" %}
 
-<section class="journal-voice-section">
 
+<section class="journal-voice-section">
     {% include "voice_recorder.html" %}
 
 </section>
@@ -837,59 +712,108 @@ document.addEventListener("DOMContentLoaded", () => {
 
     function renderJournal(journal) {
 
+        const design = journal.design || {};
+
         const item = createElement(
             "article",
             "journal-item"
         );
 
-        const card = createElement(
+        const cover = createElement(
             "button",
-            "journal-directory-card"
+            "journal-cover"
         );
 
-        card.type = "button";
+        cover.type = "button";
 
-        card.setAttribute(
+        cover.setAttribute(
             "aria-label",
             "Open " + journal.title
         );
 
-        const icon = createElement(
-            "span",
-            "journal-directory-icon"
+        if (
+            ["leather", "linen", "minimal"]
+                .includes(design.cover_style)
+        ) {
+            cover.classList.add(design.cover_style);
+        }
+
+        if (
+            ["classic", "modern", "elegant"]
+                .includes(design.typography)
+        ) {
+            cover.classList.add(design.typography);
+        }
+
+        if (
+            /^#[0-9a-f]{6}$/i.test(design.cover_color)
+        ) {
+            cover.style.backgroundColor =
+                design.cover_color;
+        }
+
+        if (
+            /^#[0-9a-f]{6}$/i.test(design.accent_color)
+        ) {
+            cover.style.color = design.accent_color;
+        }
+
+        const emblem = emblems[design.emblem];
+
+        if (typeof emblem === "string" && emblem) {
+
+            cover.appendChild(
+                createElement(
+                    "div",
+                    "journal-cover-emblem",
+                    emblem
+                )
+            );
+        }
+
+        cover.appendChild(
+            createElement(
+                "div",
+                "journal-cover-title",
+                journal.title
+            )
         );
 
-        icon.setAttribute("aria-hidden", "true");
-
-        icon.innerHTML = `
-            <svg width="30" height="30"
-                 viewBox="0 0 24 24"
-                 fill="none"
-                 stroke="currentColor"
-                 stroke-width="1.5"
-                 stroke-linecap="round"
-                 stroke-linejoin="round">
-                <path d="M12 7v14"/>
-                <path d="M3 4h4a5 5 0 0 1 5 3
-                         5 5 0 0 1 5-3h4v14h-4
-                         a5 5 0 0 0-5 3
-                         5 5 0 0 0-5-3H3z"/>
-            </svg>
-        `;
-
-        const label = createElement(
-            "div",
-            "journal-directory-label"
+        cover.appendChild(
+            createElement(
+                "div",
+                "journal-cover-rule"
+            )
         );
 
-        const count = Number(journal.entry_count || 0);
+        if (journal.subtitle) {
 
-        label.append(
+            cover.appendChild(
+                createElement(
+                    "div",
+                    "journal-cover-subtitle",
+                    journal.subtitle
+                )
+            );
+        }
+
+        cover.addEventListener("click", () => {
+            openJournal(journal.id);
+        });
+
+        item.appendChild(cover);
+
+        item.appendChild(
             createElement(
                 "div",
                 "journal-item-title",
                 journal.title
-            ),
+            )
+        );
+
+        const count = Number(journal.entry_count || 0);
+
+        item.appendChild(
             createElement(
                 "div",
                 "journal-item-meta",
@@ -897,21 +821,6 @@ document.addEventListener("DOMContentLoaded", () => {
             )
         );
 
-        const arrow = createElement(
-            "span",
-            "journal-directory-arrow",
-            "›"
-        );
-
-        arrow.setAttribute("aria-hidden", "true");
-
-        card.append(icon, label, arrow);
-
-        card.addEventListener("click", () => {
-            openJournal(journal.id);
-        });
-
-        item.appendChild(card);
         library.appendChild(item);
     }
 

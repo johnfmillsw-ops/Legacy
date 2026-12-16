@@ -286,12 +286,33 @@
         ));
     }
 
+
+    const IDLE_INTERVAL = 60000;
+    const ACTIVE_INTERVAL = 2000;
+    const ERROR_INTERVAL = 10000;
+
+    let refreshPending = false;
+    let authorized = true;
+
+    function stopTimer() {
+        clearTimeout(timer);
+        timer = null;
+    }
+
     async function refresh() {
-        if (polling) return;
+        stopTimer();
+
+        if (document.hidden || !authorized) return;
+
+        if (polling) {
+            refreshPending = true;
+            return;
+        }
 
         polling = true;
+        refreshPending = false;
 
-        let delay = 5000;
+        let delay = IDLE_INTERVAL;
 
         try {
             const response = await fetch(
@@ -307,6 +328,7 @@
                 response.status === 403 ||
                 response.redirected
             ) {
+                authorized = false;
                 panel.hidden = true;
                 return;
             }
@@ -317,24 +339,34 @@
 
             const data = await response.json();
 
-            if (data.success) {
-                render(data.jobs || []);
+            if (!data.success || !Array.isArray(data.jobs)) {
+                throw new Error("Invalid Guidance status");
+            }
 
-                if (data.jobs.some(job =>
-                    job.status === "queued" ||
-                    job.status === "running"
-                )) {
-                    delay = 2000;
-                }
+            render(data.jobs);
+
+            if (data.jobs.some(job =>
+                job.status === "queued" ||
+                job.status === "running"
+            )) {
+                delay = ACTIVE_INTERVAL;
             }
 
         } catch (error) {
-            delay = 10000;
+            delay = ERROR_INTERVAL;
 
         } finally {
             polling = false;
-            clearTimeout(timer);
-            timer = setTimeout(refresh, delay);
+            stopTimer();
+
+            if (authorized && !document.hidden) {
+                if (refreshPending) {
+                    refreshPending = false;
+                    refresh();
+                } else {
+                    timer = setTimeout(refresh, delay);
+                }
+            }
         }
     }
 
@@ -342,8 +374,18 @@
         "legacy:guidance-queued",
         function (event) {
             latestSubmittedJob = event.detail.job_id;
-            clearTimeout(timer);
             refresh();
+        }
+    );
+
+    document.addEventListener(
+        "visibilitychange",
+        function () {
+            if (document.hidden) {
+                stopTimer();
+            } else {
+                refresh();
+            }
         }
     );
 

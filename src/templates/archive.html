@@ -22,7 +22,7 @@
       href="{{ url_for('static', filename='archive.css') }}?v=archive-minimal-2">
 <link rel="stylesheet"
       href="{{ url_for('static', filename='archive_rooms.css') }}">
-<link rel="stylesheet" href="{{ url_for('static', filename='archive_editorial.css') }}?v=archive-counts-1">
+<link rel="stylesheet" href="{{ url_for('static', filename='archive_editorial.css') }}?v=archive-identity-1">
 {% endblock %}
 
 {% block content %}
@@ -33,7 +33,11 @@
 
 
 <header class="archive-entrance archive-editorial-hero">
-    <h1>Archive</h1>
+    <div class="archive-heading">
+        <span class="archive-kicker">YOUR PERSONAL LEGACY</span>
+        <h1>Archive</h1>
+        <p>A life remembered, in your own words.</p>
+    </div>
 
     <form action="{{ url_for('archive_relationships.archive_search') }}"
           method="get"
@@ -65,11 +69,12 @@
     </svg></span>
             <div class="archive-room-label">
                 <h3>Written records</h3>
+<span class="archive-room-description">Your life in words</span>
                 <span class="archive-room-count"
                       id="archive-count-written">—</span>
             </div>
 
-            <span class="archive-room-link" aria-hidden="true">›</span>
+            <span class="archive-room-link" aria-hidden="true">↗</span>
         </a>
 
         <a class="archive-room" href="#archive-oral">
@@ -81,11 +86,12 @@
     </svg></span>
             <div class="archive-room-label">
                 <h3>Voice recordings</h3>
+<span class="archive-room-description">In your own voice</span>
                 <span class="archive-room-count"
                       id="archive-count-voice">—</span>
             </div>
 
-            <span class="archive-room-link" aria-hidden="true">›</span>
+            <span class="archive-room-link" aria-hidden="true">↗</span>
         </a>
 
         <a class="archive-room" href="#archive-gallery">
@@ -97,11 +103,12 @@
     </svg></span>
             <div class="archive-room-label">
                 <h3>Photographs</h3>
+<span class="archive-room-description">Moments preserved</span>
                 <span class="archive-room-count"
                       id="archive-count-photos">—</span>
             </div>
 
-            <span class="archive-room-link" aria-hidden="true">›</span>
+            <span class="archive-room-link" aria-hidden="true">↗</span>
         </a>
 
         <a class="archive-room" href="#archive-documents">
@@ -112,11 +119,12 @@
     </svg></span>
             <div class="archive-room-label">
                 <h3>Documents</h3>
+<span class="archive-room-description">Records of your life</span>
                 <span class="archive-room-count"
                       id="archive-count-documents">—</span>
             </div>
 
-            <span class="archive-room-link" aria-hidden="true">›</span>
+            <span class="archive-room-link" aria-hidden="true">↗</span>
         </a>
 
         <a class="archive-room archive-room-wide"
@@ -128,9 +136,13 @@
         <circle cx="6" cy="12" r="2"/>
         <circle cx="6" cy="18" r="2"/>
     </svg></span>
-            <h3>Timeline</h3>
+            <div class="archive-room-label">
+        <h3>Timeline</h3>
+        <span class="archive-room-description">The chapters of your life</span>
+        <span class="archive-room-count">Explore your story</span>
+    </div>
 
-            <span class="archive-room-link" aria-hidden="true">›</span>
+            <span class="archive-room-link" aria-hidden="true">↗</span>
         </a>
 
 
@@ -145,13 +157,14 @@
 
             <div class="archive-room-label">
                 <h3>Memories</h3>
+<span class="archive-room-description">Experiences that shaped you</span>
                 <span class="archive-room-count"
                       id="archive-count-memories">—</span>
             </div>
 
 
 
-            <span class="archive-room-link" aria-hidden="true">›</span>
+            <span class="archive-room-link" aria-hidden="true">↗</span>
 
         </a>
 
