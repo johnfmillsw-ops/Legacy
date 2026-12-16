@@ -63,7 +63,7 @@ from index_knowledge import index_document
 
 app = Flask(__name__)
 
-from page_performance import install_page_performance
+from page_performance import install_page_performance, page_timing
 install_page_performance(app)
 
 app.secret_key = (
@@ -309,6 +309,69 @@ def active_profile():
     return record
 
 
+def active_display_profile(
+    *,
+    validated=False,
+    count_entries=False,
+):
+
+    from display_profile import get_display_profile
+
+    if not current_user.is_authenticated:
+        return None
+
+    profile_id = session.get("profile_id")
+
+    if not profile_id:
+        return None
+
+    record = get_display_profile(
+        profile_id,
+        current_user.id,
+        validated=validated,
+        count_entries=count_entries,
+    )
+
+    if record is None:
+        session.pop("profile_id", None)
+        return None
+
+    if not validated:
+        return record
+
+    meta = record["meta"]
+
+    if (
+        isinstance(meta, dict)
+        and meta.get("owner_id") == current_user.id
+        and meta.get("profile_id") == record["id"]
+        and (
+            not count_entries
+            or record["entry_count"] is not None
+        )
+    ):
+        return record
+
+    # Preserve existing initialization and metadata validation.
+    full_record = active_profile()
+
+    if full_record is None:
+        return None
+
+    profile = load_or_create(full_record)
+
+    return {
+        "id": full_record["id"],
+        "owner_id": full_record["owner_id"],
+        "display_name": full_record["display_name"],
+        "consent": profile.get("consent", {}),
+        "entry_count": (
+            len(profile.get("entries", []))
+            if count_entries else None
+        ),
+    }
+
+
 def load_or_create(record):
 
     if record is None or record["owner_id"] != current_user.id:
@@ -439,17 +502,15 @@ def index():
 @login_required
 def journal():
 
-    record = active_profile()
+    record = active_display_profile(validated=True)
 
     if record is None:
         return redirect(url_for("index"))
 
-    profile = load_or_create(record)
-
     return render_template(
         "journal.html",
         subject=record["display_name"],
-        consent=profile.get("consent", {}),
+        consent=record["consent"],
     )
 
 
@@ -457,30 +518,39 @@ def journal():
 @login_required
 def identity():
 
-    record = active_profile()
+    with page_timing("identity_profile"):
+
+        record = active_display_profile(
+            validated=True,
+            count_entries=True,
+        )
 
     if record is None:
         return redirect(url_for("index"))
 
-    profile = load_or_create(record)
+    with page_timing("identity_view"):
 
-    return render_template(
-        "identity.html",
-        personality=build_personality_view(
+        personality = build_personality_view(
             record["id"], current_user.id
-        ),
-        subject=record["display_name"],
-        categories=list(QUESTIONS.keys()),
-        consent=profile.get("consent", {}),
-        entry_count=len(profile.get("entries", [])),
-    )
+        )
+
+    with page_timing("identity_render"):
+
+        return render_template(
+            "identity.html",
+            personality=personality,
+            subject=record["display_name"],
+            categories=list(QUESTIONS.keys()),
+            consent=record["consent"],
+            entry_count=record["entry_count"],
+        )
 
 
 @app.route("/archive")
 @login_required
 def archive():
 
-    record = active_profile()
+    record = active_display_profile()
 
     if record is None:
         return redirect(url_for("index"))
@@ -495,7 +565,7 @@ def archive():
 @login_required
 def friends_page():
 
-    record = active_profile()
+    record = active_display_profile()
 
     if record is None:
         return redirect(url_for("index"))
@@ -523,7 +593,7 @@ def friend_legacy_page(friend_id):
     if friend is None:
         abort(404)
 
-    record = active_profile()
+    record = active_display_profile()
 
     if record is None:
         return redirect(url_for("index"))
@@ -665,19 +735,24 @@ def settings():
 @login_required
 def dashboard():
 
-    record = active_profile()
+    with page_timing("home_profile"):
+
+        record = active_display_profile(
+            validated=True,
+            count_entries=True,
+        )
 
     if record is None:
         return redirect(url_for("index"))
 
-    profile = load_or_create(record)
-
     from home_display import load_home_journal
 
-    home_journal = load_home_journal(
-        record["id"],
-        current_user.id,
-    )
+    with page_timing("home_journal"):
+
+        home_journal = load_home_journal(
+            record["id"],
+            current_user.id,
+        )
 
     from home_identity_display import build_home_identity_display
 
@@ -689,35 +764,33 @@ def dashboard():
 
     discover_carousels = {}
 
-    try:
-        from discover_reader import load_home_carousels
-        discover_carousels = load_home_carousels(current_user.id)
-    except Exception:
-        app.logger.warning("Discover previews unavailable")
+    with page_timing("home_discover"):
 
-    return render_template(
-        "dashboard.html",
-        discover_carousels=discover_carousels,
-        home_identity=home_identity,
-        journal=home_journal,
-        subject=record["display_name"],
-        entry_count=len(
-            profile.get("entries", [])
-        ),
-        consent=profile.get("consent", {}),
-        has_key=bool(
-            os.getenv("XAI_API_KEY", "").strip()
-        ),
-        categories=list(QUESTIONS.keys()),
-        core_summary=profile.get(
-            "core_summary",
-            "",
-        ),
-        core_summary_meta=profile.get(
-            "core_summary_meta",
-            {},
-        ),
-    )
+        try:
+            from discover_reader import load_home_carousels
+
+            discover_carousels = load_home_carousels(
+                current_user.id
+            )
+
+        except Exception:
+            app.logger.warning("Discover previews unavailable")
+
+    with page_timing("home_render"):
+
+        return render_template(
+            "dashboard.html",
+            discover_carousels=discover_carousels,
+            home_identity=home_identity,
+            journal=home_journal,
+            subject=record["display_name"],
+            entry_count=record["entry_count"],
+            consent=record["consent"],
+            has_key=bool(
+                os.getenv("XAI_API_KEY", "").strip()
+            ),
+            categories=list(QUESTIONS.keys()),
+        )
 
 
 @app.route("/discover/<category>")
@@ -733,7 +806,7 @@ def discover_page(category):
     if category not in CATEGORIES:
         abort(404)
 
-    if active_profile() is None:
+    if active_display_profile() is None:
         return redirect(url_for("index"))
 
     after = request.args.get("after", "0")

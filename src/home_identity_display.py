@@ -1,6 +1,7 @@
 """Read-only display adapter for the Home identity card."""
 
 from math import floor, isfinite
+from page_performance import page_timing
 
 CORE_KEYS = (
     "openness",
@@ -60,7 +61,8 @@ def build_home_identity_display(profile_id, owner_id, logger):
     }
 
     try:
-        display["iq"] = load_home_iq(profile_id, owner_id)
+        with page_timing("home_iq"):
+            display["iq"] = load_home_iq(profile_id, owner_id)
     except Exception as error:
         logger.warning(
             "Home cognitive display unavailable: %s",
@@ -68,7 +70,8 @@ def build_home_identity_display(profile_id, owner_id, logger):
         )
 
     try:
-        display["traits"] = load_home_traits(profile_id, owner_id)
+        with page_timing("home_traits"):
+            display["traits"] = load_home_traits(profile_id, owner_id)
     except Exception as error:
         logger.warning(
             "Home personality display unavailable: %s",
