@@ -1,0 +1,477 @@
+/* Legacy — Home workspace
+   All styles are isolated to the Home screen. */
+
+.legacy-home {
+    min-width: 0;
+    width: 100%;
+    padding-bottom: 12px;
+    color: var(--text-primary);
+}
+
+.legacy-home .home-welcome {
+    margin-bottom: 22px;
+}
+
+.legacy-home .home-welcome h1 {
+    font-family: var(--font-body);
+    font-size: clamp(25px, 3vw, 36px);
+    font-weight: 550;
+    letter-spacing: -.04em;
+}
+
+.legacy-home .home-primary-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1.65fr) minmax(0, 1fr);
+    gap: 18px;
+    align-items: stretch;
+}
+
+.legacy-home .home-card {
+    display: block;
+    min-width: 0;
+    padding: 20px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 15px;
+    color: var(--text-primary);
+}
+
+.legacy-home a.home-card {
+    transition: border-color 160ms ease,
+                background 160ms ease;
+}
+
+.legacy-home a.home-card:hover {
+    border-color: rgba(197, 171, 133, .35);
+}
+
+.legacy-home .home-card-header,
+.legacy-home .home-section-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+}
+
+.legacy-home h2 {
+    font-family: var(--font-body);
+    font-size: 17px;
+    font-weight: 550;
+    letter-spacing: -.025em;
+}
+
+.legacy-home .home-link {
+    color: var(--accent);
+    font-size: 12px;
+    white-space: nowrap;
+}
+
+/* Identity */
+
+.legacy-home .home-identity {
+    background:
+        radial-gradient(
+            ellipse at 24% 48%,
+            rgba(197, 171, 133, .045),
+            transparent 65%
+        ),
+        var(--surface);
+}
+
+.legacy-home .home-identity-body {
+    display: grid;
+    grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+    align-items: center;
+    gap: 18px;
+    margin-top: 12px;
+}
+
+.legacy-home .home-brain-link {
+    display: block;
+    min-width: 0;
+    border-radius: 10px;
+    cursor: pointer;
+}
+
+.legacy-home #homeBrain {
+    display: block;
+    width: 100%;
+    height: 225px;
+    pointer-events: none;
+}
+
+.legacy-home .home-identity-stats {
+    display: grid;
+    min-width: 0;
+}
+
+.legacy-home .home-stat {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    color: var(--text-primary);
+}
+
+.legacy-home .home-stat-label {
+    font-size: 11px;
+    color: var(--text-secondary);
+}
+
+.legacy-home .home-cognitive-score {
+    color: var(--accent-hover);
+    font-family: var(--font-heading);
+    font-size: 42px;
+    font-weight: 400;
+    line-height: 1.15;
+}
+
+.legacy-home .home-stat small {
+    color: var(--text-secondary);
+    font-size: 11px;
+    line-height: 1.5;
+}
+
+.legacy-home .home-personality {
+    margin-top: 15px;
+    padding-top: 15px;
+    border-top: 1px solid var(--border);
+}
+
+.legacy-home .home-personality strong {
+    color: var(--accent);
+    font-size: 14px;
+    font-weight: 500;
+}
+
+.legacy-home .home-identity-footer {
+    padding-top: 13px;
+    border-top: 1px solid var(--border);
+    color: var(--text-secondary);
+    font-size: 12px;
+    line-height: 1.5;
+}
+
+/* Journal and Guidance */
+
+.legacy-home .home-secondary-grid {
+    display: grid;
+    grid-template-rows: 1fr 1fr;
+    gap: 15px;
+    min-width: 0;
+}
+
+.legacy-home .home-journal-content {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    margin-top: 20px;
+}
+
+.legacy-home .home-book {
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 56px;
+    flex-shrink: 0;
+    color: #ded0b7;
+    background: linear-gradient(135deg, #8b7555, #514437);
+    border-radius: 4px 8px 8px 4px;
+    border-left: 4px solid #40362b;
+    box-shadow: 3px 4px 12px rgba(0, 0, 0, .2);
+}
+
+.legacy-home .home-journal-copy {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    gap: 3px;
+    overflow-wrap: anywhere;
+}
+
+.legacy-home .home-journal-copy strong {
+    font-size: 14px;
+    font-weight: 550;
+}
+
+.legacy-home .home-journal-copy span,
+.legacy-home .home-journal-copy small {
+    font-size: 12px;
+    color: var(--text-secondary);
+}
+
+.legacy-home .home-guidance-prompt {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-top: 20px;
+    padding: 12px;
+    background: var(--background);
+    border: 1px solid var(--border);
+    border-radius: 9px;
+    color: var(--text-secondary);
+    font-size: 13px;
+}
+
+.legacy-home .home-guidance-prompt > span:nth-child(2) {
+    flex: 1;
+}
+
+.legacy-home .home-guidance-prompt svg {
+    flex-shrink: 0;
+    color: var(--accent);
+}
+
+/* Discover */
+
+.legacy-home .home-discover {
+    margin-top: 26px;
+}
+
+.legacy-home .home-section-header {
+    margin-bottom: 15px;
+}
+
+.legacy-home .home-section-header > span {
+    color: var(--text-secondary);
+    font-size: 12px;
+}
+
+.legacy-home .home-discover-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 18px;
+}
+
+.legacy-home .home-discover-card {
+    padding: 15px;
+}
+
+.legacy-home .home-discover-card h2 {
+    font-size: 15px;
+    color: var(--text-primary);
+}
+
+.legacy-home .home-carousel-controls {
+    display: flex;
+    gap: 7px;
+}
+
+.legacy-home .home-carousel-controls button {
+    display: grid;
+    place-items: center;
+    width: 30px;
+    height: 30px;
+    padding: 0;
+    color: var(--accent);
+    background: transparent;
+    border: 1px solid var(--border);
+    border-radius: 50%;
+    font-size: 21px;
+    line-height: 1;
+    cursor: pointer;
+}
+
+.legacy-home .home-carousel-controls button:disabled {
+    opacity: .3;
+    cursor: default;
+}
+
+.legacy-home .home-carousel {
+    display: flex;
+    margin-top: 12px;
+    gap: 12px;
+    overflow-x: auto;
+    scroll-snap-type: x mandatory;
+    overscroll-behavior-x: contain;
+    scrollbar-width: none;
+    position: relative;
+}
+
+.legacy-home .home-carousel::-webkit-scrollbar {
+    display: none;
+}
+
+.legacy-home .home-discover-slide {
+    flex: 0 0 100%;
+    min-width: 0;
+    color: var(--text-primary);
+    scroll-snap-align: start;
+}
+
+.legacy-home .home-discover-image {
+    display: grid;
+    place-items: center;
+    position: relative;
+    aspect-ratio: 16 / 8;
+    overflow: hidden;
+    background: var(--surface-raised);
+    border-radius: 9px;
+    color: var(--accent);
+}
+
+.legacy-home .home-discover-image img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.legacy-home .home-discover-image > svg {
+    width: 32px;
+    height: 32px;
+}
+
+.legacy-home .home-play-icon {
+    display: grid;
+    place-items: center;
+    position: absolute;
+    bottom: 10px;
+    right: 10px;
+    width: 32px;
+    height: 32px;
+    background: rgba(16, 18, 21, .8);
+    color: #fff;
+    border: 1px solid rgba(255,255,255,.2);
+    border-radius: 50%;
+    font-size: 12px;
+}
+
+.legacy-home .home-discover-copy {
+    padding: 12px 1px 4px;
+    overflow-wrap: anywhere;
+}
+
+.legacy-home .home-discover-copy strong {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    overflow: hidden;
+    min-height: 2.8em;
+    font-size: 14px;
+    font-weight: 500;
+    line-height: 1.4;
+}
+
+/* Archive */
+
+.legacy-home .home-archive {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    margin-top: 18px;
+}
+
+.legacy-home .home-archive-icon {
+    color: var(--accent);
+    flex-shrink: 0;
+}
+
+.legacy-home .home-archive-copy {
+    flex: 1;
+    min-width: 0;
+}
+
+.legacy-home .home-archive-copy span {
+    color: var(--text-secondary);
+    font-size: 12px;
+}
+
+/* Mobile layout
+   Shared navigation is intentionally unchanged. */
+
+@media (max-width: 900px) {
+
+    .legacy-home .home-primary-grid {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 14px;
+    }
+
+    .legacy-home .home-secondary-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        grid-template-rows: auto;
+        gap: 12px;
+    }
+}
+
+@media (max-width: 600px) {
+
+    .legacy-home .home-welcome {
+        margin-bottom: 17px;
+    }
+
+    .legacy-home .home-card {
+        padding: 15px;
+        border-radius: 13px;
+    }
+
+    .legacy-home .home-identity-body {
+        grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+        gap: 8px;
+    }
+
+    .legacy-home #homeBrain {
+        height: 175px;
+    }
+
+    .legacy-home .home-cognitive-score {
+        font-size: 35px;
+    }
+
+    .legacy-home .home-stat-label {
+        font-size: 10px;
+    }
+
+    .legacy-home .home-personality strong {
+        font-size: 12px;
+    }
+
+    .legacy-home .home-secondary-grid .home-link {
+        display: none;
+    }
+
+    .legacy-home .home-secondary-grid h2 {
+        font-size: 14px;
+    }
+
+    .legacy-home .home-book {
+        width: 30px;
+        height: 42px;
+    }
+
+    .legacy-home .home-journal-content {
+        gap: 8px;
+        margin-top: 12px;
+    }
+
+    .legacy-home .home-journal-copy strong {
+        font-size: 12px;
+    }
+
+    .legacy-home .home-journal-copy small,
+    .legacy-home .home-journal-copy span {
+        font-size: 11px;
+    }
+
+    .legacy-home .home-guidance-prompt {
+        margin-top: 12px;
+        padding: 8px;
+        gap: 6px;
+        font-size: 11px;
+    }
+
+    .legacy-home .home-guidance-prompt svg {
+        width: 17px;
+    }
+
+    .legacy-home .home-discover-grid {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 14px;
+    }
+
+    .legacy-home .home-discover {
+        margin-top: 23px;
+    }
+
+    .legacy-home .home-archive h2 {
+        font-size: 15px;
+    }
+}

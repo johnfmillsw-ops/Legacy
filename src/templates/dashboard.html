@@ -3,284 +3,310 @@
 
 {% block title %}Legacy — Home{% endblock %}
 
-
-
 {% block head %}
-<style>
-.lh {
-    container-type: inline-size;
-    color: var(--text-primary);
-    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-    padding-bottom: 24px;
-}
-.lh * { box-sizing: border-box; }
-.lh h1, .lh h2, .lh p { margin: 0; }
-.lh a {
-    color: inherit;
-    text-decoration: none;
-}
-.lh-welcome {
-    margin-bottom: 24px;
-}
-.lh-welcome h1 {
-    font-family: inherit;
-    font-size: clamp(28px, 3vw, 36px);
-    font-weight: 600;
-    letter-spacing: -.04em;
-    overflow-wrap: anywhere;
-}
-.lh-muted {
-    color: var(--text-secondary);
-    font-size: 13px;
-    line-height: 1.6;
-}
-.lh-welcome p { margin-top: 7px; }
-
-.lh-feed {
-    display: flex;
-    flex-direction: column;
-    gap: 26px;
-    min-width: 0;
-}
-.lh-section-head {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 12px;
-    margin-bottom: 14px;
-}
-.lh-section-head h2 {
-    font-family: inherit;
-    font-size: 18px;
-    font-weight: 600;
-    letter-spacing: -.02em;
-}
-.lh-section-head a {
-    font-size: 12px;
-    color: var(--text-secondary);
-}
-.lh-panel {
-    background: var(--surface);
-    border: 1px solid var(--border);
-    border-radius: 14px;
-    padding: 18px;
-    min-width: 0;
-}
-.lh-journal-title {
-    font-size: 17px;
-    font-weight: 600;
-    overflow-wrap: anywhere;
-    margin-bottom: 7px !important;
-}
-.lh-action {
-    display: inline-flex;
-    align-items: center;
-    gap: 10px;
-    padding: 10px 14px;
-    margin-top: 14px;
-    border: 1px solid var(--border);
-    border-radius: 9px;
-    font-size: 13px;
-}
-.lh-action:hover { background: var(--border); }
-.lh a:focus-visible {
-    outline: 2px solid var(--accent);
-    outline-offset: 4px;
-}
-
-@media (max-width: 760px) {
-
-    .lh-feed { gap: 22px; }
-    .lh-panel { padding: 15px; }
-    .lh-welcome { margin-bottom: 20px; }
-}
-
-.lh-grid {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr);
-    gap: 36px;
-    align-items: start;
-}
-
-.lh-discover-grid {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 16px;
-}
-
-.lh-discover-card {
-    min-width: 0;
-    overflow: hidden;
-    border: 1px solid var(--border);
-    border-radius: 14px;
-    background: var(--surface);
-}
-
-.lh-discover-preview {
-    display: grid;
-    place-items: center;
-    aspect-ratio: 16 / 9;
-    background: var(--surface-raised);
-    color: var(--accent);
-}
-
-.lh-discover-preview svg {
-    width: 34px;
-    height: 34px;
-}
-
-.lh-discover-copy {
-    display: flex;
-    flex-direction: column;
-    gap: 6px;
-    padding: 14px;
-}
-
-.lh-discover-copy strong {
-    font-size: 14px;
-    font-weight: 500;
-}
-
-.lh-discover-copy span {
-    font-size: 12px;
-    color: var(--text-muted);
-}
-
-@container (max-width: 760px) {
-    .lh-grid {
-        grid-template-columns: minmax(0, 1fr);
-        gap: 24px;
-    }
-}
-
-@media (max-width: 900px) {
-    .lh-grid {
-        grid-template-columns: minmax(0, 1fr);
-        gap: 24px;
-    }
-
-    .lh-discover-grid {
-        grid-template-columns: none;
-        grid-auto-flow: column;
-        grid-auto-columns: 76%;
-        overflow-x: auto;
-        scroll-snap-type: x mandatory;
-        scrollbar-width: thin;
-        padding-bottom: 8px;
-    }
-
-    .lh-discover-card {
-        scroll-snap-align: start;
-    }
-}
-
-</style>
+<link rel="stylesheet"
+      href="{{ url_for('static', filename='home_dashboard.css') }}?v=1">
 {% endblock %}
 
 {% block content %}
+
 {% set journal = workspace.journal %}
+{% set personality = workspace.portrait
+    | selectattr('name', 'equalto', 'Personality')
+    | first
+    | default(none) %}
 
-<div class="lh">
+<div class="legacy-home">
 
-    <header class="lh-welcome">
+    <header class="home-welcome">
         <h1>Welcome back, {{ (subject or 'friend').split()[0] }}.</h1>
-
     </header>
 
-    <div class="lh-grid">
+    <div class="home-primary-grid">
 
-        <div class="lh-feed">
+        <!-- Identity -->
 
-            <section id="discover" class="lh-discover">
+        <section class="home-card home-identity">
 
-    <div class="lh-section-head">
-        <h2>Discover</h2>
-        <span class="lh-muted">For you</span>
-    </div>
+            <header class="home-card-header">
+                <h2>Your identity</h2>
 
+                <a href="{{ url_for('identity') }}"
+                   class="home-link">
+                    View identity &rarr;
+                </a>
+            </header>
 
+            <div class="home-identity-body">
 
-    <div class="lh-discover-grid">
+                <a href="{{ url_for('identity') }}"
+                   class="home-brain-link"
+                   aria-label="Explore your full identity">
 
-        {% for key, label, icon in [
-            ('articles', 'Articles', 'book'),
-            ('videos', 'Videos', 'compass'),
-            ('science_technology', 'Science & Technology', 'identity'),
-            ('culture_history', 'Culture & History', 'archive')
-        ] %}
+                    <canvas id="homeBrain"
+                            aria-hidden="true"></canvas>
 
-        {% set preview = discover_previews.get(key) %}
+                </a>
 
-        <a class="lh-discover-card"
-           style="text-decoration:none;color:inherit;"
-           href="{{ url_for('discover_page', category=key) }}">
+                <div class="home-identity-stats">
 
-            <div class="lh-discover-preview">
+                    <a href="{{ url_for('cognitive_iq_page') }}"
+                       class="home-stat home-cognitive"
+                       id="homeCognitive">
 
-                {% if preview and preview.thumbnail_url %}
-                <img src="{{ preview.thumbnail_url }}"
-                     alt=""
-                     loading="lazy"
-                     referrerpolicy="no-referrer"
-                     style="width:100%;height:100%;object-fit:cover;">
-                {% else %}
-                    {{ nav_icon(icon) }}
-                {% endif %}
+                        <span class="home-stat-label">
+                            Cognitive performance
+                        </span>
+
+                        <strong class="home-cognitive-score"
+                                hidden></strong>
+
+                        <small class="home-cognitive-caption">
+                            View assessment &rarr;
+                        </small>
+
+                    </a>
+
+                    <a href="{{ url_for('identity') }}"
+                       class="home-stat home-personality">
+
+                        <span class="home-stat-label">
+                            Personality
+                        </span>
+
+                        <strong>
+                            {{ personality.status if personality else 'Explore' }}
+                        </strong>
+
+                        {% if personality %}
+                        <small>
+                            {{ personality.evidence_count }}
+                            supporting reflections and memories
+                        </small>
+                        {% endif %}
+
+                    </a>
+
+                </div>
 
             </div>
 
-            <div class="lh-discover-copy">
-                <strong>{{ label }}</strong>
-                <span>
-                    {% if preview %}
-                        {{ preview.title | truncate(65) }}
-                    {% else %}
-                        Explore recommendations
-                    {% endif %}
-                </span>
-            </div>
+            <footer class="home-identity-footer">
+                Explore the experiences and patterns that shape you.
+            </footer>
 
-        </a>
+        </section>
 
-        {% endfor %}
+        <!-- Journal and Guidance -->
 
-    </div>
+        <div class="home-secondary-grid">
 
-</section>
+            <a class="home-card home-journal"
+               href="{{ url_for('journal') }}">
 
-            <section>
-                <div class="lh-section-head">
-                    <h2>Your journal</h2>
+                <header class="home-card-header">
+                    <h2>Journal</h2>
+                    <span class="home-link">Open &rarr;</span>
+                </header>
+
+                <div class="home-journal-content">
+
+                    <div class="home-book"
+                         aria-hidden="true">
+                        {{ nav_icon('book') }}
+                    </div>
+
+                    <div class="home-journal-copy">
+
+                        <strong>
+                            {{ journal.title if journal else 'Your story' }}
+                        </strong>
+
+                        {% if journal and journal.entry_title %}
+                        <span>{{ journal.entry_title }}</span>
+                        {% endif %}
+
+                        <small>
+                            {% if journal and journal.entry_status == 'draft' %}
+                                Continue writing
+                            {% elif journal %}
+                                Open your journal
+                            {% else %}
+                                Begin writing
+                            {% endif %}
+                        </small>
+
+                    </div>
+
                 </div>
-                <div class="lh-panel">
-                    {% if journal %}
-                        <p class="lh-journal-title">{{ journal.title }}</p>
-                        {% if journal.entry_title %}
-                            <p class="lh-muted">{{ journal.entry_title }}</p>
-                        {% endif %}
-                        {% if journal.entry_date %}
-                            <p class="lh-muted">
-                                {{ journal.entry_date.strftime('%B %d, %Y') }}
-                            </p>
-                        {% endif %}
-                        {% if journal.entry_status == 'draft' %}
-                            <p class="lh-muted">Draft in progress</p>
-                        {% endif %}
-                        <a class="lh-action" href="{{ url_for('journal') }}">
-                            Continue writing &rarr;
-                        </a>
-                    {% else %}
-                        <p class="lh-muted">Begin documenting your story.</p>
-                        <a class="lh-action" href="{{ url_for('journal') }}">
-                            Open journal &rarr;
-                        </a>
-                    {% endif %}
+
+            </a>
+
+            <a class="home-card home-guidance"
+               href="{{ url_for('guidance') }}">
+
+                <header class="home-card-header">
+                    <h2>Guidance</h2>
+                    <span class="home-link">Open &rarr;</span>
+                </header>
+
+                <div class="home-guidance-prompt">
+
+                    {{ nav_icon('chat') }}
+
+                    <span>Ask your Legacy...</span>
+
+                    <span class="home-link">&rarr;</span>
+
                 </div>
-            </section>
+
+            </a>
 
         </div>
 
-
     </div>
+
+    <!-- Personalized Discover -->
+
+    <section class="home-discover" id="discover">
+
+        <header class="home-section-header">
+            <h2>Discover</h2>
+            <span>Selected for you</span>
+        </header>
+
+        <div class="home-discover-grid">
+
+            {% for category, label, icon in [
+                ('videos', 'Videos', 'compass'),
+                ('articles', 'Articles', 'book')
+            ] %}
+
+            {% set preview = discover_previews.get(category) %}
+            {% set discover_url = url_for(
+                'discover_page',
+                category=category
+            ) %}
+
+            <section class="home-card home-discover-card"
+                     data-discover-feed
+                     data-feed-url="{{ discover_url }}">
+
+                <header class="home-card-header">
+
+                    <a href="{{ discover_url }}">
+                        <h2>{{ label }}</h2>
+                    </a>
+
+                    <div class="home-carousel-controls">
+
+                        <button type="button"
+                                data-carousel-prev
+                                aria-label="Previous {{ label | lower }}"
+                                disabled>
+                            &lsaquo;
+                        </button>
+
+                        <button type="button"
+                                data-carousel-next
+                                aria-label="Next {{ label | lower }}">
+                            &rsaquo;
+                        </button>
+
+                    </div>
+
+                </header>
+
+                <div class="home-carousel"
+                     data-carousel-track>
+
+                    <a href="{{ discover_url }}"
+                       class="home-discover-slide"
+                       {% if preview %}
+                       data-title="{{ preview.title }}"
+                       {% else %}
+                       data-placeholder
+                       {% endif %}>
+
+                        <div class="home-discover-image">
+
+                            {% if preview and preview.thumbnail_url %}
+
+                            <img src="{{ preview.thumbnail_url }}"
+                                 loading="lazy"
+                                 decoding="async"
+                                 referrerpolicy="no-referrer"
+                                 alt="">
+
+                            {% else %}
+
+                            {{ nav_icon(icon) }}
+
+                            {% endif %}
+
+                            {% if category == 'videos' %}
+                            <span class="home-play-icon"
+                                  aria-hidden="true">
+                                &#9654;
+                            </span>
+                            {% endif %}
+
+                        </div>
+
+                        <div class="home-discover-copy">
+
+                            <strong>
+                                {% if preview %}
+                                    {{ preview.title }}
+                                {% else %}
+                                    Explore {{ label | lower }}
+                                {% endif %}
+                            </strong>
+
+                        </div>
+
+                    </a>
+
+                </div>
+
+            </section>
+
+            {% endfor %}
+
+        </div>
+
+    </section>
+
+    <!-- Archive -->
+
+    <a class="home-card home-archive"
+       href="{{ url_for('archive') }}">
+
+        <div class="home-archive-icon">
+            {{ nav_icon('archive') }}
+        </div>
+
+        <div class="home-archive-copy">
+            <h2>Your archive</h2>
+            <span>Revisit memories, photographs and stories.</span>
+        </div>
+
+        <span class="home-link">Explore &rarr;</span>
+
+    </a>
+
 </div>
+
+{% endblock %}
+
+{% block scripts %}
+
+<script defer
+        src="{{ url_for('static', filename='personality_brain.js') }}">
+</script>
+
+<script defer
+        src="{{ url_for('static', filename='home_dashboard.js') }}?v=2">
+</script>
+
 {% endblock %}

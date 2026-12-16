@@ -185,6 +185,11 @@
             border-color: var(--accent);
         }
     </style>
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='cognitive_home_display.css') }}?v=1">
+    <script defer
+            src="{{ url_for('static', filename='cognitive_home_display.js') }}?v=1">
+    </script>
 </head>
 <body>
 
@@ -214,6 +219,44 @@
             <button class="iq-continue" id="iqContinueBtn" style="display:none;">
                 Continue with 25 more questions
             </button>
+            <section class="iq-home-display"
+                     id="iqHomeDisplay"
+                     data-api="/api/cognitive"
+                     data-csrf="{{ csrf_token() }}"
+                     hidden>
+
+                <div class="iq-home-display-row">
+
+                    <div class="iq-home-display-copy">
+
+                        <label for="iqHomeDisplayToggle"
+                               class="iq-home-display-title">
+                            Display on Home
+                        </label>
+
+                        <span class="iq-home-display-description"
+                              id="iqHomeDisplayDescription">
+                            Show your cognitive score on your Home screen.
+                        </span>
+
+                    </div>
+
+                    <input type="checkbox"
+                           role="switch"
+                           class="iq-home-switch"
+                           id="iqHomeDisplayToggle"
+                           aria-describedby="iqHomeDisplayDescription"
+                           disabled>
+
+                </div>
+
+                <div class="iq-home-display-status"
+                     id="iqHomeDisplayStatus"
+                     role="status"
+                     aria-live="polite"></div>
+
+            </section>
+
             <a href="/identity" class="iq-back">
                 Back to Identity
             </a>

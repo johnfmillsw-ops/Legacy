@@ -1,0 +1,107 @@
+/* Legacy — Cognitive result display preference */
+
+.iq-home-display[hidden] {
+    display: none !important;
+}
+
+.iq-home-display {
+    margin-top: 24px;
+    padding: 20px 0 8px;
+    border-top: 1px solid var(--border);
+    text-align: left;
+}
+
+.iq-home-display-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 18px;
+}
+
+.iq-home-display-copy {
+    flex: 1;
+    min-width: 0;
+}
+
+.iq-home-display-title {
+    display: block;
+    color: var(--text-primary);
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.iq-home-display-description {
+    display: block;
+    margin-top: 5px;
+    color: var(--text-secondary);
+    font-size: 12px;
+    line-height: 1.5;
+}
+
+.iq-home-switch {
+    appearance: none;
+    -webkit-appearance: none;
+    position: relative;
+    width: 46px;
+    height: 27px;
+    flex-shrink: 0;
+    margin: 0;
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    background: var(--surface-raised);
+    cursor: pointer;
+    transition: background 180ms ease;
+}
+
+.iq-home-switch::before {
+    content: "";
+    position: absolute;
+    top: 3px;
+    left: 3px;
+    width: 19px;
+    height: 19px;
+    border-radius: 50%;
+    background: #e8e5df;
+    transition: transform 180ms ease;
+}
+
+.iq-home-switch:checked {
+    background: var(--accent);
+    border-color: var(--accent);
+}
+
+.iq-home-switch:checked::before {
+    transform: translateX(19px);
+}
+
+.iq-home-switch:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 4px;
+}
+
+.iq-home-switch:disabled {
+    opacity: .45;
+    cursor: wait;
+}
+
+.iq-home-display-status {
+    color: var(--text-secondary);
+    font-size: 11px;
+    line-height: 1.5;
+}
+
+.iq-home-display-status:not(:empty) {
+    margin-top: 10px;
+}
+
+.iq-home-display-status[data-error="true"] {
+    color: #dc7777;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .iq-home-switch,
+    .iq-home-switch::before {
+        transition: none;
+    }
+}
