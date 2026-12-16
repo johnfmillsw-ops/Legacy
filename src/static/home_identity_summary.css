@@ -1,0 +1,54 @@
+/*
+ * Legacy Home — Core personality summary.
+ * Presentation only.
+ */
+
+.legacy-home .home-big-five {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    margin-top: 6px;
+}
+
+.legacy-home .home-big-five-row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 8px;
+    font-size: 12px;
+    line-height: 1.5;
+}
+
+.legacy-home .home-big-five-label {
+    color: var(--text-secondary);
+    overflow-wrap: anywhere;
+}
+
+.legacy-home .home-big-five-score {
+    color: var(--accent);
+    font-size: 12px;
+    font-weight: 500;
+    font-variant-numeric: tabular-nums;
+    text-align: right;
+}
+
+.legacy-home .home-cognitive-score:not([hidden])
+    + .home-cognitive-caption {
+    display: none;
+}
+
+@media (max-width: 600px) {
+
+    .legacy-home .home-big-five {
+        gap: 5px;
+    }
+
+    .legacy-home .home-big-five-row {
+        font-size: 10.5px;
+        gap: 5px;
+    }
+
+    .legacy-home .home-big-five-score {
+        font-size: 11px;
+    }
+}

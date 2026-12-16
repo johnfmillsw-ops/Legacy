@@ -5,6 +5,8 @@
 
 {% block head %}
 <link rel="stylesheet"
+      href="{{ url_for('static', filename='home_identity_summary.css') }}?v=1">
+<link rel="stylesheet"
       href="{{ url_for('static', filename='home_dashboard.css') }}?v=1">
 {% endblock %}
 
@@ -55,7 +57,7 @@
                        id="homeCognitive">
 
                         <span class="home-stat-label">
-                            Cognitive performance
+                            Experimental IQ
                         </span>
 
                         <strong class="home-cognitive-score"
@@ -68,22 +70,39 @@
                     </a>
 
                     <a href="{{ url_for('identity') }}"
-                       class="home-stat home-personality">
+                       class="home-stat home-personality"
+                       id="homePersonalitySummary">
 
                         <span class="home-stat-label">
-                            Personality
+                            Core personality
                         </span>
 
-                        <strong>
-                            {{ personality.status if personality else 'Explore' }}
-                        </strong>
+                        <div class="home-big-five">
 
-                        {% if personality %}
-                        <small>
-                            {{ personality.evidence_count }}
-                            supporting reflections and memories
-                        </small>
-                        {% endif %}
+                            {% for key, label in [
+                                ('openness', 'Openness'),
+                                ('conscientiousness', 'Conscientiousness'),
+                                ('extraversion', 'Extraversion'),
+                                ('agreeableness', 'Agreeableness'),
+                                ('emotional_stability', 'Emotional stability')
+                            ] %}
+
+                            <div class="home-big-five-row">
+
+                                <span class="home-big-five-label">
+                                    {{ label }}
+                                </span>
+
+                                <span class="home-big-five-score"
+                                      data-trait="{{ key }}">
+                                    &mdash;
+                                </span>
+
+                            </div>
+
+                            {% endfor %}
+
+                        </div>
 
                     </a>
 
@@ -300,6 +319,10 @@
 {% endblock %}
 
 {% block scripts %}
+
+<script defer
+        src="{{ url_for('static', filename='home_identity_summary.js') }}?v=1">
+</script>
 
 <script defer
         src="{{ url_for('static', filename='personality_brain.js') }}">
