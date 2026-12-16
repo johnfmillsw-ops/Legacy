@@ -36,40 +36,12 @@
 }
 .lh-welcome p { margin-top: 7px; }
 
-.lh-feed, .lh-side {
+.lh-feed {
     display: flex;
     flex-direction: column;
     gap: 26px;
     min-width: 0;
 }
-.lh-composer {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    padding: 10px 16px;
-    background: var(--surface-raised);
-    border: 1px solid var(--border);
-    border-radius: 40px;
-}
-.lh-avatar {
-    display: grid;
-    place-items: center;
-    width: 40px;
-    height: 40px;
-    flex: 0 0 40px;
-    border-radius: 50%;
-    background: var(--surface-raised);
-    font-size: 15px;
-    font-weight: 600;
-    color: var(--accent);
-}
-.lh-prompt {
-    flex: 1;
-    min-width: 0;
-    font-size: 14px;
-    color: var(--text-secondary) !important;
-}
-
 .lh-section-head {
     display: flex;
     align-items: center;
@@ -93,56 +65,6 @@
     border-radius: 14px;
     padding: 18px;
     min-width: 0;
-}
-.lh-profile {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    padding-bottom: 16px;
-    border-bottom: 1px solid var(--border);
-}
-.lh-profile-copy {
-    min-width: 0;
-    overflow-wrap: anywhere;
-}
-.lh-profile-copy strong {
-    display: block;
-    font-size: 15px;
-}
-.lh-row {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    padding: 13px 0;
-    font-size: 14px;
-    min-width: 0;
-}
-.lh-row svg {
-    flex-shrink: 0;
-    color: var(--text-secondary);
-}
-.lh-row + .lh-row {
-    border-top: 1px solid var(--border);
-}
-.lh-row-copy {
-    flex: 1;
-    min-width: 0;
-    overflow-wrap: anywhere;
-}
-.lh-row-copy strong {
-    display: block;
-    font-weight: 500;
-    font-size: 14px;
-}
-.lh-row-copy small {
-    display: block;
-    color: var(--text-muted);
-    font-size: 12px;
-    margin-top: 4px;
-}
-.lh-arrow {
-    margin-left: auto;
-    color: var(--text-muted);
 }
 .lh-journal-title {
     font-size: 17px;
@@ -168,14 +90,14 @@
 
 @media (max-width: 760px) {
 
-    .lh-feed, .lh-side { gap: 22px; }
+    .lh-feed { gap: 22px; }
     .lh-panel { padding: 15px; }
     .lh-welcome { margin-bottom: 20px; }
 }
 
 .lh-grid {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) 310px;
+    grid-template-columns: minmax(0, 1fr);
     gap: 36px;
     align-items: start;
 }
@@ -217,10 +139,6 @@
     stroke-linecap: round;
     stroke-linejoin: round;
     color: var(--accent);
-}
-
-.lh-discover-intro {
-    margin-bottom: 16px !important;
 }
 
 .lh-discover-grid {
@@ -312,7 +230,7 @@
 
     <header class="lh-welcome">
         <h1>Welcome back, {{ (subject or 'friend').split()[0] }}.</h1>
-        <p class="lh-muted">Make today part of your story.</p>
+
     </header>
 
     <div class="lh-grid">
@@ -320,14 +238,10 @@
         <div class="lh-feed">
 
             <section class="lh-capture">
-    <div class="lh-composer">
-        <span class="lh-avatar">
-            {{ (subject or 'L')[:1] | upper }}
-        </span>
-        <a class="lh-prompt" href="{{ url_for('journal') }}">
-            What would you like to remember?
-        </a>
+    <div class="lh-section-head">
+        <h2>Capture a Memory</h2>
     </div>
+
 
     <div class="lh-capture-actions">
         <a href="{{ url_for('archive') }}">
@@ -366,9 +280,7 @@
         <span class="lh-muted">For you</span>
     </div>
 
-    <p class="lh-muted lh-discover-intro">
-        Explore a world shaped by your curiosity.
-    </p>
+
 
     <div class="lh-discover-grid">
 
@@ -450,75 +362,6 @@
 
         </div>
 
-        <div class="lh-side">
-
-            <section class="lh-panel">
-                <a class="lh-profile" href="{{ url_for('identity') }}">
-                    <span class="lh-avatar">
-                        {{ (subject or 'L')[:1] | upper }}
-                    </span>
-                    <span class="lh-profile-copy">
-                        <strong>{{ subject or 'My Legacy' }}</strong>
-                        <span class="lh-muted">View identity &rsaquo;</span>
-                    </span>
-                </a>
-
-                <a class="lh-row" href="{{ url_for('identity') }}">
-                    {{ nav_icon('identity') }}
-                    <span>Personality</span>
-                    <span class="lh-arrow">&rsaquo;</span>
-                </a>
-
-                <a class="lh-row" href="{{ url_for('cognitive_assessment_page') }}">
-                    {{ nav_icon('compass') }}
-                    <span class="lh-row-copy">
-                        Intelligence
-                        {% if cognitive %}
-                            <small>{{ cognitive.score }} · {{ cognitive.label }}</small>
-                            <small>{{ cognitive.qualification }}</small>
-                        {% endif %}
-                    </span>
-                    <span class="lh-arrow">&rsaquo;</span>
-                </a>
-
-                <a class="lh-row" href="{{ url_for('journal') }}">
-                    {{ nav_icon('book') }}
-                    <span>Journal</span>
-                    <span class="lh-arrow">&rsaquo;</span>
-                </a>
-
-                <a class="lh-row" href="{{ url_for('archive') }}">
-                    {{ nav_icon('archive') }}
-                    <span>Archive</span>
-                    <span class="lh-arrow">&rsaquo;</span>
-                </a>
-            </section>
-
-            <section>
-                <div class="lh-section-head">
-                    <h2>Your world</h2>
-                </div>
-                <a class="lh-row" href="{{ url_for('friends_page') }}">
-                    {{ nav_icon('friends') }}
-                    <span class="lh-row-copy">Friends and shared memories</span>
-                    <span class="lh-arrow">&rsaquo;</span>
-                </a>
-            </section>
-
-            <section class="lh-panel">
-                <div class="lh-section-head">
-                    <h2>Guidance</h2>
-                    {{ nav_icon('chat') }}
-                </div>
-                <p class="lh-muted">
-                    Explore your thoughts and experiences.
-                </p>
-                <a class="lh-action" href="{{ url_for('guidance') }}">
-                    Start a conversation &rarr;
-                </a>
-            </section>
-
-        </div>
 
     </div>
 </div>

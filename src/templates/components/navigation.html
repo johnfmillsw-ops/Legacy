@@ -22,6 +22,8 @@
 
                 <a href="{{ href }}"
                    data-legacy-page="{{ key }}"
+                   aria-label="{{ label }}"
+                   data-tooltip="{{ label }}"
                    class="legacy-nav-link{% if current_page == key %} active{% endif %}"
                    {% if current_page == key %}aria-current="page"{% endif %}>
 
@@ -109,3 +111,21 @@
     </header>
 
 
+
+<script>
+document.querySelectorAll(
+    '.legacy-nav-link'
+).forEach(link => {
+    link.addEventListener('click', () => {
+        link.classList.add('tooltip-dismissed');
+    });
+
+    link.addEventListener('mouseleave', () => {
+        link.classList.remove('tooltip-dismissed');
+    });
+
+    link.addEventListener('blur', () => {
+        link.classList.remove('tooltip-dismissed');
+    });
+});
+</script>
