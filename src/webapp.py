@@ -63,6 +63,9 @@ from index_knowledge import index_document
 
 app = Flask(__name__)
 
+from page_performance import install_page_performance
+install_page_performance(app)
+
 app.secret_key = (
     os.getenv("LEGACY_FLASK_SECRET")
     or secrets.token_hex(32)
@@ -669,9 +672,9 @@ def dashboard():
 
     profile = load_or_create(record)
 
-    from home_workspace import build_home_workspace
+    from home_display import load_home_journal
 
-    workspace = build_home_workspace(
+    home_journal = load_home_journal(
         record["id"],
         current_user.id,
     )
@@ -684,19 +687,19 @@ def dashboard():
         app.logger,
     )
 
-    discover_previews = {}
+    discover_carousels = {}
 
     try:
-        from discover_reader import load_previews
-        discover_previews = load_previews(current_user.id)
+        from discover_reader import load_home_carousels
+        discover_carousels = load_home_carousels(current_user.id)
     except Exception:
         app.logger.warning("Discover previews unavailable")
 
     return render_template(
         "dashboard.html",
-        discover_previews=discover_previews,
+        discover_carousels=discover_carousels,
         home_identity=home_identity,
-        workspace=workspace,
+        journal=home_journal,
         subject=record["display_name"],
         entry_count=len(
             profile.get("entries", [])

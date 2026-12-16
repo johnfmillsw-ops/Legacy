@@ -12,12 +12,6 @@
 
 {% block content %}
 
-{% set journal = workspace.journal %}
-{% set personality = workspace.portrait
-    | selectattr('name', 'equalto', 'Personality')
-    | first
-    | default(none) %}
-
 <div class="legacy-home">
 
     <header class="home-welcome">
@@ -213,7 +207,7 @@
                 ('articles', 'Articles', 'book')
             ] %}
 
-            {% set preview = discover_previews.get(category) %}
+            {% set slides = discover_carousels.get(category) or [none] %}
             {% set discover_url = url_for(
                 'discover_page',
                 category=category
@@ -240,7 +234,8 @@
 
                         <button type="button"
                                 data-carousel-next
-                                aria-label="Next {{ label | lower }}">
+                                aria-label="Next {{ label | lower }}"
+                                {% if slides | length < 2 %}disabled{% endif %}>
                             &rsaquo;
                         </button>
 
@@ -251,6 +246,7 @@
                 <div class="home-carousel"
                      data-carousel-track>
 
+                    {% for preview in slides %}
                     <a href="{{ discover_url }}"
                        class="home-discover-slide"
                        {% if preview %}
@@ -297,6 +293,7 @@
                         </div>
 
                     </a>
+                    {% endfor %}
 
                 </div>
 
@@ -337,7 +334,7 @@
 </script>
 
 <script defer
-        src="{{ url_for('static', filename='home_dashboard.js') }}?v=3">
+        src="{{ url_for('static', filename='home_dashboard.js') }}?v=4">
 </script>
 
 {% endblock %}

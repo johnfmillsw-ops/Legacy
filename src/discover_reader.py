@@ -70,8 +70,10 @@ def read_recommendations(owner_id, category=None, after=0):
 
 
 def load_previews(owner_id):
-    rows = read_recommendations(owner_id)
+    return _select_previews(read_recommendations(owner_id))
 
+
+def _select_previews(rows):
     previews = {}
     used = set()
 
@@ -98,3 +100,46 @@ def load_previews(owner_id):
         used.add(preview["id"])
 
     return previews
+
+
+def load_home_carousels(owner_id):
+    """Prepare Home slides from the existing authorized Discover cache."""
+
+    rows = read_recommendations(owner_id)
+    previews = _select_previews(rows)
+
+    carousels = {}
+
+    for category in ("videos", "articles"):
+        preview = previews.get(category)
+
+        candidates = [
+            row for row in rows
+            if row["category_id"] == category
+        ]
+
+        ordered = (
+            ([preview] if preview else [])
+            + candidates[:PAGE_SIZE]
+        )
+
+        slides = []
+        seen = set()
+
+        for item in ordered:
+            title_key = " ".join(
+                item["title"].split()
+            ).lower()
+
+            if not title_key or title_key in seen:
+                continue
+
+            seen.add(title_key)
+            slides.append(item)
+
+            if len(slides) == 8:
+                break
+
+        carousels[category] = slides
+
+    return carousels
