@@ -21,126 +21,6 @@
         flex-wrap: wrap;
     }
 
-    .journal-library {
-        display: grid;
-        grid-template-columns: repeat(
-            auto-fill, minmax(170px, 1fr)
-        );
-        gap: 28px;
-        padding: 20px 0;
-    }
-
-    .journal-item {
-        display: flex;
-        flex-direction: column;
-        gap: 12px;
-        min-width: 0;
-    }
-
-    .journal-cover {
-        position: relative;
-        display: flex;
-        flex-direction: column;
-        align-items: center;
-        justify-content: center;
-        aspect-ratio: 3 / 4;
-        width: 100%;
-        padding: 25px 20px 25px 30px;
-        border: 1px solid rgba(255,255,255,.12);
-        border-radius: 4px 12px 12px 4px;
-        background-color: #594536;
-        color: #c5ab85;
-        box-shadow:
-            5px 8px 18px rgba(0,0,0,.35),
-            inset 5px 0 12px rgba(0,0,0,.25);
-        cursor: pointer;
-        text-align: center;
-        transition: transform 180ms ease;
-        overflow: hidden;
-    }
-
-    .journal-cover:hover {
-        transform: translateY(-5px);
-    }
-
-    .journal-cover::before {
-        content: "";
-        position: absolute;
-        inset: 0 auto 0 12px;
-        width: 1px;
-        background: rgba(255,255,255,.16);
-    }
-
-    .journal-cover.leather {
-        background-image: repeating-linear-gradient(
-            115deg,
-            transparent 0,
-            rgba(0,0,0,.025) 2px,
-            transparent 4px
-        );
-    }
-
-    .journal-cover.linen {
-        background-image:
-            repeating-linear-gradient(
-                0deg,
-                transparent 0 2px,
-                rgba(255,255,255,.035) 2px 3px
-            ),
-            repeating-linear-gradient(
-                90deg,
-                transparent 0 2px,
-                rgba(0,0,0,.05) 2px 3px
-            );
-    }
-
-    .journal-cover-title {
-        font-family: Georgia, serif;
-        font-size: clamp(18px, 2vw, 26px);
-        font-weight: normal;
-        line-height: 1.3;
-        overflow-wrap: anywhere;
-    }
-
-    .journal-cover-subtitle {
-        margin-top: 12px;
-        font-size: 12px;
-        line-height: 1.5;
-        overflow-wrap: anywhere;
-        opacity: .85;
-    }
-
-    .journal-cover-emblem {
-        font-size: 30px;
-        margin-bottom: 22px;
-    }
-
-    .journal-cover-rule {
-        width: 32px;
-        height: 1px;
-        background: currentColor;
-        margin: 18px 0;
-        opacity: .65;
-    }
-
-    .journal-cover.modern .journal-cover-title {
-        font-family: system-ui, sans-serif;
-    }
-
-    .journal-cover.elegant .journal-cover-title {
-        font-style: italic;
-    }
-
-    .journal-item-title {
-        font-size: 14px;
-        color: #e8e5df;
-        overflow-wrap: anywhere;
-    }
-
-    .journal-item-meta {
-        font-size: 12px;
-        color: #92969e;
-    }
 
     .journal-empty {
         text-align: center;
@@ -264,24 +144,6 @@
     [hidden] {
         display: none !important;
     }
-
-    @media (max-width: 600px) {
-        .journal-library {
-            grid-template-columns:
-                repeat(2, minmax(0, 1fr));
-            gap: 18px;
-        }
-
-        .journal-cover {
-            padding: 18px 12px 18px 22px;
-        }
-    }
-
-    @media (prefers-reduced-motion: reduce) {
-        .journal-cover {
-            transition: none;
-        }
-    }
 </style>
 
 <style>
@@ -307,7 +169,7 @@
 }
 </style>
 
-<link rel="stylesheet" href="{{ url_for('static', filename='journal_editorial.css') }}?v=a569df540cb9">
+<link rel="stylesheet" href="{{ url_for('static', filename='journal_editorial.css') }}?v=journal-minimal-2">
 <link rel="stylesheet" href="{{ url_for('static', filename='journal_writing.css') }}?v=c212ee598725">
 {% endblock %}
 
@@ -379,20 +241,7 @@
 
 
 <header class="legacy-page-header journal-header journal-editorial-hero">
-    <div>
-        <div class="legacy-eyebrow">
-            THE ART OF REMEMBERING
-        </div>
-
-        <h1 class="legacy-page-title">
-            Journal
-        </h1>
-
-        <p class="legacy-page-description">
-            A space for your thoughts, your experiences,
-            and the moments you want to remember.
-        </p>
-    </div>
+    <h1 class="legacy-page-title">Journal</h1>
 
     {% if consent.get("has_consent") %}
     <button
@@ -409,14 +258,7 @@
 <section id="journalLibrarySection">
 
     <div class="journal-section-heading">
-        <div>
-            <div class="journal-section-eyebrow">WRITTEN MEMORIES</div>
-            <h2>Your collection</h2>
-            <p>Return to a chapter of your life.</p>
-        </div>
-        <span class="journal-section-symbol">
-            {{ nav_icon("book") }}
-        </span>
+        <h2>Your journals</h2>
     </div>
 
     <p id="journalLoading" class="legacy-muted">
@@ -434,11 +276,10 @@
 
         {{ nav_icon("book") }}
 
-        <h2>Every life has a story.</h2>
+        <h2>No journals yet</h2>
 
         <p>
-            Create your first journal and begin
-            preserving yours.
+            Create a journal to start writing.
         </p>
 
         {% if consent.get("has_consent") %}
@@ -714,17 +555,6 @@
 {% include "journal_editor.html" %}
 
 <section class="journal-voice-section">
-
-    <div class="journal-section-heading">
-        <div>
-            <div class="journal-section-eyebrow">SPOKEN MEMORIES</div>
-            <h2>In your own words</h2>
-            <p>Preserve the thoughts and stories you would rather speak.</p>
-        </div>
-        <span class="journal-section-symbol">
-            {{ nav_icon("mic") }}
-        </span>
-    </div>
 
     {% include "voice_recorder.html" %}
 
@@ -1007,108 +837,59 @@ document.addEventListener("DOMContentLoaded", () => {
 
     function renderJournal(journal) {
 
-        const design = journal.design || {};
-
         const item = createElement(
             "article",
             "journal-item"
         );
 
-        const cover = createElement(
+        const card = createElement(
             "button",
-            "journal-cover"
+            "journal-directory-card"
         );
 
-        cover.type = "button";
+        card.type = "button";
 
-        cover.setAttribute(
+        card.setAttribute(
             "aria-label",
             "Open " + journal.title
         );
 
-        if (
-            ["leather", "linen", "minimal"]
-                .includes(design.cover_style)
-        ) {
-            cover.classList.add(design.cover_style);
-        }
-
-        if (
-            ["classic", "modern", "elegant"]
-                .includes(design.typography)
-        ) {
-            cover.classList.add(design.typography);
-        }
-
-        if (
-            /^#[0-9a-f]{6}$/i.test(design.cover_color)
-        ) {
-            cover.style.backgroundColor =
-                design.cover_color;
-        }
-
-        if (
-            /^#[0-9a-f]{6}$/i.test(design.accent_color)
-        ) {
-            cover.style.color = design.accent_color;
-        }
-
-        const emblem = emblems[design.emblem];
-
-        if (typeof emblem === "string" && emblem) {
-
-            cover.appendChild(
-                createElement(
-                    "div",
-                    "journal-cover-emblem",
-                    emblem
-                )
-            );
-        }
-
-        cover.appendChild(
-            createElement(
-                "div",
-                "journal-cover-title",
-                journal.title
-            )
+        const icon = createElement(
+            "span",
+            "journal-directory-icon"
         );
 
-        cover.appendChild(
-            createElement(
-                "div",
-                "journal-cover-rule"
-            )
-        );
+        icon.setAttribute("aria-hidden", "true");
 
-        if (journal.subtitle) {
+        icon.innerHTML = `
+            <svg width="30" height="30"
+                 viewBox="0 0 24 24"
+                 fill="none"
+                 stroke="currentColor"
+                 stroke-width="1.5"
+                 stroke-linecap="round"
+                 stroke-linejoin="round">
+                <path d="M12 7v14"/>
+                <path d="M3 4h4a5 5 0 0 1 5 3
+                         5 5 0 0 1 5-3h4v14h-4
+                         a5 5 0 0 0-5 3
+                         5 5 0 0 0-5-3H3z"/>
+            </svg>
+        `;
 
-            cover.appendChild(
-                createElement(
-                    "div",
-                    "journal-cover-subtitle",
-                    journal.subtitle
-                )
-            );
-        }
-
-        cover.addEventListener("click", () => {
-            openJournal(journal.id);
-        });
-
-        item.appendChild(cover);
-
-        item.appendChild(
-            createElement(
-                "div",
-                "journal-item-title",
-                journal.title
-            )
+        const label = createElement(
+            "div",
+            "journal-directory-label"
         );
 
         const count = Number(journal.entry_count || 0);
 
-        item.appendChild(
+        label.append(
+            createElement(
+                "div",
+                "journal-item-title",
+                journal.title
+            ),
             createElement(
                 "div",
                 "journal-item-meta",
@@ -1116,6 +897,21 @@ document.addEventListener("DOMContentLoaded", () => {
             )
         );
 
+        const arrow = createElement(
+            "span",
+            "journal-directory-arrow",
+            "›"
+        );
+
+        arrow.setAttribute("aria-hidden", "true");
+
+        card.append(icon, label, arrow);
+
+        card.addEventListener("click", () => {
+            openJournal(journal.id);
+        });
+
+        item.appendChild(card);
         library.appendChild(item);
     }
 

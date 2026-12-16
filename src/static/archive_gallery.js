@@ -765,6 +765,15 @@ document.addEventListener("DOMContentLoaded", () => {
 
         assets = result.assets || [];
 
+        const photoTotal = document.getElementById(
+            "archive-count-photos"
+        );
+
+        if (photoTotal) {
+            photoTotal.textContent =
+                `${assets.length} photos`;
+        }
+
         renderGallery();
 
         await loadTaggedGallery(true);

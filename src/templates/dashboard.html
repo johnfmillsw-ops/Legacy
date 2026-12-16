@@ -102,45 +102,6 @@
     align-items: start;
 }
 
-.lh-capture {
-    display: flex;
-    flex-direction: column;
-    gap: 12px;
-}
-
-.lh-capture-actions {
-    display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: 8px;
-}
-
-.lh-capture-actions a {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: 8px;
-    padding: 10px 4px;
-    color: var(--text-secondary);
-    font-size: 12px;
-    border-radius: 10px;
-}
-
-.lh-capture-actions a:hover {
-    background: var(--surface-raised);
-    color: var(--accent);
-}
-
-.lh-capture-actions svg {
-    width: 20px;
-    height: 20px;
-    fill: none;
-    stroke: currentColor;
-    stroke-width: 1.6;
-    stroke-linecap: round;
-    stroke-linejoin: round;
-    color: var(--accent);
-}
-
 .lh-discover-grid {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -213,13 +174,6 @@
     }
 }
 
-@media (max-width: 480px) {
-    .lh-capture-actions a {
-        flex-direction: column;
-        gap: 6px;
-    }
-}
-
 </style>
 {% endblock %}
 
@@ -236,42 +190,6 @@
     <div class="lh-grid">
 
         <div class="lh-feed">
-
-            <section class="lh-capture">
-    <div class="lh-section-head">
-        <h2>Capture a Memory</h2>
-    </div>
-
-
-    <div class="lh-capture-actions">
-        <a href="{{ url_for('archive') }}">
-            <svg viewBox="0 0 24 24" aria-hidden="true">
-                <rect x="3" y="3" width="18" height="18" rx="3"/>
-                <circle cx="8" cy="8" r="2"/>
-                <path d="m3 17 6-6 5 5 3-3 4 4"/>
-            </svg>
-            Photo
-        </a>
-
-        <a href="{{ url_for('archive') }}">
-            <svg viewBox="0 0 24 24" aria-hidden="true">
-                <rect x="3" y="5" width="13" height="14" rx="2"/>
-                <path d="m16 9 5-3v12l-5-3"/>
-            </svg>
-            Video
-        </a>
-
-        <a href="{{ url_for('archive') }}">
-            {{ nav_icon('mic') }}
-            Voice
-        </a>
-
-        <a href="{{ url_for('journal') }}">
-            {{ nav_icon('book') }}
-            Journal
-        </a>
-    </div>
-</section>
 
             <section id="discover" class="lh-discover">
 

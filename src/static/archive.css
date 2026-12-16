@@ -9,7 +9,6 @@
     border: 1px solid var(--archive-border);
     border-radius: 18px;
     padding: clamp(20px,4vw,56px);
-    min-height: 80vh;
 }
 
 .archive-world * {

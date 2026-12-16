@@ -462,6 +462,15 @@ document.addEventListener("DOMContentLoaded", () => {
                 ? result.journals
                 : [];
 
+            const voiceTotal = document.getElementById(
+                "archive-count-voice"
+            );
+
+            if (voiceTotal) {
+                voiceTotal.textContent =
+                    `${recordings.length} recordings`;
+            }
+
             renderRecordings();
 
         } catch (error) {
@@ -593,6 +602,20 @@ document.addEventListener("DOMContentLoaded", () => {
             const journals = Array.isArray(result.journals)
                 ? result.journals
                 : [];
+
+            const writtenTotal = document.getElementById(
+                "archive-count-written"
+            );
+
+            if (writtenTotal) {
+                const total = journals.reduce(
+                    (sum, journal) =>
+                        sum + Number(journal.entry_count || 0),
+                    0
+                );
+
+                writtenTotal.textContent = `${total} entries`;
+            }
 
             writtenList.replaceChildren();
 

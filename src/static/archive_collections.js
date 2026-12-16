@@ -440,6 +440,24 @@ document.addEventListener("DOMContentLoaded", () => {
             documents = result.documents || [];
             memories = result.memories || [];
 
+            const documentTotal = document.getElementById(
+                "archive-count-documents"
+            );
+
+            const memoryTotal = document.getElementById(
+                "archive-count-memories"
+            );
+
+            if (documentTotal) {
+                documentTotal.textContent =
+                    `${documents.length} documents`;
+            }
+
+            if (memoryTotal) {
+                memoryTotal.textContent =
+                    `${memories.length} memories`;
+            }
+
             const categories = [
                 ...new Set(
                     memories.map(record => record.category)
