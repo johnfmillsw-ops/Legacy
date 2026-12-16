@@ -69,80 +69,6 @@
         }
     }
 
-    /*
-     * Cognitive display.
-     *
-     * Check existing display permission, then use the
-     * exact same result endpoint as the assessment page.
-     *
-     * No individual assessment retrieval.
-     * No model access.
-     * No score aggregation or recalculation.
-     */
-
-    async function loadCognitiveDisplay() {
-        const card = document.getElementById("homeCognitive");
-
-        if (!card) return;
-
-        const scoreElement = card.querySelector(
-            ".home-cognitive-score"
-        );
-
-        const caption = card.querySelector(
-            ".home-cognitive-caption"
-        );
-
-        if (!scoreElement || !caption) return;
-
-        scoreElement.hidden = true;
-        scoreElement.textContent = "";
-        caption.textContent = "View assessment →";
-
-        try {
-            const settings = await request(
-                "/api/cognitive/preferences",
-                "application/json"
-            );
-
-            if (
-                settings.preferences?.display_on_home !== true
-            ) {
-                return;
-            }
-
-            const result = await request(
-                "/api/cognitive/batch-progress",
-                "application/json"
-            );
-
-            if (
-                !result.success ||
-                !result.batch_count ||
-                typeof result.experimental_iq !== "number" ||
-                !Number.isFinite(result.experimental_iq)
-            ) {
-                return;
-            }
-
-            // Identical display formatting to the IQ page.
-            scoreElement.textContent = Math.round(
-                result.experimental_iq
-            );
-
-            scoreElement.hidden = false;
-
-            caption.textContent =
-                "Based on " +
-                result.batch_count +
-                " assessment(s) · Not population-normed";
-
-        } catch {
-            // Keep the assessment link available.
-            // Never substitute an alternate score.
-        }
-    }
-
     /* Existing Discover carousels */
 
     function initializeFeed(feed) {
@@ -387,6 +313,5 @@
     home.querySelectorAll("[data-discover-feed]")
         .forEach(initializeFeed);
 
-    loadCognitiveDisplay();
 
 })();

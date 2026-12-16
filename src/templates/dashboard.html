@@ -60,12 +60,19 @@
                             Experimental IQ
                         </span>
 
-                        <strong class="home-cognitive-score"
-                                hidden></strong>
+                        {% if home_identity.iq is not none %}
+
+                        <strong class="home-cognitive-score">
+                            {{ home_identity.iq }}
+                        </strong>
+
+                        {% else %}
 
                         <small class="home-cognitive-caption">
                             View assessment &rarr;
                         </small>
+
+                        {% endif %}
 
                     </a>
 
@@ -95,7 +102,12 @@
 
                                 <span class="home-big-five-score"
                                       data-trait="{{ key }}">
-                                    &mdash;
+                                    {% set score = home_identity.traits.get(key) %}
+                                    {% if score is not none %}
+                                        {{ score | round(1) }}
+                                    {% else %}
+                                        &mdash;
+                                    {% endif %}
                                 </span>
 
                             </div>
@@ -321,15 +333,11 @@
 {% block scripts %}
 
 <script defer
-        src="{{ url_for('static', filename='home_identity_summary.js') }}?v=1">
-</script>
-
-<script defer
         src="{{ url_for('static', filename='personality_brain.js') }}">
 </script>
 
 <script defer
-        src="{{ url_for('static', filename='home_dashboard.js') }}?v=2">
+        src="{{ url_for('static', filename='home_dashboard.js') }}?v=3">
 </script>
 
 {% endblock %}

@@ -676,12 +676,12 @@ def dashboard():
         current_user.id,
     )
 
-    from cognitive_view import build_cognitive_view
+    from home_identity_display import build_home_identity_display
 
-    cognitive = build_cognitive_view(
+    home_identity = build_home_identity_display(
         record["id"],
         current_user.id,
-        "home",
+        app.logger,
     )
 
     discover_previews = {}
@@ -695,7 +695,7 @@ def dashboard():
     return render_template(
         "dashboard.html",
         discover_previews=discover_previews,
-        cognitive=cognitive,
+        home_identity=home_identity,
         workspace=workspace,
         subject=record["display_name"],
         entry_count=len(
