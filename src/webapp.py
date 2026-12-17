@@ -530,7 +530,9 @@ def identity():
 
     with page_timing("identity_view"):
 
-        personality = build_personality_view(
+        from identity_display_cache import read_identity_display
+
+        personality = read_identity_display(
             record["id"], current_user.id
         )
 
