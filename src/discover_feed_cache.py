@@ -41,9 +41,14 @@ def validate_feeds(feeds):
             raise ValueError("Duplicate content in feed.")
 
 
-def store_feeds(owner_id, feeds):
+def store_feeds(owner_id, feeds, *, profile_id=None):
 
     validate_feeds(feeds)
+
+    # A partial/empty refresh must never erase a usable category.
+    populated = [category for category in CATEGORY_IDS if feeds[category]]
+    if not populated:
+        return {"owner_id": owner_id, "stored": 0, "expires_utc": None}
 
     generated = datetime.now(timezone.utc)
     expires = generated + timedelta(
@@ -61,6 +66,25 @@ def store_feeds(owner_id, feeds):
 
             if cur.fetchone() is None:
                 raise ValueError("Unknown owner.")
+
+            if profile_id is not None:
+                # Recheck consent at publication; keep the owner/profile
+                # lock short and never modify the profile or its scores.
+                cur.execute("""
+                    SELECT p.id
+                    FROM profiles p
+                    WHERE p.id = %s AND p.owner_id = %s
+                      AND p.profile_data->'consent'->'has_consent' = 'true'::jsonb
+                      AND p.profile_data->'consent'->'allow_remote_processing' = 'true'::jsonb
+                      AND NOT EXISTS (
+                          SELECT 1 FROM discover_settings ds
+                          WHERE ds.owner_id = p.owner_id
+                            AND ds.personalization_enabled IS FALSE
+                      )
+                    FOR SHARE OF p
+                """, (profile_id, owner_id))
+                if cur.fetchone() is None:
+                    raise PermissionError("Discover personalization unavailable.")
 
             cur.execute("""
                 SELECT id
@@ -82,12 +106,17 @@ def store_feeds(owner_id, feeds):
             }
 
             if all_ids:
+                # Existing manual callers may intentionally include pending
+                # items; the automated production refresh accepts only active,
+                # unexpired catalog items.
+                statuses = ["active"] if profile_id is not None else ["pending", "active"]
                 cur.execute("""
                     SELECT id
                     FROM discover_content
                     WHERE id = ANY(%s)
-                      AND status IN ('pending', 'active')
-                """, (list(all_ids),))
+                      AND status = ANY(%s)
+                      AND (expires_utc IS NULL OR expires_utc > NOW())
+                """, (list(all_ids), statuses))
 
                 valid_ids = {
                     row["id"] for row in cur.fetchall()
@@ -100,11 +129,11 @@ def store_feeds(owner_id, feeds):
                 DELETE FROM discover_feed_cache
                 WHERE owner_id = %s
                   AND category_id = ANY(%s)
-            """, (owner_id, list(CATEGORY_IDS)))
+            """, (owner_id, populated))
 
             records = []
 
-            for category in CATEGORY_IDS:
+            for category in populated:
 
                 for position, item in enumerate(
                     feeds[category], 1

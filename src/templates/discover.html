@@ -14,9 +14,13 @@
     </a>
 
     <header class="discover-heading">
-        <span>DISCOVER / FOR YOU</span>
+        <span>DISCOVER{% if items and items[0].personalized %} / FOR YOU{% endif %}</span>
         <h1>{{ category_name }}</h1>
+        {% if items and not items[0].personalized %}
+        <p>Explore the shared catalog while personalized recommendations refresh.</p>
+        {% else %}
         <p>Explore a world shaped by your curiosity.</p>
+        {% endif %}
     </header>
 
     <nav class="discover-tabs">
@@ -85,7 +89,7 @@
     <a class="discover-more"
        href="{{ url_for('discover_page',
                         category=category,
-                        after=next_position) }}">
+                        after=next_position, rotation=rotation) }}">
         Explore more &rarr;
     </a>
     {% endif %}

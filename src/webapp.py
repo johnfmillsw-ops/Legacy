@@ -801,6 +801,7 @@ def discover_page(category):
         CATEGORIES,
         PAGE_SIZE,
         read_recommendations,
+        rotation_bucket,
     )
 
     if category not in CATEGORIES:
@@ -809,6 +810,7 @@ def discover_page(category):
     if active_display_profile() is None:
         return redirect(url_for("index"))
 
+    rotation = rotation_bucket(request.args.get("rotation"))
     after = request.args.get("after", "0")
 
     try:
@@ -823,6 +825,7 @@ def discover_page(category):
             current_user.id,
             category,
             after,
+            rotation=rotation,
         )
     except Exception:
         app.logger.warning("Discover feed unavailable")
@@ -843,6 +846,7 @@ def discover_page(category):
         discover_categories=CATEGORIES,
         items=items,
         next_position=next_position,
+        rotation=rotation,
         active_page="dashboard",
     )
 
