@@ -51,6 +51,17 @@ def authorized_profile():
     )
 
 
+def authorized_display_profile():
+    """Return only owned profile metadata for read-only API responses."""
+    from display_profile import get_display_profile
+
+    profile_id = session.get("profile_id")
+    if not profile_id:
+        return None
+
+    return get_display_profile(profile_id, current_user.id)
+
+
 def writing_allowed(record):
 
     profile = record.get("profile_data") or {}
@@ -93,7 +104,7 @@ def error_response(message, status):
 @login_required
 def library():
 
-    record = authorized_profile()
+    record = authorized_display_profile()
 
     if record is None:
         return error_response(
@@ -179,7 +190,7 @@ def create():
 @login_required
 def detail(journal_id):
 
-    record = authorized_profile()
+    record = authorized_display_profile()
 
     if record is None:
         return error_response(
@@ -327,7 +338,7 @@ def create_entry(journal_id):
 @login_required
 def entry_detail(entry_id):
 
-    record = authorized_profile()
+    record = authorized_display_profile()
 
     if record is None:
         return error_response(

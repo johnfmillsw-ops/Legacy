@@ -1300,7 +1300,7 @@ def guidance_job_status():
     from flask import jsonify
     from guidance_jobs import list_guidance_jobs
 
-    record = active_profile()
+    record = active_display_profile()
 
     if record is None:
         return jsonify({
@@ -1416,7 +1416,7 @@ def friend_guidance_job_status(friend_id, job_id):
     from flask import jsonify
     from guidance_jobs import get_friend_guidance_job
 
-    record = active_profile()
+    record = active_display_profile()
 
     if (
         record is None
@@ -1464,7 +1464,7 @@ def friend_guidance_history(friend_id):
     from flask import jsonify
     from guidance_jobs import list_friend_guidance_jobs
 
-    record = active_profile()
+    record = active_display_profile()
 
     if record is None or len(friend_id) > 64:
         return jsonify({

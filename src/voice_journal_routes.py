@@ -63,6 +63,17 @@ def authorized_profile():
     )
 
 
+def authorized_display_profile():
+    """Return only owned profile metadata for read-only API responses."""
+    from display_profile import get_display_profile
+
+    profile_id = session.get("profile_id")
+    if not profile_id:
+        return None
+
+    return get_display_profile(profile_id, current_user.id)
+
+
 # --------------------------------------------------
 # Recording consent
 # --------------------------------------------------
@@ -383,7 +394,7 @@ def upload_recording():
 @login_required
 def journal_history():
 
-    record = authorized_profile()
+    record = authorized_display_profile()
 
     if record is None:
 
@@ -415,7 +426,7 @@ def journal_history():
 @login_required
 def journal_details(journal_id):
 
-    record = authorized_profile()
+    record = authorized_display_profile()
 
     if record is None:
 
@@ -598,7 +609,7 @@ def approve_transcript(journal_id):
 @login_required
 def play_recording(journal_id):
 
-    record = authorized_profile()
+    record = authorized_display_profile()
 
     if record is None:
 
