@@ -2263,6 +2263,9 @@ from personality_service import start_background_service
 start_background_service()
 initialize_background_guidance()
 
+from display_score_mirror import start_display_score_publisher
+start_display_score_publisher()
+
 
 if __name__ == "__main__":
 
