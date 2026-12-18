@@ -40,7 +40,7 @@
 
 <link rel="stylesheet" href="{{ url_for('static', filename='navigation.css') }}?v=nav20261215d">
 
-{% if current_user.is_authenticated and active_page | default("home") in ["home", "friends", "messages"] %}
+{% if current_user.is_authenticated %}
 <link rel="stylesheet" href="{{ url_for('static', filename='private_message_entry.css') }}?v=1">
 {% endif %}
 

@@ -48,7 +48,7 @@
 
             <div class="legacy-header-actions">
 
-{% if current_user.is_authenticated and current_page in ["home", "friends", "messages"] %}
+{% if current_user.is_authenticated %}
 {% include "components/private_message_entry.html" %}
 {% endif %}
 
@@ -78,7 +78,7 @@
 
         <div class="legacy-header-actions">
 
-{% if current_user.is_authenticated and current_page in ["home", "friends", "messages"] %}
+{% if current_user.is_authenticated %}
 {% include "components/private_message_entry.html" %}
 {% endif %}
 
