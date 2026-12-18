@@ -77,6 +77,11 @@
             color: var(--text-primary);
             line-height: 1.3;
         }
+        .iq-memory-stimulus {
+            display: block;
+            margin-top: 0.5rem;
+            font-variant-numeric: tabular-nums;
+        }
         .iq-hint {
             color: var(--text-muted);
             font-size: 0.9rem;
@@ -205,7 +210,7 @@
         </div>
         <div class="iq-card">
             <div class="iq-question" id="iqQuestionText">Loading...</div>
-            <div class="iq-hint">Choose the option that best answers the question.</div>
+            <div class="iq-hint" id="iqHint">Choose the option that best answers the question.</div>
             <div class="iq-options" id="iqOptions"></div>
         </div>
     </div>
@@ -283,6 +288,7 @@
     const progressFill = document.getElementById("iqProgressFill");
     const timerEl = document.getElementById("iqTimer");
     const questionText = document.getElementById("iqQuestionText");
+    const questionHint = document.getElementById("iqHint");
     const optionsEl = document.getElementById("iqOptions");
     const scoreValue = document.getElementById("iqScoreValue");
     const domainsEl = document.getElementById("iqDomains");
@@ -307,6 +313,102 @@
         }, 1000);
     }
 
+    // The eight existing working-memory items have an exposure phase.
+    // Parse the original question so the stimulus is never duplicated in
+    // a second bank. Options, answer IDs and scoring data remain unchanged.
+    const MEMORY_EXPOSURE_SECONDS = 5;
+    const MEMORY_ITEMS = {
+        a17: [/^What is this sequence reversed: (.+)$/, "Which option shows the sequence in reverse?"],
+        b17: [/^What is this sequence reversed: (.+)$/, "Which option shows the sequence in reverse?"],
+        a18: [/^The colors are (.+)\. What was the second color\?$/, "What was the second color?"],
+        b18: [/^The trees are (.+)\. What was first\?$/, "Which tree was first?"],
+        a19: [/^Start with (.+)\. Add 3 to the first and subtract 1 from the second\. What do you get\?$/, "Add 3 to the first number and subtract 1 from the second. What do you get?"],
+        b19: [/^Add 2 to each of these numbers: (.+)\. What is the result\?$/, "Add 2 to each number. What is the result?"],
+        a20: [/^The letters are (.+)\. Which comes third\?$/, "Which letter comes third?"],
+        b20: [/^The letters are (.+)\. Which is second\?$/, "Which letter comes second?"]
+    };
+
+    function populateAnswerOptions(item, locked) {
+        optionsEl.innerHTML = "";
+        (item.options || []).forEach(function (opt, i) {
+            const btn = document.createElement("button");
+            btn.className = "iq-option";
+            btn.textContent = String.fromCharCode(65 + i) + "  " + (opt.text || "");
+            btn.disabled = locked;
+            btn.onclick = function () {
+                if (!btn.disabled) submitAnswer(opt.id);
+            };
+            optionsEl.appendChild(btn);
+        });
+    }
+
+    function revealAnswerOptions() {
+        optionsEl.style.visibility = "";
+        optionsEl.removeAttribute("aria-hidden");
+        optionsEl.querySelectorAll("button").forEach(function (btn) {
+            btn.disabled = false;
+        });
+    }
+
+    function renderAnswerOptions(item, prompt) {
+        questionText.textContent = prompt;
+        questionHint.textContent = "Choose the option that best answers the question.";
+        populateAnswerOptions(item, false);
+        revealAnswerOptions();
+        startTimer();
+    }
+
+    function renderMemoryQuestion(item) {
+        const definition = MEMORY_ITEMS[item.id];
+        const match = definition && definition[0].exec(item.question || "");
+        clearInterval(timerInterval);
+        optionsEl.innerHTML = "";
+        optionsEl.style.visibility = "";
+        optionsEl.removeAttribute("aria-hidden");
+        if (!match) {
+            // Never reveal the original prompt and the options together
+            // if a future bank change requires a new stimulus parser.
+            questionText.textContent = "Unable to prepare this memory question.";
+            questionHint.textContent = "Please reload the assessment and try again.";
+            timerEl.textContent = "--";
+            return;
+        }
+
+        // Keep the question, stimulus slot, hint and option grid stationary.
+        // The response prompt is already visible during the exposure phase.
+        questionText.textContent = definition[1];
+        const stimulus = document.createElement("span");
+        stimulus.className = "iq-memory-stimulus";
+        stimulus.textContent = match[1];
+        questionText.appendChild(stimulus);
+        questionHint.textContent = "Memorize the information, then choose the best answer.";
+        // Reserve the actual option-grid layout without revealing the options.
+        // Visibility preserves geometry; disabled buttons also prevent selection.
+        optionsEl.style.visibility = "hidden";
+        optionsEl.setAttribute("aria-hidden", "true");
+        populateAnswerOptions(item, true);
+        timerEl.textContent = "0:05";
+
+        const exposureStartedAt = performance.now();
+        timerInterval = setInterval(function () {
+            const seconds = Math.max(0, Math.ceil(
+                MEMORY_EXPOSURE_SECONDS - (performance.now() - exposureStartedAt) / 1000
+            ));
+            timerEl.textContent = "0:" + (seconds < 10 ? "0" : "") + seconds;
+            if (seconds === 0) {
+                clearInterval(timerInterval);
+                // Clear the stimulus in place, retaining its height so the
+                // question card and options do not jump when it disappears.
+                stimulus.style.minHeight = stimulus.getBoundingClientRect().height + "px";
+                stimulus.textContent = "";
+                stimulus.setAttribute("aria-hidden", "true");
+                revealAnswerOptions();
+                // Only the response phase contributes to the original timing.
+                startTimer();
+            }
+        }, 100);
+    }
+
     function renderQuestion() {
         if (currentIndex >= items.length) {
             finishBatch();
@@ -315,16 +417,11 @@
         const item = items[currentIndex];
         progressLabel.textContent = "Question " + (currentIndex + 1) + " of " + items.length;
         progressFill.style.width = ((currentIndex / items.length) * 100) + "%";
-        questionText.textContent = item.question || "Question";
-        optionsEl.innerHTML = "";
-        (item.options || []).forEach(function (opt, i) {
-            const btn = document.createElement("button");
-            btn.className = "iq-option";
-            btn.textContent = String.fromCharCode(65 + i) + "  " + (opt.text || "");
-            btn.onclick = function () { submitAnswer(opt.id); };
-            optionsEl.appendChild(btn);
-        });
-        startTimer();
+        if (item.domain === "working_memory") {
+            renderMemoryQuestion(item);
+        } else {
+            renderAnswerOptions(item, item.question || "Question");
+        }
     }
 
     function submitAnswer(optionId) {
