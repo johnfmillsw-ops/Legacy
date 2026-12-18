@@ -1325,6 +1325,97 @@ def guidance_job_status():
     return response
 
 
+@app.get("/api/guidance/history")
+@login_required
+def owner_guidance_history():
+
+    from flask import jsonify
+    from owner_guidance_conversation import list_owner_guidance_history
+
+    record = active_display_profile()
+
+    if record is None:
+        return jsonify({
+            "success": False,
+            "error": "Profile access denied.",
+        }), 403
+
+    try:
+        page = list_owner_guidance_history(
+            current_user.id,
+            record["id"],
+            limit=int(request.args.get("limit", "20")),
+            before=request.args.get("before"),
+        )
+    except ValueError:
+        return jsonify({
+            "success": False,
+            "error": "Invalid conversation page.",
+        }), 400
+
+    response = jsonify({"success": True, **page})
+    response.headers["Cache-Control"] = "private, no-store"
+    return response
+
+
+@app.get("/api/guidance/jobs/<job_id>")
+@login_required
+def owner_guidance_job_detail(job_id):
+
+    from flask import jsonify
+    from guidance_jobs import get_guidance_job
+    from owner_guidance_conversation import public_owner_job
+
+    record = active_display_profile(validated=True)
+
+    if record is None:
+        return jsonify({
+            "success": False,
+            "error": "Profile access denied.",
+        }), 403
+
+    if len(job_id) > 64:
+        return jsonify({"success": False}), 404
+
+    job = get_guidance_job(job_id, current_user.id, record["id"])
+    if job is None:
+        return jsonify({
+            "success": False,
+            "error": "Conversation request not found.",
+        }), 404
+
+    # Create a fresh, owner-bound voice token only for an authorized
+    # completed response. /guidance/speak still performs its own checks.
+    voice_token = None
+    consent = record.get("consent")
+    answer = job.get("answer")
+    if (
+        job["status"] == "completed"
+        and isinstance(answer, str)
+        and 0 < len(answer.strip()) <= 4000
+        and isinstance(consent, dict)
+        and remote_allowed({"consent": consent})
+        and voice_playback_allowed(current_user.id, record["id"])
+    ):
+        voice_token = URLSafeTimedSerializer(
+            app.secret_key,
+            salt="legacy-voice",
+        ).dumps({
+            "owner_id": current_user.id,
+            "profile_id": record["id"],
+            "text": answer,
+        })
+
+    response = jsonify({
+        "success": True,
+        "job": public_owner_job(job),
+        "answer": answer,
+        "voice_token": voice_token,
+    })
+    response.headers["Cache-Control"] = "private, no-store"
+    return response
+
+
 @app.post("/api/guidance/jobs/<job_id>/acknowledge")
 @login_required
 def acknowledge_completed_guidance_job(job_id):
@@ -1684,12 +1775,23 @@ def process_background_guidance(job):
 
         original_summary = profile.get("core_summary")
 
+        from owner_guidance_conversation import (
+            load_owner_conversation_context,
+        )
+
+        conversation_history = load_owner_conversation_context(
+            job_id=job["id"],
+            owner_id=owner_id,
+            profile_id=profile_id,
+        )
+
         generated = generate_guidance_response(
             profile=profile,
             question=job["question"],
             k=3,
             profile_id=profile_id,
             owner_id=owner_id,
+            conversation_history=conversation_history,
         )
 
         answer = generated.get("answer")

@@ -360,15 +360,33 @@ def generate_guidance_response(
     k: int = 3,
     profile_id: str = None,
     owner_id: str = None,
+    conversation_history=None,
 ) -> Dict[str, Any]:
     subject = profile.get(
         "subject", {}
     ).get("display_name", "Unknown")
 
+    # The same follow-up query helper already used by Friend Guidance.
+    # Only ambiguous follow-ups receive prior-topic context. The current
+    # question stays intact for generation and any explicitly requested action.
+    from owner_guidance_conversation import format_owner_conversation_context
+
+    retrieval_question = question
+    if conversation_history:
+        from friend_guidance_context import build_conversation_retrieval_query
+
+        retrieval_question = build_conversation_retrieval_query(
+            question, conversation_history,
+        )
+
+    conversation_context = format_owner_conversation_context(
+        conversation_history,
+    )
+
     # Source 1: Existing interview and profile entries.
     selected = top_k_relevant_entries(
         profile,
-        question,
+        retrieval_question,
         k=k,
     )
 
@@ -382,14 +400,14 @@ def generate_guidance_response(
         document_evidence = retrieve_document_evidence(
             profile_id=profile_id,
             owner_id=owner_id,
-            question=question,
+            question=retrieval_question,
             limit=5,
         )
 
         approved_memories = retrieve_approved_memories(
             profile_id=profile_id,
             owner_id=owner_id,
-            question=question,
+            question=retrieval_question,
             limit=5,
         )
 
@@ -536,6 +554,8 @@ def generate_guidance_response(
             cognitive_context=cognitive_text,
             action_handler=action_handler,
             identity_context=personality_text,
+            conversation_context=conversation_context,
+            communication_perspective="second_person",
         )
 
         if not response_text:

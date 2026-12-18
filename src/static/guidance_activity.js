@@ -12,7 +12,6 @@
 
     let polling = false;
     let timer = null;
-    let latestSubmittedJob = null;
     const dismissedJobs = new Set();
 
 
@@ -49,6 +48,10 @@
             job.status === "running"
         );
 
+        const inlineConversation =
+            window.location.pathname.replace(/\/+$/, "") === "/guidance" &&
+            document.documentElement.dataset.ownerGuidanceReady === "true";
+
         const finished = jobs.filter(job =>
             !dismissedJobs.has(job.id) &&
             (job.status === "completed" || job.status === "failed")
@@ -56,7 +59,7 @@
 
         panel.replaceChildren();
 
-        if (active.length) {
+        if (active.length && !inlineConversation) {
             const row = element(
                 "div", "guidance-activity-row"
             );
@@ -183,6 +186,10 @@
 
             } else {
 
+                // The account-holder conversation renders the same completed
+                // jobs in place. Keep ordinary notifications elsewhere.
+                if (inlineConversation) return;
+
                 row.appendChild(element(
                     "strong",
                     "",
@@ -211,74 +218,6 @@
         });
 
         panel.hidden = !panel.childElementCount;
-
-        const currentPage = window.location.pathname
-            .replace(/\/+$/, "");
-
-        if (
-            currentPage === "/guidance" &&
-            latestSubmittedJob
-        ) {
-            const completed = finished.find(
-                job => job.id === latestSubmittedJob
-            );
-
-            const input = document.getElementById(
-                "guidanceQuestion"
-            );
-
-            const hasDraft = input && input.value.trim();
-
-            const audioPlaying = Array.from(
-                document.querySelectorAll("audio")
-            ).some(audio => !audio.paused);
-
-            if (
-                completed &&
-                !(
-                    completed.action_result &&
-                    completed.action_result.status === "completed" &&
-                    completed.action_result.collections &&
-                    completed.action_result.collections.length
-                ) &&
-                !hasDraft &&
-                !audioPlaying &&
-                !document.hidden
-            ) {
-                latestSubmittedJob = null;
-
-                // Insert the answer into the conversation without reloading
-                fetch("/api/guidance/jobs/" + encodeURIComponent(completed.id), {
-                    credentials: "same-origin",
-                    cache: "no-store"
-                })
-                .then(function (r) { return r.json(); })
-                .then(function (data) {
-                    if (data.success && data.answer) {
-                        const conversation = document.querySelector(".guidance-conversation");
-                        if (conversation) {
-                            const article = document.createElement("article");
-                            article.className = "guidance-answer";
-                            article.innerHTML =
-                                '<div class="guidance-answer-body">' +
-                                    '<div class="guidance-answer-heading">Legacy</div>' +
-                                    '<div class="guidance-answer-content">' +
-                                        data.answer +
-                                    '</div>' +
-                                '</div>';
-                            conversation.appendChild(article);
-                            conversation.scrollTop = conversation.scrollHeight;
-                        }
-                    }
-                })
-                .catch(function (err) {
-                    console.warn(err);
-                });
-
-                return;
-            }
-        }
-
 
         window.dispatchEvent(new CustomEvent(
             "legacy:guidance-status",
@@ -372,8 +311,7 @@
 
     window.addEventListener(
         "legacy:guidance-queued",
-        function (event) {
-            latestSubmittedJob = event.detail.job_id;
+        function () {
             refresh();
         }
     );

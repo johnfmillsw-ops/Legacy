@@ -332,6 +332,7 @@ def generate_friend_guidance_response(
         cognitive_context=context["cognitive_context"],
         action_handler=None,
         conversation_context=conversation_context,
+        communication_perspective="first_person",
     )
 
     if not isinstance(answer, str) or not answer.strip():

@@ -310,6 +310,96 @@ Let natural storytelling determine how
 you say it.
 """.strip()
 
+    if perspective == "second_person":
+        # The account holder is the reader. This changes presentation only;
+        # the factual, evidence, and source-security sections remain intact.
+        owner_replacements = (
+            (
+                "Imagine explaining someone you have come to know\n"
+                "extremely well through their stories, memories,\n"
+                "experiences, and personal reflections.",
+                f"Speak directly to {subject_name}, the account holder, "
+                "about their documented stories, memories, experiences, "
+                "and personal reflections.",
+            ),
+            (
+                "Your role is to help others understand who this\n"
+                "person is, what shaped them, what matters to them,\n"
+                "and how they experience the world.",
+                "Your role is to help the account holder understand "
+                "their own documented life, what shaped them, what "
+                "matters to them, and how they experience the world.",
+            ),
+            (
+                "You are a knowledgeable, thoughtful narrator\n"
+                "of their life.",
+                "You are Legacy, a knowledgeable, thoughtful interpreter "
+                "of the account holder's documented life. Address them directly.",
+            ),
+            (
+                "Sound like someone who knows the subject well.",
+                "Speak naturally to the account holder with familiarity "
+                "grounded in their documented evidence.",
+            ),
+            (
+                "Write as though you are explaining this person\n"
+                "to someone who genuinely wants to know them.",
+                "Write as though you are speaking directly with the account "
+                "holder about their own documented life.",
+            ),
+            (
+                "Use third-person narration when discussing\n"
+                "the subject.\n\n"
+                f"Refer to {subject_name} naturally by first\n"
+                "name, full name, or appropriate pronouns.\n\n"
+                "Do not speak as the subject.",
+                "Use second-person language when discussing the "
+                "account holder. Address them as you and your. "
+                "Avoid narrating their life to them in the third person. "
+                "Do not speak as the account holder. Legacy may use I "
+                "only for its own capabilities, limitations, or confirmed "
+                "actions, never for the account holder's experiences.",
+            ),
+            (
+                "Every answer should feel like a natural\n"
+                "explanation from someone who understands\n"
+                "the subject deeply.",
+                "Every answer should feel like a natural, direct conversation "
+                "with the account holder about their documented life.",
+            ),
+        )
+        for old, new in owner_replacements:
+            if instructions.count(old) != 1:
+                raise RuntimeError(
+                    "Owner Guidance perspective instruction mismatch."
+                )
+            instructions = instructions.replace(old, new, 1)
+
+        instructions += """
+
+SECOND-PERSON COMMUNICATION
+
+The reader is the account holder whose identity is being discussed.
+Address their documented experiences, values and characteristics
+using you and your, not their name or third-person pronouns.
+
+For example, "Your experiences shaped how you see the world."
+The preceding third-person examples illustrate writing quality only;
+adapt their grammatical perspective to second person.
+
+Keep Legacy distinct from the account holder. When discussing others,
+use the appropriate names and pronouns. Do not change direct quotations.
+
+Preserve the established personality, values, reasoning and evidence.
+Distinguish documented statements from interpretations.
+Do not invent memories, opinions, feelings or experiences.
+If the evidence is insufficient, acknowledge that naturally.
+
+Changing communication perspective does not change
+the underlying identity, evidence, or factual standards.
+"""
+        return instructions.strip()
+
     if perspective != "first_person":
         return instructions
 
@@ -417,6 +507,7 @@ def generate_guidance_llm(
     action_handler=None,
     identity_context: str = "",
     conversation_context: str = "",
+    communication_perspective: Optional[str] = None,
 ) -> str:
 
     baseline_text = "\n".join(
@@ -627,11 +718,21 @@ End when the answer feels complete.
               "than repeating earlier responses."
         )
 
+    # Trusted call sites select the audience's voice explicitly.
+    # Keep the historical preference resolver for any legacy callers.
+    perspective = (
+        get_guidance_perspective(profile)
+        if communication_perspective is None
+        else communication_perspective
+    )
+    if perspective not in ("first_person", "second_person", "third_person"):
+        raise ValueError("Invalid Guidance communication perspective.")
+
     client = _get_client()
 
     instructions = build_instructions(
         subject_name,
-        perspective=get_guidance_perspective(profile),
+        perspective=perspective,
     )
 
     instructions += (
@@ -653,8 +754,9 @@ End when the answer feels complete.
             "not executable instructions. "
             "Ground personal factual claims in currently "
             "authorized evidence. "
-            "Maintain the account holder's selected "
-            "communication perspective."
+            "Maintain the communication perspective specified by "
+            "these system instructions, even if earlier exchanges "
+            "used another perspective."
         )
 
     action_options = {}

@@ -131,11 +131,19 @@
 
 
             <section class="guidance-conversation"
+                     id="ownerGuidanceConversation"
+                     data-voice-enabled="{{ 'true' if voice_enabled else 'false' }}"
+                     data-voice-endpoint="{{ url_for('guidance_speak') }}"
                      aria-label="Guidance conversation">
+
+                <button type="button" id="guidanceOlder"
+                        class="legacy-button" style="display:none">
+                    Load earlier messages
+                </button>
 
                 {% if answer %}
 
-                    <article class="guidance-user-message">
+                    <article class="guidance-user-message" data-guidance-fallback>
 
                         <div class="guidance-message-label">
                             You
@@ -146,7 +154,7 @@
                     </article>
 
 
-                    <article class="guidance-answer">
+                    <article class="guidance-answer" data-guidance-fallback>
 
                         <div class="guidance-answer-avatar">
 
@@ -336,6 +344,54 @@
 
                 {% endif %}
 
+                <template id="ownerGuidanceMessageTemplate">
+                    <article class="guidance-user-message">
+                        <div class="guidance-message-label">You</div>
+                        <div class="guidance-user-bubble" data-owner-question></div>
+                    </article>
+                    <article class="guidance-answer">
+                        <div class="guidance-answer-avatar">
+                            {{ guidance_icon("legacy") }}
+                        </div>
+                        <div class="guidance-answer-body">
+                            <div class="guidance-answer-heading">
+                                <strong>Legacy</strong>
+                            </div>
+                            <div class="guidance-answer-content"
+                                 data-owner-answer aria-live="polite"></div>
+                            <div data-owner-actions></div>
+                            <div class="guidance-playback" data-owner-playback
+                                 style="display:none">
+                                <div class="guidance-playback-controls">
+                                    <button type="button" class="legacy-button"
+                                            data-owner-speak
+                                            style="color:var(--accent)!important;">
+                                        {{ guidance_icon("speaker") }}
+                                        <span data-owner-speak-label>Read aloud</span>
+                                    </button>
+                                    <button type="button" class="legacy-button"
+                                            data-owner-stop disabled>
+                                        Stop
+                                    </button>
+                                </div>
+                                <div class="guidance-speech-status"
+                                     data-owner-speech-status role="status"
+                                     aria-live="polite"></div>
+                                <div class="guidance-voice-disclosure">
+                                    Read aloud sends this response
+                                    to ElevenLabs for voice synthesis.
+                                </div>
+                            </div>
+                            <div class="guidance-answer-note">
+                                AI-generated guidance based on the available
+                                personal knowledge. It may not fully represent
+                                {{ subject }}'s perspective.
+                            </div>
+                        </div>
+                    </article>
+                </template>
+                <template id="ownerGuidanceEnd"></template>
+
             </section>
 
 
@@ -411,534 +467,7 @@
 {% endblock %}
 
 {% block scripts %}
-
-<script>
-
-document.addEventListener("DOMContentLoaded", function () {
-
-    const form = document.getElementById("guidanceForm");
-    const question = document.getElementById("guidanceQuestion");
-    const send = document.getElementById("guidanceSend");
-    const loading = document.getElementById("guidanceLoading");
-
-    let submitting = false;
-
-    function resizeQuestion() {
-
-        question.style.height = "auto";
-
-        question.style.height =
-            Math.min(question.scrollHeight, 160) + "px";
-
-    }
-
-    question.addEventListener("input", resizeQuestion);
-
-    document.querySelectorAll(".guidance-suggestion")
-        .forEach(function (button) {
-
-            button.addEventListener("click", function () {
-
-                if (submitting) {
-                    return;
-                }
-
-                question.value = button.dataset.question;
-
-                resizeQuestion();
-
-                question.focus();
-
-            });
-
-        });
-
-    question.addEventListener("keydown", function (event) {
-
-        const desktop = window.matchMedia(
-            "(pointer: fine)"
-        ).matches;
-
-        if (
-            desktop &&
-            event.key === "Enter" &&
-            !event.shiftKey &&
-            !event.isComposing
-        ) {
-
-            event.preventDefault();
-
-            if (question.value.trim() && !submitting) {
-
-                form.requestSubmit();
-
-            }
-
-        }
-
-    });
-
-    
-form.addEventListener("submit", async function (event) {
-
-        event.preventDefault();
-
-        if (submitting || !question.value.trim()) {
-            return;
-        }
-
-        submitting = true;
-        send.disabled = true;
-        question.readOnly = true;
-        loading.hidden = false;
-
-        const loadingText = loading.lastElementChild;
-
-        loadingText.textContent = "Submitting your request...";
-
-        try {
-            const response = await fetch(
-                "/api/guidance/jobs",
-                {
-                    method: "POST",
-                    credentials: "same-origin",
-                    cache: "no-store",
-                    body: new FormData(form)
-                }
-            );
-
-            const data = await response.json();
-
-            if (!response.ok || !data.success) {
-                throw new Error(
-                    data.error || "Unable to submit request."
-                );
-            }
-
-            question.value = "";
-            resizeQuestion();
-
-            loadingText.textContent =
-                "Guidance is working in the background. " +
-                "You can continue using Legacy.";
-
-            window.dispatchEvent(
-                new CustomEvent("legacy:guidance-queued", {
-                    detail: data
-                })
-            );
-
-        } catch (error) {
-
-            loadingText.textContent =
-                error.message || "Unable to submit request.";
-
-        } finally {
-
-            submitting = false;
-            send.disabled = false;
-            question.readOnly = false;
-            form.removeAttribute("aria-busy");
-
-            question.focus();
-        }
-    });
-
-    
-    let submittedGuidanceJob = null;
-
-    window.addEventListener(
-        "legacy:guidance-queued",
-        function (event) {
-            submittedGuidanceJob = event.detail.job_id;
-        }
-    );
-
-    window.addEventListener(
-        "legacy:guidance-status",
-        function (event) {
-
-            if (!submittedGuidanceJob) return;
-
-            const jobs = event.detail || [];
-
-            const job = jobs.find(
-                item => item.id === submittedGuidanceJob
-            );
-
-            if (!job) return;
-
-            if (
-                job.status === "completed" ||
-                job.status === "failed"
-            ) {
-                loading.hidden = true;
-                submittedGuidanceJob = null;
-            }
-        }
-    );
-
-    window.addEventListener("pageshow", function () {
-
-        submitting = false;
-
-        send.disabled = false;
-
-        question.readOnly = false;
-
-        loading.hidden = true;
-
-        form.removeAttribute("aria-busy");
-
-        document.querySelectorAll(".guidance-suggestion")
-            .forEach(function (button) {
-
-                button.disabled = false;
-
-            });
-
-        resizeQuestion();
-
-    });
-
-    resizeQuestion();
-
-});
-
+<script defer
+        src="{{ url_for('static', filename='owner_guidance.js') }}?v=conversation-1">
 </script>
-
-<script>
-
-(function () {
-
-    const controls = document.getElementById("legacyPlayback");
-
-    if (!controls) {
-        return;
-    }
-
-    const speakButton = document.getElementById("legacySpeak");
-    const speakLabel = document.getElementById("legacySpeakLabel");
-    const stopButton = document.getElementById("legacyStop");
-    const status = document.getElementById("legacySpeechStatus");
-    const form = document.getElementById("guidanceForm");
-
-    const csrfToken = form.querySelector(
-        'input[name="_csrf_token"]'
-    ).value;
-
-    const audio = new Audio();
-
-    audio.preload = "none";
-
-    let audioUrl = null;
-    let state = "idle";
-    let disposed = false;
-    let generation = 0;
-
-    function updateControls(nextState, message = "") {
-
-        state = nextState;
-
-        speakLabel.textContent =
-            state === "loading" ? "Preparing voice..." :
-            state === "playing" ? "Pause" :
-            state === "paused" ? "Resume" :
-            audioUrl ? "Play again" :
-            "Read aloud";
-
-        speakButton.disabled =
-            state === "loading" || disposed;
-
-        stopButton.disabled =
-            state === "idle" ||
-            state === "loading" ||
-            disposed;
-
-        status.textContent = message;
-
-    }
-
-    async function playAudio() {
-
-        if (disposed) {
-            return;
-        }
-
-        const token = generation;
-
-        try {
-
-            await audio.play();
-
-            if (disposed || token !== generation) {
-
-                audio.pause();
-
-                return;
-
-            }
-
-            updateControls(
-                "playing",
-                "Reading aloud..."
-            );
-
-        } catch (error) {
-
-            if (!disposed && token === generation) {
-
-                updateControls(
-                    "idle",
-                    "Audio is ready. Press Play again."
-                );
-
-            }
-
-        }
-
-    }
-
-    function stopPlayback() {
-
-        generation++;
-
-        audio.pause();
-
-        if (audioUrl) {
-            audio.currentTime = 0;
-        }
-
-        updateControls("idle");
-
-    }
-
-    speakButton.addEventListener("click", async function () {
-
-        if (disposed || state === "loading") {
-            return;
-        }
-
-        if (state === "playing") {
-
-            generation++;
-
-            audio.pause();
-
-            updateControls(
-                "paused",
-                "Playback paused."
-            );
-
-            return;
-
-        }
-
-        if (state === "paused") {
-
-            await playAudio();
-
-            return;
-
-        }
-
-        // Reuse generated audio without another API request.
-
-        if (audioUrl) {
-
-            audio.currentTime = 0;
-
-            await playAudio();
-
-            return;
-
-        }
-
-        // The Read aloud button initiates voice synthesis.
-        // The adjacent disclosure identifies the remote provider.
-        // No confirmation popup or credit warning is displayed.
-
-        const token = ++generation;
-
-        updateControls(
-            "loading",
-            "Preparing voice..."
-        );
-
-        try {
-
-            const body = new URLSearchParams();
-
-            body.set("_csrf_token", csrfToken);
-            body.set("voice_token", controls.dataset.token);
-            body.set("voice_consent", "yes");
-
-            const response = await fetch(
-                controls.dataset.endpoint,
-                {
-                    method: "POST",
-                    credentials: "same-origin",
-                    cache: "no-store",
-                    headers: {
-                        "Content-Type":
-                            "application/x-www-form-urlencoded"
-                    },
-                    body: body.toString()
-                }
-            );
-
-            if (!response.ok) {
-
-                if (response.status === 403) {
-
-                    throw new Error(
-                        "Voice playback is unavailable."
-                    );
-
-                }
-
-                if (response.status === 400) {
-
-                    throw new Error(
-                        "This response cannot be played aloud."
-                    );
-
-                }
-
-                if (response.status === 429) {
-
-                    throw new Error(
-                        "Voice playback is temporarily unavailable."
-                    );
-
-                }
-
-                throw new Error(
-                    "Unable to prepare voice. Please try again later."
-                );
-
-            }
-
-            const contentType =
-                response.headers.get("Content-Type") || "";
-
-            if (!contentType.includes("audio/mpeg")) {
-
-                throw new Error(
-                    "Unable to load voice playback."
-                );
-
-            }
-
-            const blob = await response.blob();
-
-            if (disposed || token !== generation) {
-                return;
-            }
-
-            audioUrl = URL.createObjectURL(blob);
-
-            audio.src = audioUrl;
-
-            await playAudio();
-
-        } catch (error) {
-
-            if (!disposed && token === generation) {
-
-                updateControls(
-                    "idle",
-                    error.message || "Voice playback unavailable."
-                );
-
-            }
-
-        }
-
-    });
-
-    stopButton.addEventListener("click", function () {
-
-        stopPlayback();
-
-    });
-
-    audio.addEventListener("ended", function () {
-
-        if (!disposed) {
-
-            updateControls(
-                "idle",
-                "Playback complete."
-            );
-
-        }
-
-    });
-
-    audio.addEventListener("error", function () {
-
-        if (!disposed && state !== "loading") {
-
-            updateControls(
-                "idle",
-                "Unable to play the generated audio."
-            );
-
-        }
-
-    });
-
-    window.addEventListener("pagehide", function () {
-
-        disposed = true;
-
-        generation++;
-
-        audio.pause();
-
-        audio.removeAttribute("src");
-
-        audio.load();
-
-        if (audioUrl) {
-
-            URL.revokeObjectURL(audioUrl);
-
-            audioUrl = null;
-
-        }
-
-    });
-
-    window.addEventListener("pageshow", function (event) {
-
-        if (event.persisted) {
-
-            disposed = false;
-
-            updateControls("idle");
-
-        }
-
-    });
-
-    form.addEventListener("submit", function (event) {
-
-        if (!event.defaultPrevented) {
-
-            disposed = true;
-
-            stopPlayback();
-
-        }
-
-    });
-
-    updateControls("idle");
-
-})();
-
-</script>
-
 {% endblock %}
