@@ -47,6 +47,8 @@
 {% if current_user.is_authenticated %}
 <link rel="stylesheet" href="{{ url_for('static', filename='social_notifications.css') }}?v=1">
 <script defer src="{{ url_for('static', filename='social_notifications.js') }}?v=2"></script>
+<link rel="stylesheet" href="{{ url_for('static', filename='mobile_scroll_navigation.css') }}?v=1" media="(max-width: 900px)">
+<script defer src="{{ url_for('static', filename='mobile_scroll_navigation.js') }}?v=1"></script>
 {% endif %}
 
 {% block head %}{% endblock %}

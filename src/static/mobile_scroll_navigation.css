@@ -1,0 +1,32 @@
+/* Mobile reading mode. Existing desktop navigation is unchanged.
+   Both transforms preserve document geometry and avoid scroll-position jumps. */
+@media (max-width: 900px) {
+    body.legacy-app.legacy-scroll-nav-ready .legacy-mobile-header {
+        position: sticky;
+        top: 0;
+        transform: translateY(0);
+        transition: transform 200ms cubic-bezier(.2, .7, .2, 1);
+    }
+
+    body.legacy-app.legacy-scroll-nav-ready .legacy-mobile-nav {
+        transform: translateY(0);
+        transition: transform 200ms cubic-bezier(.2, .7, .2, 1);
+    }
+
+    body.legacy-app.legacy-scroll-nav-ready.legacy-scroll-nav-hidden .legacy-mobile-header {
+        transform: translateY(calc(-100% - 1px));
+        pointer-events: none;
+    }
+
+    body.legacy-app.legacy-scroll-nav-ready.legacy-scroll-nav-hidden .legacy-mobile-nav {
+        transform: translateY(calc(100% + 1px));
+        pointer-events: none;
+    }
+}
+
+@media (max-width: 900px) and (prefers-reduced-motion: reduce) {
+    body.legacy-app.legacy-scroll-nav-ready .legacy-mobile-header,
+    body.legacy-app.legacy-scroll-nav-ready .legacy-mobile-nav {
+        transition: none;
+    }
+}
