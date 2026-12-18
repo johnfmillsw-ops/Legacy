@@ -40,6 +40,15 @@
 
 <link rel="stylesheet" href="{{ url_for('static', filename='navigation.css') }}?v=nav20261215d">
 
+{% if current_user.is_authenticated and active_page | default("home") in ["home", "friends", "messages"] %}
+<link rel="stylesheet" href="{{ url_for('static', filename='private_message_entry.css') }}?v=1">
+{% endif %}
+
+{% if current_user.is_authenticated %}
+<link rel="stylesheet" href="{{ url_for('static', filename='social_notifications.css') }}?v=1">
+<script defer src="{{ url_for('static', filename='social_notifications.js') }}?v=2"></script>
+{% endif %}
+
 {% block head %}{% endblock %}
 
 {% if current_user.is_authenticated %}

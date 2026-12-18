@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% set active_page = "settings" %}
+{% block title %}Legacy — Blocked users{% endblock %}
+{% block head %}
+<link rel="stylesheet" href="{{ url_for('static', filename='account_blocks.css') }}?v=1">
+{% endblock %}
+{% block content %}
+<section class="blocks-world" id="blockedUsers"
+    data-list-url="{{ url_for('account_blocks.blocked_list') }}"
+    data-unblock-url="{{ url_for('account_blocks.unblock') }}">
+    <a class="blocks-back" href="{{ url_for('settings') }}">← Settings</a>
+    <h1>Blocked users</h1>
+    <p>Blocked accounts cannot contact you, reconnect, or access your shared Legacy. Unblocking does not restore friendships or shared access.</p>
+    <input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
+    <div class="blocks-card">
+        <p id="blocksStatus" role="status">Loading blocked users…</p>
+        <div id="blocksList"></div>
+        <button class="blocks-button" type="button" id="blocksMore" hidden>Load more</button>
+    </div>
+</section>
+{% endblock %}
+{% block scripts %}
+<script defer src="{{ url_for('static', filename='account_blocks.js') }}?v=1"></script>
+{% endblock %}

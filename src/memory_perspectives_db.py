@@ -203,6 +203,18 @@ def update_memory_perspective(
 
         with connection.cursor() as cursor:
 
+            from account_blocks_db import lock_account_pair, accounts_blocked
+            cursor.execute(
+                "SELECT owner_id FROM memory_perspectives WHERE id = %s AND author_id = %s",
+                (perspective_id, author_id),
+            )
+            previous = cursor.fetchone()
+            if previous is None:
+                return None
+            lock_account_pair(cursor, author_id, previous["owner_id"])
+            if accounts_blocked(cursor, author_id, previous["owner_id"]):
+                return None
+
             cursor.execute(
                 """
                 UPDATE memory_perspectives
@@ -380,6 +392,12 @@ def list_memory_perspectives(
                   AND mp.profile_id = %s
                   AND mp.source_type = %s
                   AND mp.source_id = %s
+                  AND NOT EXISTS (
+                      SELECT 1 FROM account_blocks ab
+                      WHERE ab.unblocked_utc IS NULL
+                        AND ((ab.blocker_id = mp.author_id AND ab.blocked_id IN (%s, mp.owner_id))
+                          OR (ab.blocked_id = mp.author_id AND ab.blocker_id IN (%s, mp.owner_id)))
+                  )
 
                   AND (
                       %s = mp.owner_id
@@ -417,6 +435,8 @@ def list_memory_perspectives(
                     profile_id,
                     source_type,
                     source_id,
+                    viewer_id,
+                    viewer_id,
                     viewer_id,
                     viewer_id,
                     limit + 1,

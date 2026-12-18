@@ -129,6 +129,17 @@ from friends_routes import friends_bp
 
 app.register_blueprint(friends_bp)
 
+from private_messages_routes import private_messages_bp, private_messages_pages
+app.register_blueprint(private_messages_bp)
+app.register_blueprint(private_messages_pages)
+
+from account_blocks_routes import account_blocks_bp, account_blocks_pages
+app.register_blueprint(account_blocks_bp)
+app.register_blueprint(account_blocks_pages)
+
+from social_notifications_routes import social_notifications_bp
+app.register_blueprint(social_notifications_bp)
+
 from memory_shares_routes import memory_shares_bp
 app.register_blueprint(memory_shares_bp)
 

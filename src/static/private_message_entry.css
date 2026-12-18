@@ -1,0 +1,32 @@
+.legacy-app .legacy-message-entry {
+    width: 40px;
+    height: 40px;
+    flex: 0 0 40px;
+    display: inline-grid;
+    place-items: center;
+    position: relative;
+    border-radius: 10px;
+    color: var(--text-secondary);
+}
+.legacy-app .legacy-message-entry:hover,
+.legacy-app .legacy-message-entry.active {
+    background: rgba(197,171,133,.10);
+    color: var(--accent);
+}
+.legacy-message-dot {
+    position: absolute;
+    top: 5px;
+    right: 5px;
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+    background: var(--accent);
+    box-shadow: 0 0 0 2px var(--background);
+}
+.legacy-message-dot[hidden] { display: none; }
+@media (max-width: 900px) {
+    .legacy-mobile-header .legacy-header-actions { gap: 8px; }
+}
+@media (min-width: 901px) and (max-width: 1120px) {
+    .legacy-sidebar .legacy-header-actions { gap: 9px; }
+}

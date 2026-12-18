@@ -33,6 +33,11 @@ def send_friend_request(requester_id, email):
                 return {"success": False,
                         "error": "Cannot add yourself."}
 
+            from account_blocks_db import lock_account_pair, accounts_blocked
+            lock_account_pair(cursor, requester_id, recipient_id)
+            if accounts_blocked(cursor, requester_id, recipient_id):
+                return {"success": False, "error": "Account unavailable."}
+
             cursor.execute(
                 """
                 INSERT INTO friendships (

@@ -1,0 +1,14 @@
+.blocks-world { max-width: 760px; margin: 0 auto; padding: clamp(1rem, 4vw, 3rem); }
+.blocks-world h1 { font-family: inherit; font-size: clamp(1.8rem, 4vw, 2.7rem); margin: 1rem 0 .5rem; }
+.blocks-world > p { line-height: 1.6; max-width: 60ch; margin-bottom: 1.5rem; }
+.blocks-back { color: inherit; }
+.blocks-card { border: 1px solid #bcb19e66; border-radius: 1rem; padding: 1rem; }
+.blocks-person { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: .9rem .25rem; border-bottom: 1px solid #bcb19e66; }
+.blocks-person:last-child { border-bottom: 0; }
+.blocks-name { min-width: 0; overflow-wrap: anywhere; font-weight: 600; }
+.blocks-button { background: transparent; color: inherit; border: 1px solid currentColor; border-radius: .55rem; font: inherit; padding: .5rem .9rem; cursor: pointer; }
+.blocks-button:disabled { opacity: .5; cursor: default; }
+.blocks-button:focus-visible, .blocks-back:focus-visible { outline: 2px solid currentColor; outline-offset: 3px; }
+#blocksStatus[data-error="true"] { color: #a03232; }
+#blocksMore { margin-top: .8rem; }
+.blocks-world [hidden] { display: none !important; }

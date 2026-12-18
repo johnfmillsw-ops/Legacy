@@ -160,11 +160,23 @@
                 window.location.assign(url);
             });
 
+            const message = element(
+                "a", "friends-button friends-secondary", "Message"
+            );
+            const messageUrl = new URL(root.dataset.messageUrl, location.origin);
+            messageUrl.searchParams.set("friend", person.user_id);
+            message.href = messageUrl.href;
+
             actions.append(
                 view,
+                message,
                 actionButton("Remove", "remove", id, true)
             );
         }
+
+        const block = actionButton("Block", "block", id, true);
+        block.dataset.peerId = person.user_id;
+        actions.append(block);
 
         row.append(avatar, info, actions);
 
@@ -290,6 +302,7 @@
 
             form.reset();
             showNotice("Friend request sent.");
+            window.dispatchEvent(new Event("legacy:friends-changed"));
             selectCategory("outgoing");
 
         } catch (error) {
@@ -312,6 +325,10 @@
             if (!window.confirm("Remove this Legacy connection?")) return;
         }
 
+        if (action === "block" && !window.confirm(
+            "Block this user? Messaging and friendship will stop in both directions. Shared access and photo tags will be revoked. Existing messages will be kept."
+        )) return;
+
         mutationBusy = true;
         button.disabled = true;
 
@@ -319,16 +336,22 @@
             accept: "Friend request accepted.",
             decline: "Friend request declined.",
             cancel: "Friend request cancelled.",
-            remove: "Friend removed."
+            remove: "Friend removed.",
+            block: "User blocked. Manage blocked users in Settings."
         };
 
         try {
-            await post(root.dataset.respondUrl, {
-                friendship_id: button.dataset.friendshipId,
-                action
-            });
+            if (action === "block") {
+                await post(root.dataset.blockUrl, { peer_id: button.dataset.peerId });
+            } else {
+                await post(root.dataset.respondUrl, {
+                    friendship_id: button.dataset.friendshipId,
+                    action
+                });
+            }
 
             showNotice(messages[action]);
+            window.dispatchEvent(new Event("legacy:friends-changed"));
 
             await loadFriends(true);
 
@@ -341,6 +364,8 @@
         }
     });
 
-    loadFriends(true);
+    const requestedCategory = new URLSearchParams(window.location.search).get("category");
+    selectCategory(["friends", "incoming", "outgoing"].includes(requestedCategory)
+        ? requestedCategory : "friends");
 
 })();

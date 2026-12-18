@@ -1,0 +1,41 @@
+{% if current_user.is_authenticated %}
+<div class="legacy-social-alerts"
+     data-social-alerts
+     data-status-url="{{ url_for('social_notifications.status') }}"
+     data-messages-url="{{ url_for('private_messages_pages.messages_page') }}"
+     data-requests-url="{{ url_for('friends_page', category='incoming') }}">
+    <button type="button" class="legacy-notification-bell legacy-alert-trigger"
+            data-alert-trigger aria-label="Notifications" title="Notifications"
+            aria-expanded="false" aria-controls="legacyAlerts-{{ notification_surface }}">
+        <svg width="22" height="22" viewBox="0 0 24 24"
+             fill="none" stroke="currentColor" stroke-width="1.6"
+             stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9"/>
+            <path d="M10 21h4"/>
+        </svg>
+        <span class="legacy-alert-badge" data-alert-badge hidden aria-hidden="true"></span>
+    </button>
+    <section class="legacy-alert-panel" id="legacyAlerts-{{ notification_surface }}"
+             aria-label="Notifications" data-alert-panel hidden>
+        <header class="legacy-alert-heading">
+            <h2>Notifications</h2>
+            <button type="button" class="legacy-alert-close" aria-label="Close notifications" data-alert-close>×</button>
+        </header>
+        <p class="legacy-alert-status" data-alert-status role="status">Loading notifications…</p>
+        <div class="legacy-alert-group">
+            <a class="legacy-alert-category" href="{{ url_for('private_messages_pages.messages_page') }}">
+                <span class="legacy-alert-icon">{{ nav_icon("chat") }}</span>
+                <span>Messages</span><span class="legacy-alert-count" data-alert-message-count hidden></span>
+            </a>
+            <div data-alert-messages class="legacy-alert-items"></div>
+        </div>
+        <div class="legacy-alert-group">
+            <a class="legacy-alert-category" href="{{ url_for('friends_page', category='incoming') }}">
+                <span class="legacy-alert-icon">{{ nav_icon("friends") }}</span>
+                <span>Friend requests</span><span class="legacy-alert-count" data-alert-request-count hidden></span>
+            </a>
+            <div data-alert-requests class="legacy-alert-items"></div>
+        </div>
+    </section>
+</div>
+{% endif %}

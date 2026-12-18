@@ -244,6 +244,7 @@ def enqueue_friend_guidance_job(
     """Queue an authorized visitor Guidance request."""
 
     from friend_guidance_consent import load_guidance_accounts
+    from account_blocks_db import lock_account_pair
 
     if not isinstance(question, str):
         raise ValueError("Invalid Guidance question.")
@@ -259,6 +260,7 @@ def enqueue_friend_guidance_job(
         with connection.transaction():
             with connection.cursor() as cursor:
 
+                lock_account_pair(cursor, viewer_id, friend_id)
                 accounts = load_guidance_accounts(
                     cursor,
                     viewer_id,
@@ -279,9 +281,10 @@ def enqueue_friend_guidance_job(
                         owner_id,
                         profile_id,
                         friend_id,
-                        question
+                        question,
+                        created_utc
                     )
-                    VALUES (%s, %s, %s, %s, %s)
+                    VALUES (%s, %s, %s, %s, %s, clock_timestamp())
                     RETURNING id, status, created_utc
                 """, (
                     job_id,
@@ -339,6 +342,12 @@ def get_friend_guidance_job(
                   AND owner_id = %s
                   AND profile_id = %s
                   AND friend_id = %s
+                  AND NOT EXISTS (
+                      SELECT 1 FROM account_blocks ab
+                      WHERE ab.blocked_utc >= guidance_jobs.created_utc
+                        AND ((ab.blocker_id = guidance_jobs.owner_id AND ab.blocked_id = guidance_jobs.friend_id)
+                          OR (ab.blocker_id = guidance_jobs.friend_id AND ab.blocked_id = guidance_jobs.owner_id))
+                  )
             """, (
                 job_id,
                 viewer_id,
@@ -406,6 +415,12 @@ def list_friend_guidance_jobs(
                 WHERE j.owner_id = %s
                   AND j.profile_id = %s
                   AND j.friend_id = %s
+                  AND NOT EXISTS (
+                      SELECT 1 FROM account_blocks ab
+                      WHERE ab.blocked_utc >= j.created_utc
+                        AND ((ab.blocker_id = j.owner_id AND ab.blocked_id = j.friend_id)
+                          OR (ab.blocker_id = j.friend_id AND ab.blocked_id = j.owner_id))
+                  )
                   AND (
                       %s::text IS NULL
                       OR (j.created_utc, j.id) < (
@@ -415,6 +430,12 @@ def list_friend_guidance_jobs(
                             AND b.owner_id = j.owner_id
                             AND b.profile_id = j.profile_id
                             AND b.friend_id = j.friend_id
+                            AND NOT EXISTS (
+                                SELECT 1 FROM account_blocks ab
+                                WHERE ab.blocked_utc >= b.created_utc
+                                  AND ((ab.blocker_id = b.owner_id AND ab.blocked_id = b.friend_id)
+                                    OR (ab.blocker_id = b.friend_id AND ab.blocked_id = b.owner_id))
+                            )
                       )
                   )
                 ORDER BY j.created_utc DESC, j.id DESC
@@ -489,6 +510,12 @@ def load_friend_conversation_context(
                   AND owner_id = %s
                   AND profile_id = %s
                   AND friend_id = %s
+                  AND NOT EXISTS (
+                      SELECT 1 FROM account_blocks ab
+                      WHERE ab.blocked_utc >= guidance_jobs.created_utc
+                        AND ((ab.blocker_id = guidance_jobs.owner_id AND ab.blocked_id = guidance_jobs.friend_id)
+                          OR (ab.blocker_id = guidance_jobs.friend_id AND ab.blocked_id = guidance_jobs.owner_id))
+                  )
                   AND status = 'running'
             """, (
                 job_id,
@@ -510,6 +537,12 @@ def load_friend_conversation_context(
                 WHERE j.owner_id = %s
                   AND j.profile_id = %s
                   AND j.friend_id = %s
+                  AND NOT EXISTS (
+                      SELECT 1 FROM account_blocks ab
+                      WHERE ab.blocked_utc >= j.created_utc
+                        AND ((ab.blocker_id = j.owner_id AND ab.blocked_id = j.friend_id)
+                          OR (ab.blocker_id = j.friend_id AND ab.blocked_id = j.owner_id))
+                  )
                   AND j.status = 'completed'
                   AND j.answer IS NOT NULL
                   AND j.completed_utc <= %s

@@ -38,6 +38,11 @@
             Privacy and consent
         </a>
 
+        <a href="{{ url_for('account_blocks_pages.blocked_users_page') }}">
+            {{ nav_icon("lock") }}
+            Blocked users
+        </a>
+
         <a href="#guidance-perspective">
             {{ nav_icon("settings") }}
             Guidance perspective
@@ -61,6 +66,7 @@
                 <div class="section-heading">
                     <h2>Privacy &amp; settings</h2>
                 </div>
+                <p><a href="{{ url_for('account_blocks_pages.blocked_users_page') }}">Manage blocked users</a></p>
 
                 <details class="dashboard-details"
                          open>
