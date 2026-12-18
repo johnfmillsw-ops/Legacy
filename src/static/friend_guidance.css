@@ -143,3 +143,24 @@
         font-size: 16px;
     }
 }
+
+/* Optional, explicitly requested voice playback; ordinary text remains visible. */
+.friend-guidance-voice-note {
+    margin: 0 0 1rem;
+    padding: 0.75rem 0;
+    font-size: 0.85rem;
+}
+.friend-guidance-voice-note p {
+    margin: 0.35rem 0 0;
+}
+.friend-guidance-voice {
+    margin-top: 0.65rem;
+}
+.friend-guidance-voice [data-voice-status] {
+    font-size: 0.8rem;
+    margin-top: 0.35rem;
+}
+.friend-guidance-voice .friends-button:disabled {
+    opacity: 0.5;
+    cursor: default;
+}

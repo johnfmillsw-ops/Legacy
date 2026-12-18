@@ -4,7 +4,7 @@
 {% block title %}Legacy — Guidance{% endblock %}
 
 {% block head %}
-<link rel="stylesheet" href="{{ url_for('static', filename='guidance_editorial.css') }}?v=ecdfdbdaa50c">
+<link rel="stylesheet" href="{{ url_for('static', filename='guidance_editorial.css') }}?v=text-only-1">
 {% endblock %}
 
 {% block content %}
@@ -86,12 +86,6 @@
                 fill="currentColor"
                 stroke="none"/>
 
-    {% elif name == "speaker" %}
-
-        <path d="M11 5 6 9H3v6h3l5 4z"/>
-        <path d="M15 9a4 4 0 0 1 0 6"/>
-        <path d="M18 5a10 10 0 0 1 0 14"/>
-
     {% endif %}
 
 </svg>
@@ -132,8 +126,6 @@
 
             <section class="guidance-conversation"
                      id="ownerGuidanceConversation"
-                     data-voice-enabled="{{ 'true' if voice_enabled else 'false' }}"
-                     data-voice-endpoint="{{ url_for('guidance_speak') }}"
                      aria-label="Guidance conversation">
 
                 <button type="button" id="guidanceOlder"
@@ -172,58 +164,6 @@
 
                             <div class="guidance-answer-content"
                                  id="legacyAnswer">{{ answer }}</div>
-
-
-                            {% if voice_enabled and voice_token %}
-
-                            <div id="legacyPlayback"
-                                 class="guidance-playback"
-                                 data-endpoint="{{ url_for('guidance_speak') }}"
-                                 data-token="{{ voice_token }}">
-
-                                <div class="guidance-playback-controls">
-
-                                    <button type="button"
-                                            id="legacySpeak"
-                                            class="legacy-button"
-                                            aria-describedby="legacyVoiceDisclosure"
-                                            style="color:var(--accent)!important;">
-
-                                        {{ guidance_icon("speaker") }}
-
-                                        <span id="legacySpeakLabel">
-                                            Read aloud
-                                        </span>
-
-                                    </button>
-
-                                    <button type="button"
-                                            id="legacyStop"
-                                            class="legacy-button"
-                                            disabled>
-
-                                        Stop
-
-                                    </button>
-
-                                </div>
-
-                                <div id="legacySpeechStatus"
-                                     class="guidance-speech-status"
-                                     role="status"
-                                     aria-live="polite">
-                                </div>
-
-                                <div id="legacyVoiceDisclosure"
-                                     class="guidance-voice-disclosure">
-                                    Read aloud sends this response
-                                    to ElevenLabs for voice synthesis.
-                                </div>
-
-                            </div>
-
-                            {% endif %}
-
 
                             <div class="guidance-answer-note">
 
@@ -360,28 +300,6 @@
                             <div class="guidance-answer-content"
                                  data-owner-answer aria-live="polite"></div>
                             <div data-owner-actions></div>
-                            <div class="guidance-playback" data-owner-playback
-                                 style="display:none">
-                                <div class="guidance-playback-controls">
-                                    <button type="button" class="legacy-button"
-                                            data-owner-speak
-                                            style="color:var(--accent)!important;">
-                                        {{ guidance_icon("speaker") }}
-                                        <span data-owner-speak-label>Read aloud</span>
-                                    </button>
-                                    <button type="button" class="legacy-button"
-                                            data-owner-stop disabled>
-                                        Stop
-                                    </button>
-                                </div>
-                                <div class="guidance-speech-status"
-                                     data-owner-speech-status role="status"
-                                     aria-live="polite"></div>
-                                <div class="guidance-voice-disclosure">
-                                    Read aloud sends this response
-                                    to ElevenLabs for voice synthesis.
-                                </div>
-                            </div>
                             <div class="guidance-answer-note">
                                 AI-generated guidance based on the available
                                 personal knowledge. It may not fully represent
@@ -468,6 +386,6 @@
 
 {% block scripts %}
 <script defer
-        src="{{ url_for('static', filename='owner_guidance.js') }}?v=conversation-1">
+        src="{{ url_for('static', filename='owner_guidance.js') }}?v=text-only-1">
 </script>
 {% endblock %}

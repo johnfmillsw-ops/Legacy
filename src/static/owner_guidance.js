@@ -14,8 +14,6 @@
 
     const loadingText = loading.lastElementChild;
     const csrf = form.querySelector('input[name="_csrf_token"]').value;
-    const voiceEnabled = conversation.dataset.voiceEnabled === "true";
-    const voiceEndpoint = conversation.dataset.voiceEndpoint;
     const focusId = new URLSearchParams(window.location.search).get("job");
     const fallback = Array.from(conversation.querySelectorAll("[data-guidance-fallback]"));
     const jobs = new Map();
@@ -116,148 +114,6 @@
         });
     }
 
-    /* One player at a time. Keep the existing signed-token voice endpoint,
-       consent disclosure, pause/resume/replay and cleanup behavior. */
-    const audio = new Audio();
-    audio.preload = "none";
-    let voice = null;
-    let audioUrl = null;
-    let voiceState = "idle";
-    let voiceGeneration = 0;
-
-    function voiceControls(state, message = "") {
-        voiceState = state;
-        if (!voice) return;
-        voice.label.textContent = state === "loading" ? "Preparing voice..." :
-            state === "playing" ? "Pause" :
-            state === "paused" ? "Resume" :
-            audioUrl ? "Play again" : "Read aloud";
-        voice.speak.disabled = state === "loading";
-        voice.stop.disabled = state === "idle" || state === "loading";
-        voice.status.textContent = message;
-    }
-
-    function clearVoice() {
-        voiceGeneration++;
-        audio.pause();
-        audio.removeAttribute("src");
-        audio.load();
-        if (audioUrl) URL.revokeObjectURL(audioUrl);
-        audioUrl = null;
-        voiceControls("idle");
-        voice = null;
-    }
-
-    async function playAudio(generation) {
-        try {
-            await audio.play();
-            if (generation !== voiceGeneration || !voice) return;
-            voiceControls("playing", "Reading aloud...");
-        } catch (_) {
-            if (generation === voiceGeneration && voice) {
-                voiceControls("idle", "Audio is ready. Press Play again.");
-            }
-        }
-    }
-
-    async function chooseVoice(player) {
-        if (voice === player && voiceState === "loading") return;
-        if (voice !== player) {
-            clearVoice();
-            voice = player;
-        }
-        if (voiceState === "playing") {
-            voiceGeneration++;
-            audio.pause();
-            voiceControls("paused", "Playback paused.");
-            return;
-        }
-        if (voiceState === "paused") {
-            await playAudio(++voiceGeneration);
-            return;
-        }
-        if (audioUrl) {
-            audio.currentTime = 0;
-            await playAudio(++voiceGeneration);
-            return;
-        }
-
-        const generation = ++voiceGeneration;
-        voiceControls("loading", "Preparing voice...");
-        try {
-            let token = player.fallbackToken;
-            if (player.jobId) {
-                const details = await requestJson(
-                    "/api/guidance/jobs/" + encodeURIComponent(player.jobId)
-                );
-                token = details.voice_token;
-            }
-            if (!token) throw new Error("Voice playback is unavailable.");
-            if (generation !== voiceGeneration || voice !== player) return;
-
-            const body = new URLSearchParams({
-                _csrf_token: csrf,
-                voice_token: token,
-                voice_consent: "yes",
-            });
-            const response = await fetch(voiceEndpoint, {
-                method: "POST",
-                credentials: "same-origin",
-                cache: "no-store",
-                body,
-            });
-            if (!response.ok || response.redirected) {
-                if (response.status === 403) throw new Error("Voice playback is unavailable.");
-                if (response.status === 400) throw new Error("This response cannot be played aloud.");
-                if (response.status === 429) throw new Error("Voice playback is temporarily unavailable.");
-                throw new Error("Unable to prepare voice. Please try again later.");
-            }
-            if (!(response.headers.get("Content-Type") || "").includes("audio/mpeg")) {
-                throw new Error("Unable to load voice playback.");
-            }
-            const blob = await response.blob();
-            if (generation !== voiceGeneration || voice !== player) return;
-            audioUrl = URL.createObjectURL(blob);
-            audio.src = audioUrl;
-            await playAudio(generation);
-        } catch (error) {
-            if (generation === voiceGeneration && voice === player) {
-                voiceControls("idle", error.message || "Voice playback unavailable.");
-            }
-        }
-    }
-
-    function wireVoice(controls, jobId, fallbackToken = null) {
-        if (!controls || controls.dataset.voiceBound === "true") return;
-        const player = {
-            controls, jobId, fallbackToken,
-            speak: controls.querySelector("[data-owner-speak], #legacySpeak"),
-            label: controls.querySelector("[data-owner-speak-label], #legacySpeakLabel"),
-            stop: controls.querySelector("[data-owner-stop], #legacyStop"),
-            status: controls.querySelector("[data-owner-speech-status], #legacySpeechStatus"),
-        };
-        if (!player.speak || !player.label || !player.stop || !player.status) return;
-        controls.dataset.voiceBound = "true";
-        player.speak.addEventListener("click", () => void chooseVoice(player));
-        player.stop.addEventListener("click", () => {
-            if (voice !== player) return;
-            voiceGeneration++;
-            audio.pause();
-            if (audioUrl) audio.currentTime = 0;
-            voiceControls("idle");
-        });
-    }
-
-    audio.addEventListener("ended", () => {
-        if (voice) voiceControls("idle", "Playback complete.");
-    });
-    audio.addEventListener("error", () => {
-        if (voice && voiceState !== "loading") voiceControls("idle", "Unable to play the generated audio.");
-    });
-    window.addEventListener("pagehide", clearVoice);
-    const fallbackPlayer = document.getElementById("legacyPlayback");
-    if (fallbackPlayer) wireVoice(fallbackPlayer, focusId, fallbackPlayer.dataset.token);
-
     function renderCollections(target, job) {
         target.replaceChildren();
         collectionsFor(job).forEach(collection => {
@@ -292,7 +148,6 @@
             question: user.querySelector("[data-owner-question]"),
             body: answer.querySelector("[data-owner-answer]"),
             actions: answer.querySelector("[data-owner-actions]"),
-            playback: answer.querySelector("[data-owner-playback]"),
             painted: null,
         };
         nodes.set(job.id, item);
@@ -311,12 +166,6 @@
                 (job.error_message || "Guidance could not complete your request. Please try again.") :
                 (job.status === "queued" ? "Waiting for Legacy..." : "Exploring your question...");
         renderCollections(item.actions, job);
-
-        const canPlay = voiceEnabled && job.status === "completed" &&
-            typeof job.answer === "string" && job.answer.trim().length > 0 &&
-            job.answer.trim().length <= 4000;
-        item.playback.style.display = canPlay ? "" : "none";
-        if (canPlay) wireVoice(item.playback, job.id);
     }
 
     function chronological(a, b) {
@@ -366,7 +215,6 @@
 
         arrange();
         if (focusId && jobs.has(focusId) && !fallbackRemoved) {
-            if (voice && fallback.some(node => node.contains(voice.controls))) clearVoice();
             fallback.forEach(node => node.remove());
             fallbackRemoved = true;
         }

@@ -31,7 +31,6 @@ from flask import (
 )
 
 from flask_login import login_required, current_user
-from itsdangerous import URLSafeTimedSerializer, BadData
 
 from auth import initialize_auth, csrf_token
 
@@ -47,8 +46,7 @@ from database import (
 from storage import save_upload
 from questions import QUESTIONS
 from guidance import generate_guidance_response
-from voice_access import voice_playback_allowed
-from voice_synthesis import synthesize_voice
+from voice_access import friend_voice_offer, play_friend_guidance
 from exporter import render_summary_md
 from summarizer import (
     update_core_summary,
@@ -611,11 +609,22 @@ def friend_legacy_page(friend_id):
     if record is None:
         return redirect(url_for("index"))
 
+    # Read voice availability only for the configured pilot. Missing voice
+    # tables or configuration cannot interrupt a friend's ordinary text page.
+    try:
+        voice_offer = friend_voice_offer(
+            current_user.id, friend_id, friend.get("profile_id")
+        )
+    except Exception:
+        app.logger.warning("Voice offer unavailable.")
+        voice_offer = None
+
     response = app.make_response(
         render_template(
             "friend_legacy.html",
             subject=record["display_name"],
             friend=friend,
+            voice_offer=voice_offer,
         )
     )
 
@@ -1395,33 +1404,12 @@ def owner_guidance_job_detail(job_id):
             "error": "Conversation request not found.",
         }), 404
 
-    # Create a fresh, owner-bound voice token only for an authorized
-    # completed response. /guidance/speak still performs its own checks.
-    voice_token = None
-    consent = record.get("consent")
     answer = job.get("answer")
-    if (
-        job["status"] == "completed"
-        and isinstance(answer, str)
-        and 0 < len(answer.strip()) <= 4000
-        and isinstance(consent, dict)
-        and remote_allowed({"consent": consent})
-        and voice_playback_allowed(current_user.id, record["id"])
-    ):
-        voice_token = URLSafeTimedSerializer(
-            app.secret_key,
-            salt="legacy-voice",
-        ).dumps({
-            "owner_id": current_user.id,
-            "profile_id": record["id"],
-            "text": answer,
-        })
 
     response = jsonify({
         "success": True,
         "job": public_owner_job(job),
         "answer": answer,
-        "voice_token": voice_token,
     })
     response.headers["Cache-Control"] = "private, no-store"
     return response
@@ -1873,12 +1861,6 @@ def guidance():
 
     profile = load_or_create(record)
 
-    voice_enabled = voice_playback_allowed(
-        current_user.id,
-        record["id"],
-    )
-
-
     job_id = request.args.get("job", "").strip()
 
     if request.method == "GET" and job_id:
@@ -1915,25 +1897,11 @@ def guidance():
             return redirect(url_for("guidance"))
 
         answer = job["answer"]
-        voice_token = None
-
-        if voice_enabled and answer and remote_allowed(profile):
-            voice_token = URLSafeTimedSerializer(
-                app.secret_key,
-                salt="legacy-voice",
-            ).dumps({
-                "owner_id": current_user.id,
-                "profile_id": record["id"],
-                "text": answer,
-            })
-
         response = render_template(
             "guidance.html",
             subject=record["display_name"],
             answer=answer,
             question=job["question"],
-            voice_enabled=voice_enabled,
-            voice_token=voice_token,
         )
 
         acknowledge_guidance_job(
@@ -1996,26 +1964,11 @@ def guidance():
 
             save_profile(record, profile)
 
-            voice_token = None
-
-            if voice_enabled:
-
-                voice_token = URLSafeTimedSerializer(
-                    app.secret_key,
-                    salt="legacy-voice",
-                ).dumps({
-                    "owner_id": current_user.id,
-                    "profile_id": record["id"],
-                    "text": generated["answer"],
-                })
-
             return render_template(
                 "guidance.html",
                 subject=record["display_name"],
                 answer=generated["answer"],
                 question=question,
-                voice_enabled=voice_enabled,
-                voice_token=voice_token,
             )
 
         except Exception:
@@ -2036,104 +1989,66 @@ def guidance():
         subject=record["display_name"],
         answer=None,
         question=None,
-        voice_enabled=voice_enabled,
-        voice_token=None,
     )
 
 
 # --------------------------------------------------
-# ElevenLabs voice playback
+# Visitor voice playback. Never accepts client-supplied speech text.
 # --------------------------------------------------
 
-@app.route("/guidance/speak", methods=["POST"])
+@app.post("/api/friends/<friend_id>/guidance/jobs/<job_id>/speak")
 @login_required
-def guidance_speak():
+def friend_guidance_speak(friend_id, job_id):
 
-    record = active_profile()
+    from flask import jsonify
+    from voice_credits import ListenerCreditsExceeded
+    from voice_profiles import VoiceAllowanceExceeded
 
-    if record is None:
-        abort(403)
+    def error(message, status, *, refresh_credits=False):
+        response = jsonify({"success": False, "error": message})
+        response.headers["Cache-Control"] = "private, no-store"
+        if refresh_credits:
+            try:
+                from database import database_connection
+                from voice_credits import listener_credit_balance
+                with database_connection() as connection:
+                    remaining = listener_credit_balance(connection, current_user.id)
+                response.headers["X-Legacy-Voice-Credits-Remaining"] = str(remaining)
+            except Exception:
+                pass  # Preserve the original error; no automatic retry.
+        return response, status
 
-    if not voice_playback_allowed(
-        current_user.id,
-        record["id"],
-    ):
-        abort(403)
-
-    profile = load_or_create(record)
-
-    if not remote_allowed(profile):
-        abort(403)
-
-    if request.form.get("voice_consent") != "yes":
-        abort(403)
-
-    token = request.form.get("voice_token", "")
-
-    if not token or len(token) > 20000:
-        abort(400)
+    record = active_display_profile(validated=True)
+    if record is None or request.form.get("voice_consent") != "yes":
+        return error("Voice access denied.", 403)
 
     try:
-
-        payload = URLSafeTimedSerializer(
-            app.secret_key,
-            salt="legacy-voice",
-        ).loads(
-            token,
-            max_age=1800,
+        audio, credits = play_friend_guidance(
+            current_user.id, record["id"], friend_id, job_id,
         )
-
-    except BadData:
-
-        abort(403)
-
-    if not isinstance(payload, dict):
-        abort(403)
-
-    if (
-        payload.get("owner_id") != current_user.id
-        or payload.get("profile_id") != record["id"]
-    ):
-        abort(403)
-
-    text = payload.get("text")
-
-    if not isinstance(text, str):
-        abort(400)
-
-    if not text.strip() or len(text.strip()) > 4000:
-        abort(400)
-
-    try:
-
-        audio = synthesize_voice(
-            text,
-            current_user.id,
-            record["id"],
-        )
-
-        return send_file(
-            BytesIO(audio),
-            mimetype="audio/mpeg",
-            as_attachment=False,
-            download_name="legacy-guidance.mp3",
-        )
-
-    except ValueError:
-
-        abort(400)
-
+    except ListenerCreditsExceeded:
+        return error("Not enough of your voice credits.", 402, refresh_credits=True)
+    except VoiceAllowanceExceeded:
+        return error("This voice has reached its monthly playback limit.", 429)
     except PermissionError:
-
-        abort(403)
-
+        return error("Voice access denied.", 403)
+    except ValueError:
+        return error("This response cannot be played aloud.", 400)
     except Exception:
+        app.logger.warning("Friend voice synthesis unavailable.")
+        return error("Audio unavailable. An attempted generation may have used credits.",
+                     502, refresh_credits=True)
 
-        app.logger.warning(
-            "Voice synthesis failed."
-        )
-
-        abort(502)
+    response = send_file(
+        BytesIO(audio),
+        mimetype="audio/mpeg",
+        as_attachment=False,
+        download_name="legacy-guidance.mp3",
+        max_age=0,
+    )
+    response.headers["Cache-Control"] = "private, no-store"
+    response.headers["X-Legacy-Voice-Credits-Remaining"] = str(credits)
+    return response
 
 
 # --------------------------------------------------

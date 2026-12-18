@@ -12,7 +12,7 @@
       href="{{ url_for('static', filename='friends.css') }}?v=1">
 
 <link rel="stylesheet"
-      href="{{ url_for('static', filename='friend_guidance.css') }}?v=1">
+      href="{{ url_for('static', filename='friend_guidance.css') }}?v=voice-routing-1">
 {% endblock %}
 
 {% block content %}
@@ -83,7 +83,9 @@
              data-friend-id="{{ friend.user_id }}"
              data-subject-name="{{ friend.display_name }}"
              data-submit-url="{{ url_for('submit_friend_guidance_job', friend_id=friend.user_id) }}"
-             data-history-url="{{ url_for('friend_guidance_history', friend_id=friend.user_id) }}">
+             data-history-url="{{ url_for('friend_guidance_history', friend_id=friend.user_id) }}"
+             data-voice-enabled="{{ 'true' if voice_offer is defined and voice_offer is not none else 'false' }}"
+             {% if voice_offer is defined and voice_offer is not none %}data-voice-credits="{{ voice_offer.credits }}"{% endif %}>
 
             <p class="friend-guidance-intro">
                 Explore {{ friend.display_name }}'s experiences,
@@ -103,6 +105,24 @@
                     informed by their authorized Legacy.
                     Responses may not perfectly reflect their views.
                 </div>
+
+                {% if voice_offer is defined and voice_offer is not none %}
+                <div class="friend-guidance-voice-note">
+                    <span>Your voice credits: <strong id="friendVoiceCredits">{{ voice_offer.credits }}</strong></span>
+                    <p>Reading the text uses no voice credits. Read aloud uses your own credits and sends the completed response to ElevenLabs to generate an AI version of {{ friend.display_name }}'s voice. Replaying the current audio uses no additional credits.</p>
+                </div>
+                <template id="friendGuidancePlaybackTemplate">
+                    <div class="friend-guidance-voice">
+                        <div class="friend-guidance-actions">
+                            <button type="button" class="friends-button" data-voice-play>
+                                <span data-voice-label>Read aloud</span>
+                            </button>
+                            <button type="button" class="friends-button" data-voice-stop disabled>Stop</button>
+                        </div>
+                        <div data-voice-status role="status" aria-live="polite"></div>
+                    </div>
+                </template>
+                {% endif %}
 
                 <div id="friendGuidanceMessages"
                      class="friend-guidance-messages"
@@ -534,8 +554,9 @@
         src="{{ url_for('static', filename='shared_memories.js') }}?v=2">
 </script>
 
+<script defer src="{{ url_for('static', filename='guidance_audio.js') }}?v=friend-only-1"></script>
 <script defer
-        src="{{ url_for('static', filename='friend_guidance.js') }}?v=1">
+        src="{{ url_for('static', filename='friend_guidance.js') }}?v=friend-only-1">
 </script>
 
 {% endblock %}

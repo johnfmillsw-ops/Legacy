@@ -38,6 +38,14 @@
     const subject = world.dataset.subjectName;
     const submitUrl = world.dataset.submitUrl;
     const historyUrl = world.dataset.historyUrl;
+    const voiceTemplate = document.getElementById("friendGuidancePlaybackTemplate");
+    const voiceCredits = document.getElementById("friendVoiceCredits");
+    const voicePlayer = world.dataset.voiceEnabled === "true" && voiceTemplate &&
+        window.LegacyGuidanceAudio?.create({
+            csrf: form.querySelector('[name="_csrf_token"]').value,
+            credits: Number(world.dataset.voiceCredits),
+            onCredits: remaining => { if (voiceCredits) voiceCredits.textContent = String(remaining); },
+        });
 
     const jobs = new Map();
 
@@ -70,7 +78,7 @@
         );
     }
 
-    function addMessage(author, content, type) {
+    function addMessage(author, content, type, voiceJob = null) {
         const article = document.createElement("article");
 
         article.className =
@@ -93,6 +101,15 @@
 
         article.append(heading, body);
         messages.appendChild(article);
+        if (voicePlayer && voiceJob && typeof content === "string" &&
+            content.trim() && Array.from(content.trim()).length <= 4000) {
+            const controls = voiceTemplate.content.firstElementChild.cloneNode(true);
+            article.appendChild(controls);
+            voicePlayer.bind(controls, voiceJob.id, {
+                text: content,
+                endpoint: submitUrl + "/" + encodeURIComponent(voiceJob.id) + "/speak",
+            });
+        }
     }
 
     function renderConversation() {
@@ -116,7 +133,8 @@
                 addMessage(
                     subject + " · Legacy",
                     job.answer,
-                    "legacy"
+                    "legacy",
+                    job
                 );
             }
 
@@ -130,6 +148,7 @@
             }
         }
 
+        if (voicePlayer) voicePlayer.prune();
         messages.scrollTop = messages.scrollHeight;
 
         updateControls();
@@ -148,7 +167,9 @@
         stopPolling();
 
         jobs.clear();
+        if (voicePlayer) voicePlayer.clear();
         messages.replaceChildren();
+        if (voicePlayer) voicePlayer.prune();
 
         setStatus(message);
         updateControls();
