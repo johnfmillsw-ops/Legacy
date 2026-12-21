@@ -159,115 +159,38 @@ def build_conversation_retrieval_query(
     )[:4000]
 
 
-def prepare_friend_guidance_context(
-    viewer_id,
-    friend_id,
-    question,
-    conversation_history=None,
-):
-    """Assemble temporary context for the existing Guidance engine."""
-
+def load_authorized_friend_profile(viewer_id, friend_id):
+    """Read the same account profile used by Owner Guidance, after authorization."""
     from database import database_connection
     from friend_guidance_consent import load_guidance_accounts
-    from friend_guidance_identity import (
-        load_friend_personality_context,
-        load_friend_cognitive_context,
-    )
 
-    if not isinstance(question, str):
-        raise ValueError("A question is required.")
+    with database_connection() as connection:
+        with connection.cursor() as cursor:
+            cursor.execute(
+                "SET TRANSACTION ISOLATION LEVEL REPEATABLE READ READ ONLY"
+            )
+            accounts = load_guidance_accounts(cursor, viewer_id, friend_id)
+            if accounts is None:
+                raise PermissionError("Friend Guidance is not authorized.")
 
-    question = question.strip()
+            cursor.execute("""
+                SELECT profile_data
+                FROM profiles
+                WHERE id = %s AND owner_id = %s
+            """, (accounts["owner_profile_id"], friend_id))
+            row = cursor.fetchone()
+            profile = row["profile_data"] if row else None
+            if not isinstance(profile, dict) or not profile:
+                raise RuntimeError("Profile data unavailable.")
+            meta = profile.get("meta", {})
+            if (
+                not isinstance(meta, dict)
+                or meta.get("owner_id") != friend_id
+                or meta.get("profile_id") != accounts["owner_profile_id"]
+            ):
+                raise PermissionError("Profile identity mismatch.")
 
-    if not question or len(question) > 4000:
-        raise ValueError("Invalid question length.")
-
-    def authorized_accounts():
-
-        with database_connection() as connection:
-            with connection.cursor() as cursor:
-
-                cursor.execute("SET TRANSACTION READ ONLY")
-
-                accounts = load_guidance_accounts(
-                    cursor,
-                    viewer_id,
-                    friend_id,
-                )
-
-                if accounts is None:
-                    raise PermissionError(
-                        "Friend Guidance is not authorized."
-                    )
-
-                return accounts
-
-    accounts = authorized_accounts()
-
-    personality = load_friend_personality_context(
-        viewer_id,
-        friend_id,
-    )
-
-    # Cognitive and personality models remain independent
-    # architectural inputs to the same Guidance intelligence.
-    cognitive = load_friend_cognitive_context(
-        viewer_id,
-        friend_id,
-    )
-
-    retrieval_query = build_conversation_retrieval_query(
-        question,
-        conversation_history,
-    )
-
-    # Friends see the full memory bank still in the AI model.
-    # Owner retrieval already excludes anything restricted
-    # via allow_ai_processing / ai_preference.
-    from guidance import (
-        retrieve_document_evidence,
-        retrieve_approved_memories,
-    )
-
-    document_evidence = retrieve_document_evidence(
-        profile_id=accounts["owner_profile_id"],
-        owner_id=friend_id,
-        question=retrieval_query,
-        limit=5,
-    )
-
-    approved_memories = retrieve_approved_memories(
-        profile_id=accounts["owner_profile_id"],
-        owner_id=friend_id,
-        question=retrieval_query,
-        limit=5,
-    )
-
-    evidence = approved_memories + document_evidence
-
-    current = authorized_accounts()
-
-    if current != accounts:
-        raise PermissionError(
-            "Friend Guidance authorization changed."
-        )
-
-    identity_context = personality
-
-    return {
-        "subject_name": accounts["author"],
-        "question": question,
-        "baseline_principles": [],
-        "evidence": evidence,
-        "profile": {
-            "guidance_perspective": (
-                accounts["guidance_perspective"]
-            ),
-            "entries": [],
-        },
-        "identity_context": identity_context,
-        "cognitive_context": cognitive,
-    }
+    return accounts, profile
 
 
 def generate_friend_guidance_response(
@@ -276,72 +199,43 @@ def generate_friend_guidance_response(
     question,
     conversation_history=None,
 ):
-    """Use the existing Guidance engine for an authorized visitor.
+    """Run Owner Guidance with visitor perspective and no account actions."""
+    from guidance import generate_guidance_response
+    from database import database_connection
+    from friend_guidance_consent import load_guidance_accounts
 
-    Visitor conversations do not modify the account holder's
-    memories, personality, or cognitive assessments.
-    """
+    if not isinstance(question, str):
+        raise ValueError("A question is required.")
+    question = question.strip()
+    if not question or len(question) > 4000:
+        raise ValueError("Invalid question length.")
 
-    from llm import generate_guidance_llm
-
-    context = prepare_friend_guidance_context(
-        viewer_id,
-        friend_id,
-        question,
+    accounts, profile = load_authorized_friend_profile(viewer_id, friend_id)
+    generated = generate_guidance_response(
+        profile=profile,
+        question=question,
+        k=3,
+        profile_id=accounts["owner_profile_id"],
+        owner_id=friend_id,
         conversation_history=conversation_history,
+        visitor_id=viewer_id,
     )
 
-    conversation_parts = []
+    # Retain the existing authorization check before returning any answer.
+    # This adapter never writes the profile or persists retrieved evidence.
+    with database_connection() as connection:
+        with connection.cursor() as cursor:
+            cursor.execute("SET TRANSACTION READ ONLY")
+            current = load_guidance_accounts(cursor, viewer_id, friend_id)
+            if current != accounts:
+                raise PermissionError("Friend Guidance authorization changed.")
 
-    for exchange in (conversation_history or [])[-6:]:
-
-        if not isinstance(exchange, dict):
-            continue
-
-        previous_question = exchange.get("question")
-        previous_answer = exchange.get("answer")
-
-        if not isinstance(previous_question, str):
-            continue
-
-        if not isinstance(previous_answer, str):
-            continue
-
-        if not previous_question.strip():
-            continue
-
-        if not previous_answer.strip():
-            continue
-
-        conversation_parts.append(
-            "Visitor: " + previous_question.strip()[:1200]
-            + "\nLegacy: " + previous_answer.strip()[:1800]
-        )
-
-    conversation_context = "\n\n".join(
-        conversation_parts
-    )
-
-    answer = generate_guidance_llm(
-        subject_name=context["subject_name"],
-        question=context["question"],
-        baseline_principles=context["baseline_principles"],
-        evidence=context["evidence"],
-        profile=context["profile"],
-        identity_context=context["identity_context"],
-        cognitive_context=context["cognitive_context"],
-        action_handler=None,
-        conversation_context=conversation_context,
-        communication_perspective="first_person",
-    )
-
+    answer = generated.get("answer")
     if not isinstance(answer, str) or not answer.strip():
-        raise RuntimeError(
-            "Guidance returned an empty response."
-        )
+        raise RuntimeError("Guidance returned an empty response.")
 
     return {
         "answer": answer.strip(),
-        "subject_name": context["subject_name"],
-        "evidence_count": len(context["evidence"]),
+        "subject_name": accounts["author"],
+        "evidence_count": generated["evidence_count"],
     }

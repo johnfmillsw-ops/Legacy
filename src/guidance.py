@@ -361,7 +361,16 @@ def generate_guidance_response(
     profile_id: str = None,
     owner_id: str = None,
     conversation_history=None,
+    *,
+    visitor_id: str = None,
 ) -> Dict[str, Any]:
+    # Trusted, authorized friend requests use this same engine. The owner
+    # remains the subject and source of knowledge in both modes.
+    if visitor_id is not None and (
+        not profile_id or not owner_id or visitor_id == owner_id
+    ):
+        raise PermissionError("Invalid Friend Guidance identity.")
+
     subject = profile.get(
         "subject", {}
     ).get("display_name", "Unknown")
@@ -379,9 +388,14 @@ def generate_guidance_response(
             question, conversation_history,
         )
 
-    conversation_context = format_owner_conversation_context(
-        conversation_history,
-    )
+    if visitor_id is None:
+        conversation_context = format_owner_conversation_context(
+            conversation_history,
+        )
+    else:
+        conversation_context = format_owner_conversation_context(
+            conversation_history, speaker_label="Visitor",
+        )
 
     # Source 1: Existing interview and profile entries.
     selected = top_k_relevant_entries(
@@ -437,15 +451,24 @@ def generate_guidance_response(
             format_cognitive_model_context,
         )
 
-        cognitive_context = build_cognitive_model_context(
-            profile=profile,
-            profile_id=profile_id,
-            owner_id=owner_id,
-        )
+        if visitor_id is None:
+            cognitive_context = build_cognitive_model_context(
+                profile=profile,
+                profile_id=profile_id,
+                owner_id=owner_id,
+            )
 
-        cognitive_text = format_cognitive_model_context(
-            cognitive_context
-        )
+            cognitive_text = format_cognitive_model_context(
+                cognitive_context
+            )
+        else:
+            # Preserve the existing visitor-only assessment disclosure
+            # and authorization checks; the calculation is the same.
+            from friend_guidance_identity import load_friend_cognitive_context
+
+            cognitive_text = load_friend_cognitive_context(
+                visitor_id, owner_id,
+            )
 
         personality_text = ""
 
@@ -474,7 +497,7 @@ def generate_guidance_response(
 
         action_handler = None
 
-        if profile_id and owner_id:
+        if profile_id and owner_id and visitor_id is None:
 
             def action_handler(plan):
                 nonlocal action_result
@@ -545,6 +568,21 @@ def generate_guidance_response(
                     + "\n".join(descriptions)
                 )
 
+        if visitor_id is not None:
+            # Recheck the existing Friend Guidance authorization immediately
+            # before submitting any evidence to the response generator.
+            from friend_guidance_consent import load_guidance_accounts
+
+            with database_connection() as connection:
+                with connection.cursor() as cursor:
+                    cursor.execute("SET TRANSACTION READ ONLY")
+                    accounts = load_guidance_accounts(cursor, visitor_id, owner_id)
+                    if (
+                        accounts is None
+                        or accounts["owner_profile_id"] != profile_id
+                    ):
+                        raise PermissionError("Friend Guidance authorization changed.")
+
         response_text = generate_guidance_llm(
             subject_name=subject,
             question=question,
@@ -555,7 +593,9 @@ def generate_guidance_response(
             action_handler=action_handler,
             identity_context=personality_text,
             conversation_context=conversation_context,
-            communication_perspective="second_person",
+            communication_perspective=(
+                "second_person" if visitor_id is None else "first_person"
+            ),
         )
 
         if not response_text:
