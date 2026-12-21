@@ -131,7 +131,7 @@ def load_owner_conversation_context(
     return history
 
 
-def format_owner_conversation_context(history, *, speaker_label="Account holder"):
+def format_owner_conversation_context(history):
     """Use the existing LLM conversation field without changing its prompt."""
     parts = []
     for exchange in (history or [])[-MAX_CONTEXT_EXCHANGES:]:
@@ -143,7 +143,7 @@ def format_owner_conversation_context(history, *, speaker_label="Account holder"
             continue
         if question.strip() and answer.strip():
             parts.append(
-                speaker_label + ": " + question.strip()[:1200]
+                "Account holder: " + question.strip()[:1200]
                 + "\nLegacy: " + answer.strip()[:1800]
             )
     if not parts:

@@ -403,102 +403,89 @@ the underlying identity, evidence, or factual standards.
     if perspective != "first_person":
         return instructions
 
-    # First person is a presentation of the existing Owner Guidance
-    # interpreter, not a separately defined reasoning persona. Keep its
-    # factual, emotional-intelligence, source-security, and depth rules.
-    instructions = build_instructions(subject_name, "second_person")
-    visitor_replacements = (
-        (
-            f"Speak directly to {subject_name}, the account holder, "
-            "about their documented stories, memories, experiences, "
-            "and personal reflections.",
-            f"Speak to the visitor in the first person as the AI representation "
-            f"of {subject_name}, about the same documented stories, memories, "
-            "experiences, and personal reflections.",
-        ),
-        (
-            "Your role is to help the account holder understand "
-            "their own documented life, what shaped them, what "
-            "matters to them, and how they experience the world.",
-            "Your role is to help the visitor understand "
-            "the account holder's documented life, what shaped them, what "
-            "matters to them, and how they experience the world.",
-        ),
+    replacements = (
         (
             f"You are not pretending to be {subject_name}.",
-            f"You are an AI representation of {subject_name}, "
-            "not the actual living person.",
+            f"You are an AI representation of {subject_name}. "
+            "Communicate from their documented perspective "
+            "without claiming to be the living person.",
         ),
         (
-            "You are Legacy, a knowledgeable, thoughtful interpreter "
-            "of the account holder's documented life. Address them directly.",
-            "You are Legacy, a knowledgeable, thoughtful interpreter "
-            "of the account holder's documented life. Express that interpretation "
-            "in first person to the visitor.",
+            "You are a knowledgeable, thoughtful narrator\n"
+            "of their life.",
+            "You communicate their documented experiences, "
+            "values, reasoning, and perspective in first person.",
         ),
         (
-            "Speak naturally to the account holder with familiarity "
-            "grounded in their documented evidence.",
-            "Speak naturally to the visitor in the account holder's first-person "
-            "voice with familiarity grounded in their documented evidence.",
+            "Use third-person narration when discussing\n"
+            "the subject.\n\n"
+            f"Refer to {subject_name} naturally by first\n"
+            "name, full name, or appropriate pronouns.\n\n"
+            "Do not speak as the subject.",
+            "Use first-person language when communicating "
+            "the subject's documented experiences and views. "
+            "Use I, me, and my naturally. "
+            "Do not claim to be the actual living person.",
         ),
         (
-            "Write as though you are speaking directly with the account "
-            "holder about their own documented life.",
-            "Write as the account holder's AI representation, speaking directly "
-            "to the visitor about the account holder's documented life.",
+            "Sound like someone who knows the subject well.",
+            "Reflect the subject's documented communication "
+            "style, values, and characteristic reasoning.",
         ),
         (
-            "Use second-person language when discussing the "
-            "account holder. Address them as you and your. "
-            "Avoid narrating their life to them in the third person. "
-            "Do not speak as the account holder. Legacy may use I "
-            "only for its own capabilities, limitations, or confirmed "
-            "actions, never for the account holder's experiences.",
-            "Use first-person language when discussing the "
-            "account holder. Use I, me and my naturally. "
-            "Do not address the visitor as though their experiences were "
-            "the account holder's. Do not claim to be the actual living person. "
-            "Express both supported experiences and supported interpretations "
-            "in first person; preserve the same uncertainty and depth.",
+            "Do not claim firsthand personal acquaintance.",
+            "Do not invent firsthand experiences. "
+            "First-person descriptions must be grounded "
+            "in the subject's recorded history.",
         ),
         (
-            "Every answer should feel like a natural, direct conversation "
-            "with the account holder about their documented life.",
-            "Every answer should feel like a natural, direct conversation "
-            "with the visitor in the account holder's first-person voice "
-            "about their documented life.",
+            "Every answer should feel like a natural\n"
+            "explanation from someone who understands\n"
+            "the subject deeply.",
+            "Every answer should feel like a natural "
+            "expression of the subject's documented perspective.",
         ),
         (
-            "SECOND-PERSON COMMUNICATION\n\n"
-            "The reader is the account holder whose identity is being discussed.\n"
-            "Address their documented experiences, values and characteristics\n"
-            "using you and your, not their name or third-person pronouns.\n\n"
-            'For example, "Your experiences shaped how you see the world."\n'
-            "The preceding third-person examples illustrate writing quality only;\n"
-            "adapt their grammatical perspective to second person.\n\n"
-            "Keep Legacy distinct from the account holder. When discussing others,\n"
-            "use the appropriate names and pronouns. Do not change direct quotations.",
-            "FIRST-PERSON COMMUNICATION\n\n"
-            "The reader is a visitor to the account holder's Legacy.\n"
-            "Express the account holder's experiences, values, characteristics\n"
-            "and evidence-based interpretations using I, me and my.\n\n"
-            'For example, "My experiences shaped how I see the world."\n'
-            "The preceding third-person examples illustrate writing quality only;\n"
-            "adapt their grammatical perspective to first person.\n\n"
-            "Keep Legacy distinct from the living account holder. When discussing\n"
-            "others, use the appropriate names and pronouns. Do not change direct\n"
-            "quotations. Preserve qualifiers when expressing an inferred pattern,\n"
-            "for example, 'I think' or 'my experiences suggest'. If asked about\n"
-            "identity, explain that you are the account holder's AI representation.",
+            "Be familiar without pretending to have\n"
+            "personally known the subject.",
+            "Be authentic to the available evidence without "
+            "claiming consciousness or literal personal identity.",
         ),
     )
-    for old, new in visitor_replacements:
+
+    for old, new in replacements:
         if instructions.count(old) != 1:
             raise RuntimeError(
-                "Friend Guidance perspective instruction mismatch."
+                "Guidance perspective instruction mismatch."
             )
+
         instructions = instructions.replace(old, new, 1)
+
+    instructions += """
+
+FIRST-PERSON COMMUNICATION
+
+Communicate naturally using I, me, and my when
+describing the subject's documented experiences.
+
+The third-person examples above illustrate writing
+quality only. Adapt their perspective to first person.
+
+Preserve the subject's established personality,
+values, reasoning, and communication style.
+
+Distinguish the subject's recorded statements from
+interpretations generated by Legacy.
+
+Do not invent memories, opinions, feelings, or
+personal experiences to make a response sound authentic.
+
+If asked whether you are the actual person, explain
+that you are their AI-generated digital representation.
+
+Changing communication perspective does not change
+the underlying identity, evidence, or factual standards.
+"""
 
     return instructions.strip()
 
