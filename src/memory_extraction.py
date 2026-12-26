@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import argparse
+from contextlib import nullcontext
 import json
 import re
 from uuid import uuid4
@@ -10,7 +11,8 @@ from psycopg.types.json import Jsonb
 
 from database import database_connection
 from llm import _get_client, DEFAULT_MODEL
-from philosopher_learning_context import KEY, CONTEXT_RULE, load_document_context, quote_allowed
+from philosopher_learning_context import KEY, ANALYSIS_CONTEXT_RULE, load_document_context, quote_allowed
+from philosopher_memory_dedup import deduplicate_batches, filter_saved_duplicates
 
 
 CATEGORIES = {
@@ -214,7 +216,7 @@ RULES:
     if context is not None:
         if not context["human_evidence"]:
             return []
-        instructions += "\n\n" + CONTEXT_RULE
+        instructions += "\n\n" + ANALYSIS_CONTEXT_RULE
         prompt = prompt + "\n\nPHILOSOPHER JOURNAL CONTEXT (NOT EVIDENCE):\n" + json.dumps(
             context, ensure_ascii=False,
         )
@@ -434,10 +436,12 @@ def save_proposals(
     document_id,
     chunk,
     proposals,
+    *,
+    connection=None,
 ):
     inserted = 0
 
-    with database_connection() as connection:
+    with (database_connection() if connection is None else nullcontext(connection)) as connection:
         with connection.cursor() as cursor:
             # Revalidate ownership and consent
             # inside the write transaction.
@@ -485,6 +489,12 @@ def save_proposals(
                 for item in proposals
             ):
                 raise ValueError("Non-human philosopher evidence rejected.")
+
+            if current_context is not None and proposals:
+                proposals = filter_saved_duplicates(
+                    cursor, profile_id, owner_id, document_id,
+                    chunk, proposals, current_context,
+                )
 
             cursor.execute(
                 """
@@ -615,98 +625,135 @@ def extract_document_memories(
     total_inserted = 0
     total_rejected = 0
 
-    for chunk in chunks:
+    contextual_batches = []
 
-        with database_connection() as connection:
-            with connection.cursor() as cursor:
-                cursor.execute(
-                    """
-                    SELECT 1
-                    FROM memory_extraction_progress
-                    WHERE chunk_id = %s
-                      AND extraction_version = %s
-                    """,
-                    (
-                        chunk["chunk_id"],
-                        EXTRACTION_VERSION,
-                    ),
+    try:
+        for chunk in chunks:
+
+            with database_connection() as connection:
+                with connection.cursor() as cursor:
+                    cursor.execute(
+                        """
+                        SELECT 1
+                        FROM memory_extraction_progress
+                        WHERE chunk_id = %s
+                          AND extraction_version = %s
+                        """,
+                        (
+                            chunk["chunk_id"],
+                            EXTRACTION_VERSION,
+                        ),
+                    )
+
+                    if cursor.fetchone():
+                        print(
+                            "Passage {} already completed.".format(
+                                chunk["chunk_index"] + 1
+                            )
+                        )
+                        continue
+
+            print(
+                "Processing passage {}...".format(
+                    chunk["chunk_index"] + 1
+                )
+            )
+
+            verify_access(profile_id, owner_id)
+
+            with database_connection() as connection:
+                with connection.cursor() as cursor:
+
+                    from journal_privacy import lock_profile
+
+                    lock_profile(
+                        cursor,
+                        profile_id,
+                        owner_id,
+                    )
+
+                    context = verify_extraction_source(
+                        cursor,
+                        profile_id,
+                        owner_id,
+                        document_id,
+                        chunk,
+                    )
+                    if context is not None:
+                        chunk = dict(chunk, philosopher_learning_context=context)
+
+            raw_memories = extract_from_chunk(
+                chunk,
+                subject,
+            )
+
+            valid = []
+
+            for item in raw_memories[
+                :MAX_MEMORIES_PER_CHUNK
+            ]:
+                memory = validate_memory(
+                    item,
+                    chunk["chunk_text"],
                 )
 
-                if cursor.fetchone():
-                    print(
-                        "Passage {} already completed.".format(
-                            chunk["chunk_index"] + 1
-                        )
-                    )
+                if memory is None or (
+                    context is not None and not quote_allowed(memory["source_excerpt"], context)
+                ):
+                    total_rejected += 1
                     continue
 
-        print(
-            "Processing passage {}...".format(
-                chunk["chunk_index"] + 1
-            )
-        )
+                valid.append(memory)
 
-        verify_access(profile_id, owner_id)
-
-        with database_connection() as connection:
-            with connection.cursor() as cursor:
-
-                from journal_privacy import lock_profile
-
-                lock_profile(
-                    cursor,
-                    profile_id,
-                    owner_id,
-                )
-
-                context = verify_extraction_source(
-                    cursor,
-                    profile_id,
-                    owner_id,
-                    document_id,
-                    chunk,
-                )
-                if context is not None:
-                    chunk = dict(chunk, philosopher_learning_context=context)
-
-        raw_memories = extract_from_chunk(
-            chunk,
-            subject,
-        )
-
-        valid = []
-
-        for item in raw_memories[
-            :MAX_MEMORIES_PER_CHUNK
-        ]:
-            memory = validate_memory(
-                item,
-                chunk["chunk_text"],
-            )
-
-            if memory is None or (
-                context is not None and not quote_allowed(memory["source_excerpt"], context)
-            ):
-                total_rejected += 1
+            if context is not None:
+                contextual_batches.append((chunk, valid))
                 continue
 
-            valid.append(memory)
-
-        inserted = save_proposals(
-            profile_id,
-            owner_id,
-            document_id,
-            chunk,
-            valid,
-        )
-
-        total_inserted += inserted
-
-        print(
-            "  {} active memories saved.".format(
-                inserted
+            inserted = save_proposals(
+                profile_id,
+                owner_id,
+                document_id,
+                chunk,
+                valid,
             )
-        )
+
+            total_inserted += inserted
+
+            print(
+                "  {} active memories saved.".format(
+                    inserted
+                )
+            )
+    finally:
+        # Preserve successfully extracted chunks if a later call fails.
+        # Consent and provenance are revalidated by each existing save.
+        if contextual_batches:
+            saved_counts = []
+            with database_connection() as connection:
+                # Commit winners and suppressed-chunk progress together, so an
+                # interrupted write cannot mark a discarded quote complete
+                # without saving the selected evidence.
+                from journal_privacy import lock_profile
+                with connection.cursor() as cursor:
+                    lock_profile(cursor, profile_id, owner_id)
+                    cursor.execute("""
+                        SELECT chunk_id FROM memory_extraction_progress
+                        WHERE chunk_id = ANY(%s)
+                          AND extraction_version = %s
+                    """, ([c["chunk_id"] for c, _ in contextual_batches],
+                          EXTRACTION_VERSION))
+                    completed = {row["chunk_id"] for row in cursor.fetchall()}
+                pending = [(c, items) for c, items in contextual_batches
+                           if c["chunk_id"] not in completed]
+                for chunk, valid in deduplicate_batches(pending):
+                    inserted = save_proposals(
+                        profile_id, owner_id, document_id, chunk, valid,
+                        connection=connection,
+                    )
+                    saved_counts.append(inserted)
+            for inserted in saved_counts:
+                total_inserted += inserted
+                print("  {} active memories saved.".format(inserted))
 
     return {
         "chunks_processed": len(chunks),

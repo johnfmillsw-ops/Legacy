@@ -53,7 +53,7 @@ def offline_checks(check):
     figure = {"display_name":"Fixture philosopher","framework":"Reflect on purpose and values."}
     turns = [{"role":"guide","content":"What matters?"},{"role":"user","content":"My reflection."}]
     messages = chat.build_messages(figure,"en",turns)
-    check([m["role"] for m in messages]==["system","assistant","user"],"Prompt uses only system and current conversation")
+    check([m["role"] for m in messages]==["system","assistant","user"],"Base prompt retains system and original dialogue roles")
     check(messages[-1]["content"]=="My reflection.","Latest human response preserved")
     history = [{"role":"user","content":"a"*4000} for _ in range(30)]
     limited = chat.build_messages(figure,"en",history)
@@ -102,7 +102,8 @@ def offline_checks(check):
         captured.append("provider")
         return "Fake response"
     job={"id":"fake","state":"running"}
-    with patch.object(chat,"claim_turn",return_value={"job":job,"messages":messages}), \
+    with patch.object(chat,"_prepare_reply_messages",return_value=messages), \
+         patch.object(chat,"claim_turn",return_value={"job":job,"messages":messages}), \
          patch.object(chat,"finish_turn",return_value={"id":"fake","state":"completed"}):
         result=chat.execute_turn(fake_connection,"owner","profile","entry","fake",test_provider=fake_provider)
     check(result["state"]=="completed" and captured==["open","close","provider","open","close"],"Provider mock executes after claim connection releases")
@@ -114,7 +115,8 @@ def offline_checks(check):
     def failing_provider(_):
         captured.append("provider")
         raise RuntimeError("Synthetic provider error")
-    with patch.object(chat,"claim_turn",return_value={"job":job,"messages":messages}), \
+    with patch.object(chat,"_prepare_reply_messages",return_value=messages), \
+         patch.object(chat,"claim_turn",return_value={"job":job,"messages":messages}), \
          patch.object(chat,"finish_turn",return_value={"id":"fake","state":"failed"}) as finish:
         result=chat.execute_turn(fake_connection,"owner","profile","entry","fake",test_provider=failing_provider)
     check(result["state"]=="failed" and captured.count("provider")==1
@@ -210,7 +212,7 @@ def verify():
             reject(lambda:reserve(1,"Changed reflection.","one"),journals.JournalStateError,"Retry token cannot change submitted answer")
             reject(lambda:reserve(2,"Another message.","parallel"),journals.JournalStateError,"Parallel pending reply rejected")
             claimed=chat.claim_turn(conn,o1,p1,e1,job1["id"])
-            check(claimed["job"]["state"]=="running" and claimed["messages"][-1]["content"]=="My reflection.","Only current transcript enters paid request")
+            check(claimed["job"]["state"]=="running" and claimed["messages"][-1]["content"]=="My reflection.","Claim starts with original current transcript before optional context retrieval")
             check(chat.claim_turn(conn,o1,p1,e1,job1["id"])["messages"] is None,"Running reservation cannot dispatch twice")
             check(chat.finish_turn(conn,o1,p1,e1,job1["id"],"What changed for you?")["state"]=="completed","Generated response saved once")
             check(chat.finish_turn(conn,o1,p1,e1,job1["id"],"Duplicate response")["state"]=="completed","Duplicate completion cannot overwrite reply")

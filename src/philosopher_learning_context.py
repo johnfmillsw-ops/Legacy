@@ -24,6 +24,38 @@ CONTEXT_RULE = (
 )
 
 
+# CONTEXT_RULE is also carried in the source payload and historical source hash.
+# Keep it stable: improvements to reasoning belong only in analysis prompts,
+# not the provenance data used to identify already-assessed memories.
+ANALYSIS_CONTEXT_RULE = CONTEXT_RULE + (
+    "\nHuman authorship is necessary for evidence, but it does not make every "
+    "utterance an assertion. Distinguish inquiry, speculation, hypothetical "
+    "examples, quotations, self-reports and explicitly endorsed beliefs. "
+    "A question alone, including a leading question, is not evidence that "
+    "the user endorses a belief, has a personality trait, feels a particular "
+    "emotion, or experienced a particular event. Do not infer a stable "
+    "interest or trait merely from the topic or act of asking. "
+    "A pure inquiry such as 'What is courage?' supports no personal memory "
+    "or psychological evidence. If a message contains an unambiguous personal "
+    "disclosure within or alongside a question, use only that disclosure: "
+    "'I value loyalty; is it always wise?' may support the stated value, "
+    "not any inferred behavior or the guide's answer. Preserve the user's "
+    "negation, uncertainty, time, attribution and qualifiers. Do not turn an "
+    "unresolved question ('Did they betray me?') into an established event, "
+    "or a speculative self-label into a trait or diagnosis. "
+    "Hypothetical or imagined events and intentions are not reports of actual "
+    "behavior. Explicitly stated values, preferences and intellectual interests "
+    "may be evidence of those self-reports, not proof of behavior or ability. "
+    "A brief guided answer may use its context to resolve exactly what the "
+    "user clearly confirms or denies; never adopt the guide's assumptions. "
+    "If a passage contains only non-evidential inquiry, speculation, quotation "
+    "or hypotheticals, return no proposed memories or trait/formulation/"
+    "psychological observations for that material, using the existing output "
+    "schema. When uncertain, omit the unsupported finding; keep genuine "
+    "personal disclosures. Do not change the existing evidence scoring rules."
+)
+
+
 def normalize(value):
     return re.sub(r"\s+", " ", value).strip()
 

@@ -18,7 +18,7 @@ from personality_framework import (
 )
 
 from llm import _get_client, DEFAULT_MODEL
-from philosopher_learning_context import CONTEXT_RULE, quote_allowed
+from philosopher_learning_context import ANALYSIS_CONTEXT_RULE, quote_allowed
 
 
 ANALYSIS_VERSION = 1
@@ -362,6 +362,57 @@ def source_hash(memory):
     ).hexdigest()
 
 
+def compact_philosopher_payload(payload):
+    """Share only exactly identical contextual passages inside one request.
+
+    Keep source_payload, source_hash, authorized sources, and local evidence
+    validation untouched. Return None unless a shared block actually saves
+    request bytes after the additional system instruction is included.
+    """
+    groups = {}
+    for index, memory in enumerate(payload["memories"]):
+        if memory.get("philosopher_learning_context") is None:
+            continue
+        block = {
+            "original_passage": memory["original_passage"],
+            "philosopher_learning_context": memory["philosopher_learning_context"],
+        }
+        key = json.dumps(block, sort_keys=True, ensure_ascii=False, default=str)
+        groups.setdefault(key, (block, []))[1].append(index)
+
+    shared = {}
+    memories = [dict(memory) for memory in payload["memories"]]
+    for block, indexes in groups.values():
+        if len(indexes) < 2:
+            continue
+        ref = "source-" + str(len(shared) + 1)
+        shared[ref] = block
+        for index in indexes:
+            memory = memories[index]
+            del memory["original_passage"]
+            del memory["philosopher_learning_context"]
+            memory["philosopher_context_ref"] = ref
+
+    if not shared:
+        return None
+
+    compact = dict(payload, shared_philosopher_sources=shared, memories=memories)
+    instruction = (
+        "\n\nFor a memory with philosopher_context_ref, resolve that reference in "
+        "shared_philosopher_sources to recover its original_passage and "
+        "philosopher_learning_context. The existing contextual evidence and "
+        "human-only quotation rules apply to each referenced memory exactly as "
+        "if its source were inline. Do not use a different source or another "
+        "memory's statements as evidence. Analyze and return every memory_id "
+        "individually with the original response schema. References are input-only."
+    )
+    old = json.dumps(payload, ensure_ascii=False, default=str)
+    new = json.dumps(compact, ensure_ascii=False, default=str)
+    if len(new.encode("utf-8")) + len(instruction.encode("utf-8")) >= len(old.encode("utf-8")):
+        return None
+    return new, instruction
+
+
 def build_messages(memories):
 
     if not 1 <= len(memories) <= BATCH_SIZE:
@@ -389,8 +440,13 @@ def build_messages(memories):
     }
 
     instructions = SYSTEM_PROMPT
+    content = json.dumps(payload, ensure_ascii=False, default=str)
     if any(m.get("philosopher_learning_context") is not None for m in memories):
-        instructions += "\n\nOnly for memories marked philosopher_learning_context: " + CONTEXT_RULE
+        instructions += "\n\nOnly for memories marked philosopher_learning_context: " + ANALYSIS_CONTEXT_RULE
+        packed = compact_philosopher_payload(payload)
+        if packed is not None:
+            content, addition = packed
+            instructions += addition
     return [
         {
             "role": "system",
@@ -398,11 +454,7 @@ def build_messages(memories):
         },
         {
             "role": "user",
-            "content": json.dumps(
-                payload,
-                ensure_ascii=False,
-                default=str,
-            ),
+            "content": content,
         },
     ]
 

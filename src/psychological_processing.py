@@ -10,7 +10,7 @@ from psycopg.types.json import Jsonb
 
 from database import database_connection
 from llm import _get_client, DEFAULT_MODEL
-from philosopher_learning_context import CONTEXT_RULE, attach_memory_contexts
+from philosopher_learning_context import ANALYSIS_CONTEXT_RULE, attach_memory_contexts
 
 from psychological_framework import FRAMEWORK_VERSION
 
@@ -168,7 +168,7 @@ def request_analysis(memories):
     client = _get_client()
     instructions = SYSTEM_PROMPT
     if any(m.get("philosopher_learning_context") is not None for m in memories):
-        instructions += "\n\nOnly for memories marked philosopher_learning_context: " + CONTEXT_RULE
+        instructions += "\n\nOnly for memories marked philosopher_learning_context: " + ANALYSIS_CONTEXT_RULE
 
     response = client.chat.completions.create(
         model=DEFAULT_MODEL,
