@@ -8,7 +8,7 @@ import os
 from psycopg.rows import dict_row
 from philosopher_journals_local import guard, target_conn, counts
 import philosopher_catalog_preparation as prep
-from philosopher_catalog import find_philosopher, CatalogUnavailable
+from philosopher_catalog import find_philosopher
 HERE=Path(__file__).resolve().parent
 
 def main():

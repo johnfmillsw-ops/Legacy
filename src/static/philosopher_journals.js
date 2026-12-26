@@ -36,7 +36,7 @@
     let activeBook=null, snapshot=null, entryStatus=null, jobs=[], balance=null, pendingReply=null, busy=false;
     let renameBook=null, creating=false, lookingUp=false, preparing=false, suggestions=[];
     const entryTokens = new Map();
-    let threadView=false, threadReady=false, threadMode=null, threadHistory=[], threadBefore=null;
+    let threadReady=false, threadMode=null, threadHistory=[], threadBefore=null;
 
     function shortName(figure) {
         return figure.id === "miyamoto-musashi" || figure.display_name.toLowerCase()==="miyamoto musashi" ? "Musashi" : figure.display_name;
@@ -272,7 +272,7 @@
         const guided=snapshot.session.mode==="guided";
         const saved=snapshot.turns.some(t=>t.role==="user");
         const unsaved=input.value.trim()&&(!input.readOnly||guided);
-        finish.textContent=threadView?"Save reflection":guided?"Save & finish":"Finish entry";
+        finish.textContent="Save reflection";
         finish.hidden=entryStatus==="published"||!canWrite;
         finish.disabled=busy||!$("philosopher-review").hidden||Boolean(pendingJob())||finish.hidden||
             !(saved||(guided&&unsaved&&canSaveGuidedDraft()));
@@ -298,7 +298,7 @@
     }
 
     function renderThreadControls() {
-        $("philosopher-thread-modes").hidden=!threadView||!canWrite;
+        $("philosopher-thread-modes").hidden=!canWrite;
         const current=entryStatus!=="published"&&snapshot?snapshot.session.mode:threadMode;
         for(const mode of ["guided","conversational"]) {
             const button=$("philosopher-mode-"+mode);
@@ -308,24 +308,24 @@
                 (mode==="conversational"&&!paidEnabled)||!$("philosopher-review").hidden;
         }
         const start=$("philosopher-thread-continue");
-        $("philosopher-thread-continue-wrap").hidden=!threadView||!canWrite||Boolean(snapshot&&entryStatus!=="published");
+        $("philosopher-thread-continue-wrap").hidden=!canWrite||Boolean(snapshot&&entryStatus!=="published");
         start.textContent=snapshot?"Continue conversation":"Start conversation";
         start.disabled=busy||!threadReady||(threadMode==="conversational"&&!paidEnabled);
     }
     function renderTurns(preserveScroll=false) {
         const grid=$("philosopher-turns"),oldHeight=grid.scrollHeight,oldTop=grid.scrollTop;
         grid.replaceChildren();
-        if(threadView&&threadBefore) {
+        if(threadBefore) {
             const older=createNode("button","legacy-button","Load earlier messages");
             older.type="button";older.disabled=busy;
             older.addEventListener("click",loadEarlier);
             grid.append(older);
         }
-        const turns=[...(threadView?threadHistory:[]),...(snapshot?.turns||[])];
+        const turns=[...threadHistory,...(snapshot?.turns||[])];
         let previous=null;
         for (const turn of turns) {
             const entry=turn.entry_id||snapshot?.session.entry_id||"";
-            if(threadView&&previous?.entry!==entry&&turn.role==="guide"&&previous?.role==="guide"&&
+            if(previous?.entry!==entry&&turn.role==="guide"&&previous?.role==="guide"&&
                 turn.question_id&&previous.question_id===turn.question_id&&previous.content===turn.content) {
                 previous={...turn,entry};continue;
             }
@@ -337,21 +337,19 @@
         }
         if (!turns.length) grid.append(createNode("p","legacy-muted","Begin with what is on your mind."));
         if(preserveScroll) grid.scrollTop=oldTop+grid.scrollHeight-oldHeight;
-        else grid.scrollTop=threadView||entryStatus!=="published"?grid.scrollHeight:0;
+        else grid.scrollTop=grid.scrollHeight;
     }
     function renderSession() {
         if (!activeBook) return;
         renderThreadControls();
         if (!snapshot) {
-            if(threadView) {
-                renderTurns();
-                $("philosopher-reply").hidden=true;
-                $("philosopher-review").hidden=true;
-                $("philosopher-refresh").hidden=threadReady;
-                $("philosopher-refresh").disabled=busy;
-                $("philosopher-credits").textContent="";
-                $("philosopher-session-mode").textContent=modeName(threadMode);
-            }
+            renderTurns();
+            $("philosopher-reply").hidden=true;
+            $("philosopher-review").hidden=true;
+            $("philosopher-refresh").hidden=threadReady;
+            $("philosopher-refresh").disabled=busy;
+            $("philosopher-credits").textContent="";
+            $("philosopher-session-mode").textContent=modeName(threadMode);
             return;
         }
         const isPaid=snapshot.session.mode==="conversational";
@@ -362,7 +360,7 @@
         renderTurns();
         const published=entryStatus==="published";
         const input=$("philosopher-answer"),send=$("philosopher-send");
-        $("philosopher-session-mode").textContent=modeName(published&&threadView?threadMode:snapshot.session.mode)+(published?(threadView?" · Reflection saved":" · Saved entry"):"");
+        $("philosopher-session-mode").textContent=modeName(published?threadMode:snapshot.session.mode)+(published?" · Reflection saved":"");
         $("philosopher-guide-note").textContent=snapshot.session.mode==="guided"?"Reviewed reflective prompts":"AI-inspired conversation, not historical quotations.";
         $("philosopher-refresh").hidden=published;
         if(published) {
@@ -395,7 +393,7 @@
     }
     function applySnapshot(data) {
         snapshot=data.conversation;entryStatus=data.entry_status||entryStatus||"draft";
-        if(threadView&&entryStatus!=="published") threadMode=snapshot.session.mode;
+        if(entryStatus!=="published") threadMode=snapshot.session.mode;
         if(snapshot.session.mode==="guided"&&pendingReply&&
             snapshot.turns.some(t=>t.role==="user"&&t.sequence===pendingReply.seq+1&&t.content===pendingReply.text)) {
             if($("philosopher-answer").value.trim()===pendingReply.text)$("philosopher-answer").value="";
@@ -409,9 +407,9 @@
         }
         renderSession();
     }
-    function showSession(book, unified=false) {
+    function showSession(book) {
         activeBook=book; snapshot=null;jobs=[];balance=null;entryStatus="draft";pendingReply=null;
-        threadView=unified;threadReady=false;threadMode=book.mode;threadHistory=[];threadBefore=null;
+        threadReady=false;threadMode=book.mode;threadHistory=[];threadBefore=null;
         $("philosopher-thread-modes").hidden=true;
         $("philosopher-thread-continue-wrap").hidden=true;
         $("philosopher-session-title").textContent=book.title;
@@ -448,26 +446,6 @@
             pendingReply.uncertain=false;
         }
     }
-    async function openEntry(book,entryId=null) {
-        if (busy) return;
-        // Open a fresh server draft only on a deliberate user action.
-        showSession(book);
-        busy=true;
-        try {
-            if(entryId) {
-                applySnapshot(await request(api+"/entries/"+enc(entryId)));
-            } else {
-                if(!entryTokens.has(book.id))entryTokens.set(book.id,token());
-                applySnapshot(await request(api+"/books/"+enc(book.id)+"/entries",{request_token:entryTokens.get(book.id)}));
-                entryTokens.delete(book.id);
-            }
-            if(entryStatus!=="published"&&book.mode==="conversational") {
-                balance=(await request(api+"/credits")).credits.remaining_turns;
-            }
-            chatMessage("");
-        } catch(e){chatMessage(e.message);}
-        finally{busy=false;renderSession();}
-    }
     async function loadThread() {
         const result=await request(api+"/books/"+enc(activeBook.id)+"/thread");
         threadReady=true;threadHistory=result.history.turns;threadBefore=result.history.before;
@@ -481,7 +459,7 @@
     }
     async function openThread(book,focusEntry=null) {
         if(busy||session.open)return;
-        showSession(book,true);busy=true;
+        showSession(book);busy=true;
         try {
             await loadThread();
             chatMessage("");
@@ -507,7 +485,7 @@
         finally{busy=false;renderThreadControls();renderTurns(true);}
     }
     $("philosopher-thread-continue").addEventListener("click",async()=>{
-        if(!threadView||!threadReady||busy||!canWrite||(snapshot&&entryStatus!=="published"))return;
+        if(!threadReady||busy||!canWrite||(snapshot&&entryStatus!=="published"))return;
         busy=true;renderThreadControls();
         try {
             if(!entryTokens.has(activeBook.id)) entryTokens.set(activeBook.id,token());
@@ -519,7 +497,7 @@
         finally{busy=false;renderSession();}
     });
     async function selectThreadMode(mode) {
-        if(!threadView||!threadReady||busy||!canWrite||mode===threadMode||Boolean(pendingJob()))return;
+        if(!threadReady||busy||!canWrite||mode===threadMode||Boolean(pendingJob()))return;
         if(mode==="conversational"&&!paidEnabled)return;
         if(!snapshot||entryStatus==="published"){threadMode=mode;renderSession();return;}
         if(snapshot.session.state!=="open"||!$("philosopher-review").hidden)return;
@@ -542,7 +520,7 @@
     $("philosopher-refresh").addEventListener("click",async()=>{
         if(busy)return;
         busy=true;renderSession();chatMessage("");
-        try{if(threadView&&!threadReady)await loadThread();else await refreshSession();}catch(e){chatMessage(e.message);}
+        try{if(!threadReady)await loadThread();else await refreshSession();}catch(e){chatMessage(e.message);}
         finally{busy=false;renderSession();}
     });
     $("philosopher-reply").addEventListener("submit",async e=>{
@@ -559,28 +537,27 @@
             return;
         }
         const seq=last?.sequence||0;
-        const retry=isPaid&&last?.role==="user"&&(!last.mode||last.mode==="conversational");
-        if(isPaid&&!window.confirm(retry?"Retry this reply for one credit?":"Generate a reply with one credit?"))return;
+        const retry=last?.role==="user"&&(!last.mode||last.mode==="conversational");
+        if(!window.confirm(retry?"Retry this reply for one credit?":"Generate a reply with one credit?"))return;
         if(!pendingReply||pendingReply.seq!==seq||pendingReply.text!==text||pendingReply.retry!==retry) {
             pendingReply={seq,text,retry,requestToken:token()};
         }
-        const body={sequence:String(seq),text,request_token:pendingReply.requestToken};
-        if(isPaid){body.confirmed="true";body.retry_failed=String(retry);}
-        busy=true;renderSession();chatMessage(isPaid?"Generating your reply…":"Saving your reflection…");
+        const body={sequence:String(seq),text,request_token:pendingReply.requestToken,confirmed:"true",retry_failed:String(retry)};
+        busy=true;renderSession();chatMessage("Generating your reply…");
         try {
-            const data=await request(api+"/entries/"+enc(snapshot.session.entry_id)+(isPaid?"/reply":"/answer"),body);
+            const data=await request(api+"/entries/"+enc(snapshot.session.entry_id)+"/reply",body);
             $("philosopher-answer").value="";
             pendingReply=null;
             chatMessage("");
             applySnapshot(data);
-            if(isPaid&&data.job&&!["completed","succeeded"].includes(data.job.state)&&["failed","discarded","cancelled"].includes(data.job.state)) {
+            if(data.job&&!["completed","succeeded"].includes(data.job.state)&&["failed","discarded","cancelled"].includes(data.job.state)) {
                 chatMessage("The reply was not delivered. Your reflection is preserved. Retry only if you choose to spend another credit.");
             }
         } catch(error) {
             // Never repeat a paid request automatically. Refresh before a
             // deliberate retry, retaining the same idempotency token if needed.
             chatMessage(error.message+" Refresh to verify the conversation before retrying.");
-            if(isPaid) balance=null;
+            balance=null;
         } finally {busy=false;renderSession();}
     });
     let originalPreference="inherit";
@@ -631,12 +608,10 @@
                 await request(result.save_url,{title:$("philosopher-entry-title").value,content:result.content,publish:"true"});
             }
             entryStatus="published";
-            if(threadView) {
-                $("philosopher-review").hidden=true;
-                $("philosopher-answer").value="";
-                pendingReply=null;
-                chatMessage("");
-            } else session.close();
+            $("philosopher-review").hidden=true;
+            $("philosopher-answer").value="";
+            pendingReply=null;
+            chatMessage("");
         } catch(error){chatMessage(error.message);}
         finally{busy=false;$("philosopher-publish").disabled=false;renderSession();}
     });
@@ -680,5 +655,5 @@
         if(activeBook)changed(activeBook.id,false);
     });
     // Only the existing Journal page uses this adapter. No global polling.
-    window.LegacyPhilosopherJournals={loadBooks,getBook,renderCover,showPicker,openEntry,openThread,openRename,modeName};
+    window.LegacyPhilosopherJournals={loadBooks,getBook,renderCover,showPicker,openThread,openRename};
 })();
