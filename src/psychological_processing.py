@@ -10,6 +10,7 @@ from psycopg.types.json import Jsonb
 
 from database import database_connection
 from llm import _get_client, DEFAULT_MODEL
+from philosopher_learning_context import CONTEXT_RULE, attach_memory_contexts
 
 from psychological_framework import FRAMEWORK_VERSION
 
@@ -155,23 +156,26 @@ def load_pending(profile_id, owner_id):
     with database_connection() as conn:
         with conn.cursor() as cur:
 
-            return authorized_memories(
+            return attach_memory_contexts(cur, profile_id, owner_id, authorized_memories(
                 cur,
                 profile_id,
                 owner_id,
-            )
+            ))
 
 
 def request_analysis(memories):
 
     client = _get_client()
+    instructions = SYSTEM_PROMPT
+    if any(m.get("philosopher_learning_context") is not None for m in memories):
+        instructions += "\n\nOnly for memories marked philosopher_learning_context: " + CONTEXT_RULE
 
     response = client.chat.completions.create(
         model=DEFAULT_MODEL,
         messages=[
             {
                 "role": "system",
-                "content": SYSTEM_PROMPT,
+                "content": instructions,
             },
             {
                 "role": "user",
@@ -231,11 +235,11 @@ def save_batch(
 
             current = {
                 row["id"]: row
-                for row in authorized_memories(
+                for row in attach_memory_contexts(cur, profile_id, owner_id, authorized_memories(
                     cur,
                     profile_id,
                     owner_id,
-                )
+                ))
             }
 
             # Revalidate all source records after the

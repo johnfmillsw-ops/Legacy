@@ -1,0 +1,76 @@
+<section id="philosopher-ui" data-name="{{ subject }}" data-write="{{ 'true' if consent.get('has_consent') else 'false' }}" hidden>
+    <input type="hidden" id="philosopher-csrf" value="{{ csrf_token() }}">
+</section>
+
+<dialog id="philosopher-picker" class="journal-dialog philosopher-dialog">
+    <header class="philosopher-header"><h2>Reflect with a philosopher</h2><button type="button" class="legacy-button" data-close="picker">Close</button></header>
+    <div class="philosopher-picker-grid">
+        <div>
+            <label class="philosopher-label" for="philosopher-search">Search philosophers</label>
+            <input id="philosopher-search" type="search" autocomplete="off" maxlength="160" placeholder="Search by name">
+            <button type="button" id="philosopher-find" class="legacy-button" disabled>Find philosopher</button>
+            <div id="philosopher-catalog" class="philosopher-catalog" aria-live="polite"></div>
+        </div>
+        <form id="philosopher-create">
+            <div id="philosopher-cover-preview" class="journal-cover leather philosopher-cover" aria-hidden="true"></div>
+            <p id="philosopher-selected" class="legacy-muted">Select a philosopher</p>
+            <label class="philosopher-label" for="philosopher-title">Journal title (editable)</label>
+            <input id="philosopher-title" maxlength="200" required>
+            <label class="philosopher-mode"><input type="radio" name="philosopher-mode" value="guided" checked><span><strong>Guided questions</strong><small>Reviewed questions · no credits</small></span></label>
+            <label class="philosopher-mode"><input type="radio" name="philosopher-mode" value="conversational"><span><strong>Conversational journal</strong><small>One credit per generated reply</small></span></label>
+            <p id="philosopher-create-status" role="status"></p>
+            <button type="button" class="legacy-button" id="philosopher-prepare" hidden>Prepare philosopher</button>
+            <button type="submit" class="legacy-button legacy-button-primary" id="philosopher-create-submit" disabled>Create journal</button>
+        </form>
+    </div>
+</dialog>
+
+<dialog id="philosopher-session" class="journal-dialog philosopher-dialog philosopher-session">
+    <header class="philosopher-header"><div><h2 id="philosopher-session-title"></h2><p id="philosopher-session-mode"></p></div><button type="button" class="legacy-button" data-close="session">Back to journal</button></header>
+    <div class="philosopher-session-grid">
+        <aside class="philosopher-guide">
+            <div class="philosopher-portrait" id="philosopher-guide-portrait"></div>
+            <h3 id="philosopher-guide-name"></h3>
+            <p id="philosopher-guide-note"></p>
+        </aside>
+        <div class="philosopher-chat">
+            <div class="philosopher-chat-meta"><div id="philosopher-mobile-guide" class="philosopher-mobile-guide"></div><span id="philosopher-credits"></span><button type="button" id="philosopher-refresh" class="legacy-button">Refresh</button></div>
+            <div id="philosopher-thread-modes" class="philosopher-actions" style="padding:0 12px 10px" hidden>
+                <button type="button" id="philosopher-mode-guided" class="legacy-button" aria-pressed="false">Guided questions · Free</button>
+                <button type="button" id="philosopher-mode-conversational" class="legacy-button" aria-pressed="false">Conversation · 1 credit/reply</button>
+            </div>
+            <div id="philosopher-turns" aria-live="polite" class="philosopher-turns"></div>
+            <div id="philosopher-thread-continue-wrap" class="philosopher-actions" style="padding:0 12px 12px" hidden>
+                <button type="button" id="philosopher-thread-continue" class="legacy-button legacy-button-primary">Continue conversation</button>
+            </div>
+            <form id="philosopher-reply">
+                <label class="philosopher-label" for="philosopher-answer">Your reflection</label>
+                <textarea id="philosopher-answer" maxlength="12000" rows="3"></textarea>
+                <div class="philosopher-actions">
+                    <button id="philosopher-send" class="legacy-button legacy-button-primary" type="submit">Save &amp; continue</button>
+                    <button type="button" id="philosopher-finish" class="legacy-button">Save &amp; finish</button>
+                </div>
+            </form>
+            <p id="philosopher-chat-status" role="status"></p>
+        </div>
+    </div>
+    <form id="philosopher-review" hidden>
+        <h3>Review your reflection</h3>
+        <label class="philosopher-label" for="philosopher-entry-title">Entry title</label>
+        <input id="philosopher-entry-title" maxlength="200">
+        <div class="philosopher-human-text" id="philosopher-human-text"></div>
+        <label class="philosopher-label" for="philosopher-entry-privacy">AI learning</label>
+        <select id="philosopher-entry-privacy"><option value="inherit">Use journal setting</option><option value="private">Keep out of my AI model</option><option value="include">Include in my AI model</option></select>
+        <p class="legacy-muted">Only your writing is saved as the journal entry.</p>
+        <div class="philosopher-actions"><button type="button" id="philosopher-review-back" class="legacy-button">Back</button><button type="submit" id="philosopher-publish" class="legacy-button legacy-button-primary">Save entry</button></div>
+    </form>
+</dialog>
+
+<dialog id="philosopher-rename" class="journal-dialog">
+    <h2>Rename journal</h2>
+    <form id="philosopher-rename-form">
+        <label class="philosopher-label" for="philosopher-new-title">Title</label><input id="philosopher-new-title" required maxlength="200">
+        <p id="philosopher-rename-status" role="status"></p>
+        <div class="philosopher-actions"><button type="button" class="legacy-button" data-close="rename">Cancel</button><button type="submit" class="legacy-button legacy-button-primary">Save title</button></div>
+    </form>
+</dialog>

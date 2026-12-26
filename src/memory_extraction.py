@@ -10,6 +10,7 @@ from psycopg.types.json import Jsonb
 
 from database import database_connection
 from llm import _get_client, DEFAULT_MODEL
+from philosopher_learning_context import KEY, CONTEXT_RULE, load_document_context, quote_allowed
 
 
 CATEGORIES = {
@@ -209,6 +210,15 @@ RULES:
         chunk["chunk_text"],
     )
 
+    context = chunk.get("philosopher_learning_context")
+    if context is not None:
+        if not context["human_evidence"]:
+            return []
+        instructions += "\n\n" + CONTEXT_RULE
+        prompt = prompt + "\n\nPHILOSOPHER JOURNAL CONTEXT (NOT EVIDENCE):\n" + json.dumps(
+            context, ensure_ascii=False,
+        )
+
     client = _get_client()
 
     response = client.chat.completions.create(
@@ -312,7 +322,12 @@ def verify_extraction_source(
         """
         SELECT
             d.metadata,
-            c.chunk_text
+            c.chunk_text,
+            c.chunk_index,
+            CASE WHEN d.metadata->>'origin' = 'written_journal' THEN EXISTS (
+                SELECT 1 FROM journal_philosophy_guides g
+                WHERE g.journal_id = d.metadata->>'journal_id'
+            ) ELSE FALSE END AS philosopher_journal
         FROM knowledge_documents d
         JOIN knowledge_chunks c
             ON c.document_id = d.id
@@ -363,6 +378,13 @@ def verify_extraction_source(
         ):
             raise PermissionError(
                 "Journal AI access revoked."
+            )
+        if source["philosopher_journal"] and metadata.get(KEY) is None:
+            raise ValueError("Previously indexed philosopher entry requires explicit reindexing.")
+        if metadata.get(KEY) is not None:
+            return load_document_context(
+                cursor, profile_id, owner_id, metadata,
+                source["chunk_index"], source["chunk_text"],
             )
 
 
@@ -449,13 +471,20 @@ def save_proposals(
                     "Remote processing consent revoked."
                 )
 
-            verify_extraction_source(
+            current_context = verify_extraction_source(
                 cursor,
                 profile_id,
                 owner_id,
                 document_id,
                 chunk,
             )
+            if current_context != chunk.get("philosopher_learning_context"):
+                raise PermissionError("Philosopher source changed before saving.")
+            if current_context is not None and any(
+                not quote_allowed(item["source_excerpt"], current_context)
+                for item in proposals
+            ):
+                raise ValueError("Non-human philosopher evidence rejected.")
 
             cursor.execute(
                 """
@@ -630,13 +659,15 @@ def extract_document_memories(
                     owner_id,
                 )
 
-                verify_extraction_source(
+                context = verify_extraction_source(
                     cursor,
                     profile_id,
                     owner_id,
                     document_id,
                     chunk,
                 )
+                if context is not None:
+                    chunk = dict(chunk, philosopher_learning_context=context)
 
         raw_memories = extract_from_chunk(
             chunk,
@@ -653,7 +684,9 @@ def extract_document_memories(
                 chunk["chunk_text"],
             )
 
-            if memory is None:
+            if memory is None or (
+                context is not None and not quote_allowed(memory["source_excerpt"], context)
+            ):
                 total_rejected += 1
                 continue
 

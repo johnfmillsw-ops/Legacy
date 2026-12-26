@@ -9,6 +9,7 @@ from pgvector.psycopg import register_vector
 from database import database_connection
 from embeddings import embed_texts, MODEL_NAME
 from chunking import chunk_text
+from philosopher_learning_context import KEY, load_transcript, build_chunks
 
 from journal_privacy import (
     lock_profile,
@@ -247,6 +248,7 @@ def index_journal_entry(
             document_title = build_document_title(
                 entry
             )
+            transcript = load_transcript(cursor, profile_id, owner_id, entry_id)
 
             if entry["document_id"]:
 
@@ -265,6 +267,11 @@ def index_journal_entry(
                         "Indexed content is outdated. "
                         "Reindexing is required."
                     )
+                if transcript is not None and (
+                    (document.get("metadata") or {}).get(KEY, {}).get("digest")
+                    != transcript["digest"]
+                ):
+                    raise RuntimeError("Existing philosopher entry requires explicit reindexing.")
 
                 return {
                     "entry_id": entry_id,
@@ -282,6 +289,13 @@ def index_journal_entry(
     if not chunks:
         raise ValueError(
             "No searchable chunks were produced."
+        )
+
+    context_marker = None
+    if transcript is not None:
+        from embeddings import get_model
+        chunks, context_marker = build_chunks(
+            searchable_text, entry["content"], transcript, chunks, get_model().tokenizer,
         )
 
     vectors = embed_texts([
@@ -309,6 +323,9 @@ def index_journal_entry(
         "user_authorized": True,
         "embedding_model": MODEL_NAME,
     }
+
+    if context_marker is not None:
+        metadata[KEY] = context_marker
 
     # ----------------------------------------------
     # 3. Recheck permissions and source content
@@ -351,6 +368,11 @@ def index_journal_entry(
                     "indexing. Please retry."
                 )
 
+            if transcript is not None:
+                confirmed = load_transcript(cursor, profile_id, owner_id, entry_id)
+                if confirmed != transcript:
+                    raise RuntimeError("Philosopher transcript changed during indexing.")
+
             # Another indexing request may have
             # completed while embeddings were
             # being generated.
@@ -371,6 +393,11 @@ def index_journal_entry(
                     raise RuntimeError(
                         "Indexed content is outdated."
                     )
+                if transcript is not None and (
+                    (document.get("metadata") or {}).get(KEY, {}).get("digest")
+                    != transcript["digest"]
+                ):
+                    raise RuntimeError("Existing philosopher entry requires explicit reindexing.")
 
                 return {
                     "entry_id": entry_id,

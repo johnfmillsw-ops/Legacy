@@ -39,6 +39,9 @@
 
 <link rel="stylesheet" href="{{ url_for('static', filename='journal_editorial.css') }}?v=journal-identity-clean-3">
 <link rel="stylesheet" href="{{ url_for('static', filename='journal_writing.css') }}?v=c212ee598725">
+{% if philosopher_journals_enabled %}
+<link rel="stylesheet" href="{{ url_for('static', filename='philosopher_journals.css', v='1') }}">
+{% endif %}
 {% endblock %}
 
 
@@ -231,6 +234,9 @@
 
 
     {% if consent.get("has_consent") %}
+    {% if philosopher_journals_enabled %}
+    <button type="button" class="legacy-button" id="renamePhilosopherJournal" hidden>Rename journal</button>
+    {% endif %}
     <button
         type="button"
         class="legacy-button"
@@ -284,6 +290,9 @@
 >
 
     <h2>Create a journal</h2>
+    {% if philosopher_journals_enabled and consent.get("has_consent") %}
+    <button type="button" class="legacy-button" id="createPhilosopherJournal">Create with a philosopher</button>
+    {% endif %}
 
     <form id="createJournalForm">
 
@@ -428,6 +437,9 @@
 
 {% include "journal_designer.html" %}
 {% include "journal_editor.html" %}
+{% if philosopher_journals_enabled %}
+{% include "components/philosopher_journal.html" %}
+{% endif %}
 
 
 <section class="journal-voice-section">
@@ -450,6 +462,9 @@
 <script src="{{ url_for('static', filename='journal_editor.js', v='6079762c83da') }}"></script>
 
 <script src="{{ url_for('static', filename='journal_designer.js') }}"></script>
+{% if philosopher_journals_enabled %}
+<script src="{{ url_for('static', filename='philosopher_journals.js', v='5') }}"></script>
+{% endif %}
 
 <script>
 document.addEventListener("DOMContentLoaded", () => {
@@ -498,6 +513,30 @@ document.addEventListener("DOMContentLoaded", () => {
 
     let detailRequest = 0;
     let activeJournal = null;
+
+    const philosophers = window.LegacyPhilosopherJournals || null;
+
+    function openJournalEntry(journal, entryId = null) {
+        const book = philosophers?.getBook(journal.id);
+        if (book) {
+            return philosophers.openThread({...book, title: journal.title}, entryId);
+        }
+        if (window.LegacyJournalEditor) {
+            return window.LegacyJournalEditor.open(journal, entryId);
+        }
+    }
+
+    const philosopherCreateButton = document.getElementById("createPhilosopherJournal");
+    philosopherCreateButton?.addEventListener("click", () => {
+        dialog.close();
+        philosophers?.showPicker();
+    });
+
+    const philosopherRenameButton = document.getElementById("renamePhilosopherJournal");
+    philosopherRenameButton?.addEventListener("click", () => {
+        const book = activeJournal && philosophers?.getBook(activeJournal.id);
+        if (book) philosophers.openRename({...book, title: activeJournal.title});
+    });
 
     const tagJournalButton =
         document.getElementById("tagJournalButton");
@@ -646,7 +685,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
         if (!selected) return;
 
-        await openJournal(selected);
+        await openJournal(selected, true);
         updateJournalSwitcher();
     });
 
@@ -758,47 +797,54 @@ document.addEventListener("DOMContentLoaded", () => {
             cover.style.color = design.accent_color;
         }
 
-        const emblem = emblems[design.emblem];
+        const philosopherBook = philosophers?.getBook(journal.id);
 
-        if (typeof emblem === "string" && emblem) {
+        if (philosopherBook) {
+            philosophers.renderCover(cover, philosopherBook, journal.title);
+        } else {
+            const emblem = emblems[design.emblem];
 
-            cover.appendChild(
-                createElement(
-                    "div",
-                    "journal-cover-emblem",
-                    emblem
-                )
-            );
-        }
+            if (typeof emblem === "string" && emblem) {
 
-        cover.appendChild(
-            createElement(
-                "div",
-                "journal-cover-title",
-                journal.title
-            )
-        );
-
-        cover.appendChild(
-            createElement(
-                "div",
-                "journal-cover-rule"
-            )
-        );
-
-        if (journal.subtitle) {
+                cover.appendChild(
+                    createElement(
+                        "div",
+                        "journal-cover-emblem",
+                        emblem
+                    )
+                );
+            }
 
             cover.appendChild(
                 createElement(
                     "div",
-                    "journal-cover-subtitle",
-                    journal.subtitle
+                    "journal-cover-title",
+                    journal.title
                 )
             );
+
+            cover.appendChild(
+                createElement(
+                    "div",
+                    "journal-cover-rule"
+                )
+            );
+
+            if (journal.subtitle) {
+
+                cover.appendChild(
+                    createElement(
+                        "div",
+                        "journal-cover-subtitle",
+                        journal.subtitle
+                    )
+                );
+            }
+
         }
 
         cover.addEventListener("click", () => {
-            openJournal(journal.id);
+            openJournal(journal.id, true);
         });
 
         item.appendChild(cover);
@@ -817,7 +863,7 @@ document.addEventListener("DOMContentLoaded", () => {
             createElement(
                 "div",
                 "journal-item-meta",
-                count + (count === 1 ? " entry" : " entries")
+                philosopherBook ? "Conversation" : count + (count === 1 ? " entry" : " entries")
             )
         );
 
@@ -833,6 +879,7 @@ document.addEventListener("DOMContentLoaded", () => {
         try {
 
             const data = await requestData(apiUrl);
+            if (philosophers) await philosophers.loadBooks();
 
             library.replaceChildren();
 
@@ -855,7 +902,7 @@ document.addEventListener("DOMContentLoaded", () => {
     }
 
 
-    async function openJournal(journalId) {
+    async function openJournal(journalId, showConversation = false) {
 
         const requestId = ++detailRequest;
 
@@ -884,6 +931,14 @@ document.addEventListener("DOMContentLoaded", () => {
             );
 
             entries.replaceChildren();
+            const philosopherBook = philosophers?.getBook(data.journal.id);
+            const writer = document.getElementById("openJournalEditor");
+            if (writer) writer.textContent = philosopherBook ? "Open conversation" : "+ Write new entry";
+            const reflectionList = philosopherBook && data.entries.length ? createElement("details", "") : entries;
+            if (reflectionList !== entries) {
+                reflectionList.appendChild(createElement("summary", "", "Saved reflections & sharing"));
+                entries.appendChild(reflectionList);
+            }
 
             const organizedSection = createElement(
                 "div",
@@ -1023,18 +1078,22 @@ document.addEventListener("DOMContentLoaded", () => {
                         )
                     );
 
-                    row.appendChild(
-                        createElement(
-                            "p",
-                            "",
-                            entry.preview || ""
-                        )
-                    );
+                    // The ordinary entry body contains the human-only learning
+                    // text. Philosopher books open the stored dialogue instead.
+                    if (!philosopherBook) {
+                        row.appendChild(
+                            createElement(
+                                "p",
+                                "",
+                                entry.preview || ""
+                            )
+                        );
+                    }
 
                     const openEntryButton = createElement(
                         "button",
                         "legacy-button",
-                        "Open entry"
+                        philosopherBook ? "Open conversation" : "Open entry"
                     );
 
                     openEntryButton.type = "button";
@@ -1042,15 +1101,7 @@ document.addEventListener("DOMContentLoaded", () => {
                     openEntryButton.addEventListener(
                         "click",
                         () => {
-                            if (
-                                activeJournal &&
-                                window.LegacyJournalEditor
-                            ) {
-                                window.LegacyJournalEditor.open(
-                                    activeJournal,
-                                    entry.id
-                                );
-                            }
+                            if (activeJournal) openJournalEntry(activeJournal, entry.id);
                         }
                     );
 
@@ -1059,7 +1110,7 @@ document.addEventListener("DOMContentLoaded", () => {
                         "journal-entry-actions"
                     );
 
-                    if (document.getElementById("openJournalEditor")) {
+                    if (!philosopherBook && document.getElementById("openJournalEditor")) {
                         entryActions.appendChild(openEntryButton);
                     }
 
@@ -1090,7 +1141,7 @@ document.addEventListener("DOMContentLoaded", () => {
                         row.appendChild(entryActions);
                     }
 
-                    entries.appendChild(row);
+                    reflectionList.appendChild(row);
                 });
             }
 
@@ -1099,6 +1150,9 @@ document.addEventListener("DOMContentLoaded", () => {
 
             activeJournal = data.journal;
             updateJournalLearningButton();
+            if (philosopherRenameButton) {
+                philosopherRenameButton.hidden = !philosophers?.getBook(activeJournal.id);
+            }
 
             librarySection.hidden = true;
             detail.hidden = false;
@@ -1110,6 +1164,12 @@ document.addEventListener("DOMContentLoaded", () => {
                     behavior: "instant",
                     block: "start"
                 });
+            }
+
+            // One continuous book thread, not a separate modal per entry.
+            // Opening a book reads history only; creating a draft is explicit.
+            if (showConversation && philosopherBook) {
+                await openJournalEntry(activeJournal);
             }
 
         } catch (error) {
@@ -1318,14 +1378,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
         editorButton.addEventListener("click", () => {
 
-            if (
-                activeJournal &&
-                window.LegacyJournalEditor
-            ) {
-                window.LegacyJournalEditor.open(
-                    activeJournal
-                );
-            }
+            if (activeJournal) openJournalEntry(activeJournal);
         });
     }
 
@@ -1345,6 +1398,15 @@ document.addEventListener("DOMContentLoaded", () => {
         }
     );
 
+
+    document.addEventListener("legacy:philosopher-book-changed", async event => {
+        await loadJournals();
+        if (event.detail.open && event.detail.journalId) {
+            await openJournal(event.detail.journalId);
+        } else if (activeJournal?.id === event.detail.journalId && !detail.hidden) {
+            await openJournal(activeJournal.id);
+        }
+    });
 
     const guidanceCompletedJobs = new Set();
 
@@ -1425,13 +1487,9 @@ document.addEventListener("DOMContentLoaded", () => {
             resume &&
             activeJournal &&
             activeJournal.id === journalId &&
-            document.getElementById("openJournalEditor") &&
-            window.LegacyJournalEditor
+            document.getElementById("openJournalEditor")
         ) {
-            await window.LegacyJournalEditor.open(
-                activeJournal,
-                entryId
-            );
+            await openJournalEntry(activeJournal, entryId);
         }
 
         // Prevent the editor from reopening unexpectedly

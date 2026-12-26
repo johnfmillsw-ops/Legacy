@@ -1,0 +1,70 @@
+/* Extends the existing journal shelf only for philosopher books. */
+.journal-cover.philosopher-cover {
+    padding:0; container-type:inline-size; isolation:isolate;
+}
+.journal-cover.philosopher-cover::before {left:6%; z-index:1}
+.journal-cover.philosopher-cover::after {inset:4.8% 5.5% 4.8% 10.5%; z-index:1}
+.philosopher-cover-face {
+    position:absolute; inset:7.6% 9% 7.6% 14%;
+    display:grid; grid-template-rows:auto minmax(0,1fr); z-index:2;
+}
+.philosopher-cover .philosopher-portrait {aspect-ratio:1; width:100%; border:1px solid currentColor; overflow:hidden; color:inherit}
+.philosopher-portrait {display:grid; place-items:center; background:#25211c; color:#c5ab85; overflow:hidden}
+.philosopher-portrait img {width:100%; height:100%; object-fit:cover; object-position:center 25%; display:block; min-height:0}
+.philosopher-portrait .philosopher-initial {font:1.8rem Georgia,serif; text-align:center}
+.philosopher-cover-name {
+    font-family:Georgia,serif; font-size:clamp(11px,11.1cqw,23px); line-height:1.08;
+    align-self:center; text-align:center; overflow-wrap:anywhere;
+    display:-webkit-box; -webkit-line-clamp:3; -webkit-box-orient:vertical; overflow:hidden;
+}
+.philosopher-dialog {width:min(970px,calc(100% - 28px)); max-width:none; max-height:calc(100dvh - 30px); overflow:auto; color:#e8e5df; background:#191c20}
+.philosopher-dialog[hidden],.philosopher-dialog [hidden] {display:none!important}
+.philosopher-header {display:flex; justify-content:space-between; align-items:flex-start; gap:12px; margin:0 0 20px}
+.philosopher-header h2 {font:400 29px Georgia,serif; margin:0}
+.philosopher-header p {margin:6px 0 0; color:#b0b3ba;font-size:13px}
+.philosopher-label {display:block; color:#b0b3ba; font-size:13px; margin:10px 0 6px}
+.philosopher-dialog input:not([type=radio]),.philosopher-dialog textarea,.philosopher-dialog select {width:100%; box-sizing:border-box; color:#e8e5df; background:#101215; border:1px solid #4b4841; border-radius:7px; padding:10px; font:inherit}
+.philosopher-dialog textarea {resize:vertical}
+.philosopher-picker-grid {display:grid; grid-template-columns:minmax(0,1fr) minmax(220px,275px); gap:24px}
+.philosopher-catalog {display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; margin-top:14px}
+.philosopher-choice {cursor:pointer; border:1px solid #30343a; border-radius:8px; overflow:hidden; background:#22262b; color:#e8e5df; text-align:left; padding:0; min-width:0}
+.philosopher-choice.selected {border-color:#c5ab85}
+.philosopher-choice .philosopher-portrait {aspect-ratio:1.28; width:100%}
+.philosopher-choice strong {display:block; font:400 17px Georgia,serif; padding:10px}
+#philosopher-cover-preview {width:145px; margin:0 auto 15px}
+.philosopher-mode {display:flex; align-items:flex-start; gap:9px; border:1px solid #30343a; border-radius:8px; padding:10px; margin:10px 0; cursor:pointer; font-size:13px}
+.philosopher-mode small {display:block; color:#b0b3ba; font-size:11px}
+.philosopher-mode:has(input:checked) {border-color:#c5ab85}
+.philosopher-mode:has(input:disabled) {opacity:.55; cursor:not-allowed}
+.philosopher-session-grid {display:grid; grid-template-columns:220px minmax(0,1fr); gap:20px}
+.philosopher-guide {border:1px solid #30343a; align-self:start; border-radius:10px; overflow:hidden}
+.philosopher-guide .philosopher-portrait {aspect-ratio:3/4}
+.philosopher-guide h3 {font:400 23px Georgia,serif; padding:12px 14px 0}
+.philosopher-guide p {font-size:12px; color:#b0b3ba; padding:0 14px 14px}
+.philosopher-mobile-guide {display:none}
+.philosopher-chat {border:1px solid #30343a; border-radius:10px; min-width:0; overflow:hidden}
+.philosopher-chat-meta {display:flex; justify-content:space-between; gap:8px; align-items:center; padding:12px; border-bottom:1px solid #30343a;font-size:12px;color:#c5ab85}
+.philosopher-turns {min-height:200px; max-height:42dvh; overflow:auto; padding:16px; display:flex; flex-direction:column; gap:12px}
+.philosopher-turn {max-width:90%; background:#22262b; border-radius:10px; padding:12px; white-space:pre-wrap; overflow-wrap:anywhere; align-self:flex-start}
+.philosopher-turn.user {background:#2c2923; align-self:flex-end}
+.philosopher-turn strong {font:500 11px system-ui,sans-serif; color:#c5ab85; display:block; margin-bottom:4px}
+.philosopher-turn p {margin:0; font-size:14px; line-height:1.55}
+#philosopher-reply {padding:0 12px 12px; border-top:1px solid #30343a}
+.philosopher-actions {display:flex; justify-content:flex-end; align-items:center; flex-wrap:wrap; gap:8px; margin-top:10px}
+#philosopher-review {padding:14px}
+.philosopher-human-text {white-space:pre-wrap; overflow-wrap:anywhere; max-height:35dvh; overflow:auto; margin:12px 0; padding:12px; border:1px solid #30343a; border-radius:8px}
+#philosopher-create-status,#philosopher-chat-status,#philosopher-rename-status {font-size:12px;color:#c5ab85; padding:0 12px}
+@media(max-width:680px) {
+    .philosopher-dialog {width:calc(100% - 16px); padding:12px;max-height:calc(100dvh - 16px)}
+    .philosopher-header h2 {font-size:23px}
+    .philosopher-picker-grid,.philosopher-session-grid {grid-template-columns:minmax(0,1fr);gap:12px}
+    .philosopher-catalog {grid-template-columns:repeat(2,minmax(0,1fr))}
+    .philosopher-guide {display:none}
+    .philosopher-mobile-guide {display:flex; align-items:center; gap:8px; font-size:12px; min-width:0}
+    .philosopher-mobile-guide .philosopher-portrait {width:36px;height:42px;border-radius:4px;flex-shrink:0}
+    .philosopher-mobile-guide .philosopher-initial {font-size:14px}
+    .philosopher-turns {max-height:48dvh;padding:10px}
+    .philosopher-turn {padding:10px;max-width:95%}
+    .philosopher-chat-meta {padding:8px}
+    .philosopher-chat-meta .legacy-button {font-size:11px; padding:5px 7px}
+}

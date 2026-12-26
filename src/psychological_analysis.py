@@ -7,6 +7,7 @@ Not a diagnostic or psychometric assessment.
 
 import json
 import math
+from philosopher_learning_context import quote_allowed
 
 from psychological_framework import (
     DIMENSIONS,
@@ -168,6 +169,8 @@ def build_analysis_prompt(memories):
                     "interpretation_type"
                 ),
                 "event_date": memory.get("event_date"),
+                **({"philosopher_learning_context": memory["philosopher_learning_context"]}
+                   if memory.get("philosopher_learning_context") is not None else {}),
             }
             for memory in memories
         ],
@@ -253,7 +256,11 @@ def validate_observations(response, memories):
 
             memory = source_map[memory_id]
 
-            if normalize_text(excerpt) not in normalize_text(
+            context = memory.get("philosopher_learning_context")
+            if context is not None:
+                if not quote_allowed(excerpt, context):
+                    raise ValueError("Unsupported human journal excerpt.")
+            elif normalize_text(excerpt) not in normalize_text(
                 memory["memory_text"]
             ):
                 raise ValueError("Unsupported source excerpt.")

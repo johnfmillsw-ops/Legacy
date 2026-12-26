@@ -16,6 +16,7 @@ from personality_framework import FRAMEWORK_VERSION
 from personality_analysis import source_hash
 
 from psychological_processing import authorized_memories
+from philosopher_learning_context import attach_memory_contexts
 
 
 def new_id():
@@ -79,7 +80,12 @@ def load_authorized_sources(cur, profile_id, owner_id):
 
         result[memory_id] = source
 
-    return result
+    return {
+        source["id"]: source
+        for source in attach_memory_contexts(
+            cur, profile_id, owner_id, list(result.values()),
+        )
+    }
 
 
 def initialize_model(cur, profile_id):

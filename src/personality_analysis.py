@@ -18,6 +18,7 @@ from personality_framework import (
 )
 
 from llm import _get_client, DEFAULT_MODEL
+from philosopher_learning_context import CONTEXT_RULE, quote_allowed
 
 
 ANALYSIS_VERSION = 1
@@ -332,7 +333,7 @@ def normalize_text(value):
 
 def source_payload(memory):
 
-    return {
+    payload = {
         "memory_id": str(memory["id"]),
         "memory_text": memory["memory_text"],
         "original_source_excerpt":
@@ -342,6 +343,9 @@ def source_payload(memory):
             memory.get("interpretation_type"),
         "event_date": memory.get("event_date"),
     }
+    if memory.get("philosopher_learning_context") is not None:
+        payload["philosopher_learning_context"] = memory["philosopher_learning_context"]
+    return payload
 
 
 def source_hash(memory):
@@ -384,10 +388,13 @@ def build_messages(memories):
         ],
     }
 
+    instructions = SYSTEM_PROMPT
+    if any(m.get("philosopher_learning_context") is not None for m in memories):
+        instructions += "\n\nOnly for memories marked philosopher_learning_context: " + CONTEXT_RULE
     return [
         {
             "role": "system",
-            "content": SYSTEM_PROMPT,
+            "content": instructions,
         },
         {
             "role": "user",
@@ -438,6 +445,12 @@ def validate_excerpt(value, memory):
     excerpt = validate_text(
         value, "source_excerpt", 2000
     )
+
+    context = memory.get("philosopher_learning_context")
+    if context is not None:
+        if not quote_allowed(excerpt, context):
+            raise ValueError("Evidence excerpt not found in a human journal answer.")
+        return excerpt
 
     normalized = normalize_text(excerpt)
 
