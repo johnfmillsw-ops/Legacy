@@ -1,178 +1,39 @@
+{% if consent.get('has_consent') %}
+<link rel="stylesheet" href="{{ url_for('static', filename='voice_recorder.css', v='dictation-v1') }}">
 
-<link rel="stylesheet"
-      href="{{ url_for('static', filename='voice_recorder.css') }}">
-
-<section class="card voice-journal" id="voiceJournal">
-
-    <div class="voice-heading">
-        <h2>Voice Journal</h2>
-        <p>Preserve your thoughts, experiences, and memories.</p>
+<dialog id="journalDictation" class="journal-dictation-dialog" aria-labelledby="dictationHeading">
+    <header class="dictation-header">
+        <h2 id="dictationHeading">Dictate</h2>
+        <button type="button" class="legacy-button" id="dictationClose">Cancel</button>
+    </header>
+    <p id="dictationStatus" role="status" aria-live="polite">Ready to record</p>
+    <div class="dictation-recording" id="dictationRecording">
+        <span id="dictationTimer" aria-hidden="true">00:00</span>
+        <button type="button" class="legacy-button legacy-button-primary" id="dictationStart">Record</button>
+        <button type="button" class="legacy-button" id="dictationStop" hidden>Stop recording</button>
     </div>
-
-    {% if consent.has_consent %}
-
-    <div class="voice-field">
-        <label for="voiceTitle">Entry title (optional)</label>
-
-        <input
-            type="text"
-            id="voiceTitle"
-            maxlength="200"
-            placeholder="Give this memory a title..."
-        >
-    </div>
-
-    <!-- Voice recording panel -->
-
-    <div class="voice-recording-panel">
-
-        <div id="voiceStatus" role="status" aria-live="polite">
-            Ready to record
-        </div>
-
-        <div id="voiceTimer">00:00:00</div>
-
-        <canvas
-            id="voiceWaveform"
-            width="800"
-            height="100"
-        ></canvas>
-
-        <div class="voice-controls">
-
-            <button
-                type="button"
-                id="voiceRecord"
-                class="voice-record-button"
-                aria-label="Start recording"
-            >
-                <svg
-                    width="28"
-                    height="28"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    stroke-width="2"
-                    stroke-linecap="round"
-                    stroke-linejoin="round"
-                    aria-hidden="true"
-                >
-                    <rect
-                        x="9"
-                        y="2"
-                        width="6"
-                        height="12"
-                        rx="3"
-                    ></rect>
-
-                    <path d="M5 10v2a7 7 0 0 0 14 0v-2"></path>
-                    <path d="M12 19v3"></path>
-                    <path d="M8 22h8"></path>
-                </svg>
-            </button>
-
-            <button
-                type="button"
-                id="voicePause"
-                class="voice-button"
-                hidden
-            >
-                Pause
-            </button>
-
-            <button
-                type="button"
-                id="voiceStop"
-                class="voice-button"
-                hidden
-            >
-                Stop
-            </button>
-
-        </div>
-
-        <p class="voice-hint">
-            Record a quick update or tell a longer story.
-        </p>
-
-    </div>
-
-    <!-- Recording preview -->
-
-    <div id="voicePreview" hidden>
-
-        <h3>Review your recording</h3>
-
-        <audio
-            id="voicePlayback"
-            controls
-            preload="metadata"
-        ></audio>
-
-        <div class="voice-actions">
-
-            <button
-                type="button"
-                id="voiceSave"
-                class="voice-button voice-primary"
-            >
-                Save to Legacy
-            </button>
-
-            <button
-                type="button"
-                id="voiceDiscard"
-                class="voice-button"
-            >
-                Discard
-            </button>
-
-        </div>
-
-    </div>
-
-    <!-- Existing audio upload -->
-
-    <div class="voice-upload">
-
-        <label for="voiceFile">
-            Or select an existing audio recording
+    <div id="dictationPreview" hidden>
+        <audio id="dictationPlayback" controls preload="metadata"></audio>
+        <label class="dictation-keep">
+            <input type="checkbox" id="dictationKeep">
+            <span>Save original recording in Archive</span>
         </label>
-
-        <input
-            type="file"
-            id="voiceFile"
-            accept="audio/*,.webm,.m4a,.mp3,.wav,.ogg,.mp4,.aac,.flac"
-        >
-
+        <label id="dictationTitleField" hidden>
+            Recording title
+            <input type="text" id="dictationTitle" maxlength="200">
+        </label>
+        <div class="dictation-actions">
+            <button type="button" class="legacy-button" id="dictationAgain">Record again</button>
+            <button type="button" class="legacy-button legacy-button-primary" id="dictationInsert">Insert text</button>
+        </div>
     </div>
-
-    <div
-        id="voiceMessage"
-        role="status"
-        aria-live="polite"
-    ></div>
-
-
-    <div class="voice-actions">
-        <a class="voice-button"
-           href="{{ url_for('archive', room='oral') }}">
-            View saved recordings in Archive →
-        </a>
+    <div id="dictationReview" hidden>
+        <label for="dictationTranscript">Transcribed text</label>
+        <textarea id="dictationTranscript" rows="5"></textarea>
+        <button type="button" class="legacy-button legacy-button-primary" id="dictationUseText">Insert text</button>
     </div>
+    <p class="dictation-hint" id="dictationHint">Up to 90 seconds per recording. Audio is discarded after transcription unless you choose to save it.</p>
+</dialog>
 
-    {% else %}
-
-    <div class="voice-consent-warning">
-        Recording consent must be enabled before using
-        the Voice Journal.
-    </div>
-
-    {% endif %}
-
-</section>
-
-<script
-    defer
-    src="{{ url_for('static', filename='voice_recorder.js', v='02ccf715d150') }}"
-></script>
+<script defer src="{{ url_for('static', filename='voice_recorder.js', v='dictation-v1') }}"></script>
+{% endif %}

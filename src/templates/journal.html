@@ -37,7 +37,7 @@
 }
 </style>
 
-<link rel="stylesheet" href="{{ url_for('static', filename='journal_editorial.css') }}?v=journal-artwork-v1">
+<link rel="stylesheet" href="{{ url_for('static', filename='journal_editorial.css') }}?v=journal-dictation-v1">
 <link rel="stylesheet" href="{{ url_for('static', filename='journal_writing.css') }}?v=c212ee598725">
 {% if philosopher_journals_enabled %}
 <link rel="stylesheet" href="{{ url_for('static', filename='philosopher_journals.css', v='1') }}">
@@ -454,10 +454,7 @@
 {% endif %}
 
 
-<section class="journal-voice-section">
-    {% include "voice_recorder.html" %}
-
-</section>
+{% include "voice_recorder.html" %}
 
 {% endblock %}
 
@@ -471,11 +468,11 @@
 
 
 
-<script src="{{ url_for('static', filename='journal_editor.js', v='6079762c83da') }}"></script>
+<script src="{{ url_for('static', filename='journal_editor.js', v='journal-dictation-v1') }}"></script>
 
 <script src="{{ url_for('static', filename='journal_designer.js') }}?v=journal-artwork-credits-v1"></script>
 {% if philosopher_journals_enabled %}
-<script src="{{ url_for('static', filename='philosopher_journals.js', v='6') }}"></script>
+<script src="{{ url_for('static', filename='philosopher_journals.js', v='journal-dictation-v1') }}"></script>
 {% endif %}
 
 <script>

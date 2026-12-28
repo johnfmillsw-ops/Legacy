@@ -31,6 +31,7 @@ def create_voice_journal(
     file_size_bytes,
     duration_seconds=None,
     metadata=None,
+    audio_only=False,
 ):
 
     title = (title or "").strip() or "Untitled Journal"
@@ -56,14 +57,18 @@ def create_voice_journal(
                     file_size_bytes,
                     duration_seconds,
                     metadata,
-                    status
+                    status,
+                    transcribed_utc
                 )
                 SELECT
                     %s, profiles.id, %s, %s, %s,
-                    %s, %s, %s, %s, 'uploaded'
+                    %s, %s, %s, %s, %s,
+                    CASE WHEN %s THEN NOW() ELSE NULL END
                 FROM profiles
                 WHERE profiles.id = %s
                 AND profiles.owner_id = %s
+                AND (NOT %s OR profiles.profile_data
+                    @> '{"consent":{"has_consent":true}}'::jsonb)
                 RETURNING *
                 """,
                 (
@@ -75,8 +80,11 @@ def create_voice_journal(
                     file_size_bytes,
                     duration_seconds,
                     Jsonb(metadata or {}),
+                    "transcribed" if audio_only else "uploaded",
+                    audio_only,
                     profile_id,
                     owner_id,
+                    audio_only,
                 ),
             )
 
@@ -342,6 +350,7 @@ def approve_voice_transcript(
                 AND profiles.owner_id = %s
                 AND journal.status = 'transcribed'
                 AND journal.original_transcript IS NOT NULL
+                AND COALESCE(journal.metadata->>'ingestion_method', '') <> 'journal_dictation'
                 AND LENGTH(
                     TRIM(COALESCE(%s, journal.transcript))
                 ) > 0

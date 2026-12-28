@@ -1,844 +1,304 @@
+(() => {
+    "use strict";
+    const $ = id => document.getElementById(id);
+    const dialog = $("journalDictation");
+    if (!dialog) return;
 
-document.addEventListener("DOMContentLoaded", () => {
+    const status = $("dictationStatus"), timer = $("dictationTimer");
+    const start = $("dictationStart"), stop = $("dictationStop"), close = $("dictationClose");
+    const preview = $("dictationPreview"), playback = $("dictationPlayback");
+    const keep = $("dictationKeep"), title = $("dictationTitle"), titleField = $("dictationTitleField");
+    const again = $("dictationAgain"), insert = $("dictationInsert");
+    const review = $("dictationReview"), transcript = $("dictationTranscript"), useText = $("dictationUseText");
+    const recordingPanel = $("dictationRecording");
+    const MAX_MS = 90000, MAX_BYTES = 8 * 1024 * 1024;
+    let target = null, context = null, ownerDialog = null;
+    let stream = null, recorder = null, blob = null, url = null;
+    let started = 0, clock = null, generation = 0, processing = false, pending = false;
+    let savedNotice = "", recordingId = "";
 
-    const recordButton = document.getElementById("voiceRecord");
+    const supported = Boolean(navigator.mediaDevices?.getUserMedia && window.MediaRecorder);
+    const message = text => { status.textContent = text; };
 
-    if (!recordButton) return;
-
-    const pauseButton = document.getElementById("voicePause");
-    const stopButton = document.getElementById("voiceStop");
-    const saveButton = document.getElementById("voiceSave");
-    const discardButton = document.getElementById("voiceDiscard");
-
-    const titleInput = document.getElementById("voiceTitle");
-    const fileInput = document.getElementById("voiceFile");
-
-    const status = document.getElementById("voiceStatus");
-    const timer = document.getElementById("voiceTimer");
-    const message = document.getElementById("voiceMessage");
-
-    const preview = document.getElementById("voicePreview");
-    const playback = document.getElementById("voicePlayback");
-
-    const canvas = document.getElementById("voiceWaveform");
-    const canvasContext = canvas.getContext("2d");
-
-    const MAX_DURATION = 60 * 60 * 1000;
-    const MAX_FILE_SIZE = 100 * 1024 * 1024;
-
-    let recorder = null;
-    let stream = null;
-    let audioContext = null;
-    let analyser = null;
-
-    let chunks = [];
-    let audioBlob = null;
-    let audioURL = null;
-    let selectedFilename = null;
-
-    let startedAt = 0;
-    let elapsedBeforePause = 0;
-
-    let timerInterval = null;
-    let animationFrame = null;
-
-    let busy = false;
-    let reviewBusy = false;
-    let historyBusy = false;
-
-    let activeJournal = null;
-    let reviewRequestId = 0;
-    let historyTimer = null;
-
-
-    // --------------------------------------------------
-    // Messages and API helpers
-    // --------------------------------------------------
-
-    function setMessage(text, isError = false) {
-
-        message.textContent = text;
-
-        message.style.color = isError
-            ? "#f87171"
-            : "#94a3b8";
+    function available(input) {
+        return Boolean(input && input.dataset.dictationContext && !input.disabled && !input.readOnly &&
+            input.closest("dialog")?.open && !input.closest("[hidden]"));
     }
 
-
-    function getCsrfToken() {
-
-        const token = document.querySelector(
-            'input[name="_csrf_token"]'
-        )?.value;
-
-        if (!token) {
-            throw new Error("Security token unavailable.");
-        }
-
-        return token;
+    function sameTarget() {
+        return available(target) && ownerDialog?.open && target.dataset.dictationContext === context;
     }
 
-
-    async function apiRequest(url, options = {}) {
-
-        const response = await fetch(url, {
-            credentials: "same-origin",
-            ...options,
+    for (const button of document.querySelectorAll("[data-dictation-target]")) {
+        const input = $(button.dataset.dictationTarget);
+        if (!input) continue;
+        const sync = () => { button.disabled = !supported || !available(input); };
+        new MutationObserver(sync).observe(input, {
+            attributes: true, attributeFilter: ["disabled", "readonly", "data-dictation-context"]
         });
-
-        const result = await response.json().catch(() => ({}));
-
-        if (!response.ok) {
-
-            throw new Error(
-                result.error || `Request failed (${response.status}).`
-            );
-        }
-
-        return result;
+        const parent = input.closest("dialog");
+        if (parent) new MutationObserver(sync).observe(parent, {
+            attributes: true, attributeFilter: ["open", "hidden"]
+        });
+        const form = input.closest("form");
+        if (form) new MutationObserver(sync).observe(form, {
+            attributes: true, attributeFilter: ["hidden"]
+        });
+        sync();
+        button.addEventListener("click", () => {
+            if (dialog.open || !available(input) || !supported) return;
+            reset();
+            target = input;
+            context = input.dataset.dictationContext;
+            ownerDialog = input.closest("dialog");
+            title.value = (ownerDialog.querySelector("header h2")?.textContent.trim() || "Journal") + " recording";
+            title.value = title.value.slice(0, 200);
+            dialog.showModal();
+            begin();
+        });
     }
 
-
-    // --------------------------------------------------
-    // Recording timer
-    // --------------------------------------------------
-
-    function formatTime(milliseconds) {
-
-        const totalSeconds = Math.max(
-            0,
-            Math.floor(milliseconds / 1000)
-        );
-
-        const hours = Math.floor(totalSeconds / 3600);
-        const minutes = Math.floor((totalSeconds % 3600) / 60);
-        const seconds = totalSeconds % 60;
-
-        return [hours, minutes, seconds]
-            .map(value => String(value).padStart(2, "0"))
-            .join(":");
-    }
-
-
-    function elapsedTime() {
-
-        if (recorder?.state === "recording") {
-
-            return elapsedBeforePause
-                + performance.now()
-                - startedAt;
-        }
-
-        return elapsedBeforePause;
-    }
-
-
-    function updateTimer() {
-
-        const elapsed = elapsedTime();
-
-        timer.textContent = formatTime(elapsed);
-
-        if (elapsed >= MAX_DURATION) {
-
-            stopRecording();
-
-            setMessage(
-                "Maximum recording duration reached."
-            );
-        }
-    }
-
-
-    function startTimer() {
-
-        stopTimer();
-
-        timerInterval = setInterval(updateTimer, 200);
-    }
-
-
-    function stopTimer() {
-
-        if (timerInterval !== null) {
-
-            clearInterval(timerInterval);
-            timerInterval = null;
-        }
-    }
-
-
-    // --------------------------------------------------
-    // Audio waveform
-    // --------------------------------------------------
-
-    function drawIdleWaveform() {
-
-        canvasContext.clearRect(
-            0, 0, canvas.width, canvas.height
-        );
-
-        canvasContext.beginPath();
-        canvasContext.strokeStyle = "#475569";
-        canvasContext.lineWidth = 2;
-
-        canvasContext.moveTo(0, canvas.height / 2);
-
-        canvasContext.lineTo(
-            canvas.width,
-            canvas.height / 2
-        );
-
-        canvasContext.stroke();
-    }
-
-
-    function drawWaveform() {
-
-        if (!analyser) return;
-
-        const samples = new Uint8Array(analyser.fftSize);
-
-        analyser.getByteTimeDomainData(samples);
-
-        canvasContext.clearRect(
-            0, 0, canvas.width, canvas.height
-        );
-
-        canvasContext.beginPath();
-        canvasContext.strokeStyle = "#60a5fa";
-        canvasContext.lineWidth = 2;
-
-        const sliceWidth = canvas.width / samples.length;
-
-        for (let i = 0; i < samples.length; i++) {
-
-            const x = i * sliceWidth;
-
-            const y = (samples[i] / 128)
-                * canvas.height / 2;
-
-            if (i === 0) {
-
-                canvasContext.moveTo(x, y);
-
-            } else {
-
-                canvasContext.lineTo(x, y);
-            }
-        }
-
-        canvasContext.stroke();
-
-        animationFrame = requestAnimationFrame(drawWaveform);
-    }
-
-
-    function stopWaveform() {
-
-        if (animationFrame !== null) {
-
-            cancelAnimationFrame(animationFrame);
-            animationFrame = null;
-        }
-
-        drawIdleWaveform();
-    }
-
-
-    // --------------------------------------------------
-    // Microphone management
-    // --------------------------------------------------
-
-    function releaseMicrophone() {
-
-        stopWaveform();
-
+    function stopTracks() {
         if (stream) {
-
             stream.getTracks().forEach(track => track.stop());
-
             stream = null;
         }
-
-        if (audioContext) {
-
-            audioContext.close().catch(() => {});
-
-            audioContext = null;
-        }
-
-        analyser = null;
     }
 
-
-    function supportedMimeType() {
-
-        const types = [
-            "audio/webm;codecs=opus",
-            "audio/mp4",
-            "audio/webm",
-            "audio/ogg;codecs=opus",
-        ];
-
-        return types.find(type =>
-            MediaRecorder.isTypeSupported(type)
-        ) || "";
+    function stopClock() {
+        if (clock !== null) clearInterval(clock);
+        clock = null;
     }
 
-
-    // --------------------------------------------------
-    // Recording preview
-    // --------------------------------------------------
-
-    function clearPreview() {
-
+    function releaseBlob() {
         playback.pause();
         playback.removeAttribute("src");
         playback.load();
+        if (url) URL.revokeObjectURL(url);
+        url = null;
+        blob = null;
+    }
 
-        if (audioURL) {
-
-            URL.revokeObjectURL(audioURL);
-            audioURL = null;
+    function reset() {
+        generation++;
+        stopClock();
+        if (recorder && recorder.state !== "inactive") {
+            try { recorder.stop(); } catch (_) {}
         }
-
-        audioBlob = null;
-        selectedFilename = null;
-
+        recorder = null;
+        stopTracks();
+        releaseBlob();
+        keep.checked = false;
+        titleField.hidden = true;
         preview.hidden = true;
+        review.hidden = true;
+        transcript.value = "";
+        recordingPanel.hidden = false;
+        timer.textContent = "00:00";
+        start.hidden = false;
+        start.disabled = false;
+        stop.hidden = true;
+        close.disabled = false;
+        close.textContent = "Cancel";
+        pending = false;
+        processing = false;
+        savedNotice = "";
+        recordingId = "";
+        message("Ready to record");
     }
-
-
-    function showPreview(blob) {
-
-        audioBlob = blob;
-
-        audioURL = URL.createObjectURL(blob);
-
-        playback.src = audioURL;
-
-        preview.hidden = false;
-
-        status.textContent = "Recording ready";
-
-        const size = (blob.size / 1024 / 1024).toFixed(2);
-
-        setMessage(`Audio ready (${size} MB).`);
-    }
-
-
-    function resetControls() {
-
-        recordButton.disabled = false;
-        fileInput.disabled = false;
-
-        pauseButton.hidden = true;
-        pauseButton.disabled = false;
-        pauseButton.textContent = "Pause";
-
-        stopButton.hidden = true;
-
-        busy = false;
-    }
-
-
-    // --------------------------------------------------
-    // Start recording
-    // --------------------------------------------------
-
-    async function startRecording() {
-
-        if (busy || (recorder && recorder.state !== "inactive")) {
-            return;
-        }
-
-        if (audioBlob && !confirm(
-            "Replace your unsaved recording?"
-        )) {
-            return;
-        }
-
-        if (
-            !navigator.mediaDevices?.getUserMedia
-            || !window.MediaRecorder
-        ) {
-
-            setMessage(
-                "Audio recording is unavailable in this browser.",
-                true
-            );
-
-            return;
-        }
-
-        busy = true;
-        recordButton.disabled = true;
-        fileInput.disabled = true;
-        saveButton.disabled = true;
-        discardButton.disabled = true;
-
-        try {
-
-            stream = await navigator.mediaDevices.getUserMedia({
-                audio: true,
-            });
-
-            const mimeType = supportedMimeType();
-
-            const options = {
-                audioBitsPerSecond: 64000,
-            };
-
-            if (mimeType) {
-                options.mimeType = mimeType;
-            }
-
-            recorder = new MediaRecorder(stream, options);
-
-            clearPreview();
-
-            chunks = [];
-            elapsedBeforePause = 0;
-
-            timer.textContent = "00:00:00";
-
-            recorder.ondataavailable = event => {
-
-                if (event.data.size > 0) {
-
-                    chunks.push(event.data);
-                }
-            };
-
-
-            recorder.onstop = () => {
-
-                stopTimer();
-
-                const blob = new Blob(chunks, {
-                    type: recorder.mimeType
-                        || mimeType
-                        || "audio/webm",
-                });
-
-                releaseMicrophone();
-
-                resetControls();
-
-                if (blob.size > 0) {
-
-                    showPreview(blob);
-
-                } else {
-
-                    setMessage("No audio was captured.", true);
-                }
-
-                chunks = [];
-            };
-
-
-            recorder.onerror = () => {
-
-                stopTimer();
-                releaseMicrophone();
-                resetControls();
-
-                status.textContent = "Recording failed";
-
-                setMessage(
-                    "An error occurred during recording.",
-                    true
-                );
-            };
-
-
-            recorder.start(1000);
-
-            startedAt = performance.now();
-
-            status.textContent = "Recording...";
-
-            pauseButton.hidden = false;
-            stopButton.hidden = false;
-
-            startTimer();
-
-            busy = false;
-
-            try {
-
-                const AudioContextClass =
-                    window.AudioContext
-                    || window.webkitAudioContext;
-
-                if (AudioContextClass) {
-
-                    audioContext = new AudioContextClass();
-
-                    await audioContext.resume();
-
-                    analyser = audioContext.createAnalyser();
-
-                    analyser.fftSize = 2048;
-
-                    const source =
-                        audioContext.createMediaStreamSource(stream);
-
-                    source.connect(analyser);
-
-                    drawWaveform();
-                }
-
-            } catch (error) {
-
-                console.warn("Waveform unavailable.", error);
-            }
-
-        } catch (error) {
-
-            releaseMicrophone();
-            resetControls();
-
-            setMessage(
-                `Unable to access microphone: ${error.message}`,
-                true
-            );
-
-        } finally {
-
-            saveButton.disabled = false;
-            discardButton.disabled = false;
-        }
-    }
-
-
-    // --------------------------------------------------
-    // Pause and stop recording
-    // --------------------------------------------------
-
-    function togglePause() {
-
-        if (!recorder) return;
-
-        if (recorder.state === "recording") {
-
-            elapsedBeforePause = elapsedTime();
-
-            recorder.pause();
-
-            stopTimer();
-            stopWaveform();
-
-            pauseButton.textContent = "Resume";
-            status.textContent = "Paused";
-
-        } else if (recorder.state === "paused") {
-
-            recorder.resume();
-
-            startedAt = performance.now();
-
-            pauseButton.textContent = "Pause";
-            status.textContent = "Recording...";
-
-            startTimer();
-
-            if (analyser) drawWaveform();
-        }
-    }
-
 
     function stopRecording() {
-
-        if (!recorder || recorder.state === "inactive") {
-            return;
+        if (!recorder || recorder.state === "inactive") return;
+        stopClock();
+        stop.disabled = true;
+        message("Preparing recording…");
+        try { recorder.stop(); } catch (_) {
+            reset();
+            message("Recording could not be completed. Please try again.");
         }
-
-        elapsedBeforePause = elapsedTime();
-
-        stopTimer();
-
-        pauseButton.hidden = true;
-        stopButton.hidden = true;
-
-        recorder.stop();
     }
 
+    const mimeTypes = ["audio/webm;codecs=opus", "audio/mp4", "audio/webm", "audio/ogg;codecs=opus"];
 
-    function discardRecording() {
-
-        if (busy || !audioBlob) return;
-
-        if (!confirm("Discard this recording?")) return;
-
-        clearPreview();
-
-        elapsedBeforePause = 0;
-
-        timer.textContent = "00:00:00";
-        fileInput.value = "";
-
-        status.textContent = "Ready to record";
-
-        setMessage("Recording discarded.");
-    }
-
-
-    // --------------------------------------------------
-    // Upload existing audio
-    // --------------------------------------------------
-
-    function getExtension(mimeType) {
-
-        if (mimeType.includes("mp4")) return "m4a";
-        if (mimeType.includes("mpeg")) return "mp3";
-        if (mimeType.includes("wav")) return "wav";
-        if (mimeType.includes("ogg")) return "ogg";
-        if (mimeType.includes("aac")) return "aac";
-        if (mimeType.includes("flac")) return "flac";
-
-        return "webm";
-    }
-
-
-    function handleAudioUpload() {
-
-        if (busy) return;
-
-        const file = fileInput.files[0];
-
-        if (!file) return;
-
-        if (file.size > MAX_FILE_SIZE || file.size === 0) {
-
-            setMessage(
-                "Audio must be nonempty and no larger than 100 MB.",
-                true
-            );
-
-            fileInput.value = "";
-
-            return;
-        }
-
-        const allowedExtension =
-            /\.(webm|m4a|mp3|wav|ogg|mp4|aac|flac)$/i;
-
-        if (!allowedExtension.test(file.name)) {
-
-            setMessage("Unsupported audio format.", true);
-
-            fileInput.value = "";
-
-            return;
-        }
-
-        if (audioBlob && !confirm(
-            "Replace your unsaved recording?"
-        )) {
-
-            fileInput.value = "";
-
-            return;
-        }
-
-        clearPreview();
-
-        selectedFilename = file.name;
-
-        showPreview(file);
-
-        if (!titleInput.value.trim()) {
-
-            titleInput.value = file.name.replace(
-                /\.[^.]+$/,
-                ""
-            ).slice(0, 200);
-        }
-
-        status.textContent = "Audio file ready";
-    }
-
-
-    // --------------------------------------------------
-    // Save recording to Legacy
-    // --------------------------------------------------
-
-    async function saveRecording() {
-
-        if (!audioBlob || busy) return;
-
-        if (audioBlob.size > MAX_FILE_SIZE) {
-
-            setMessage("Recording exceeds 100 MB.", true);
-
-            return;
-        }
-
-        busy = true;
-
-        saveButton.disabled = true;
-        discardButton.disabled = true;
-        recordButton.disabled = true;
-        fileInput.disabled = true;
-
-        setMessage("Saving recording to Legacy...");
-
+    async function begin() {
+        if (pending || processing || !dialog.open) return;
+        reset();
+        const run = generation;
+        pending = true;
+        start.disabled = true;
+        message("Allow microphone access to begin.");
         try {
-
-            const formData = new FormData();
-
-            formData.append("_csrf_token", getCsrfToken());
-
-            formData.append(
-                "title",
-                titleInput.value.trim() || "Untitled Journal"
-            );
-
-            const filename = selectedFilename
-                || `recording.${getExtension(audioBlob.type)}`;
-
-            formData.append("audio", audioBlob, filename);
-
-            if (Number.isFinite(playback.duration)) {
-
-                formData.append(
-                    "duration_seconds",
-                    playback.duration.toString()
-                );
-            }
-
-            const result = await apiRequest(
-                "/voice-journal/upload",
-                {
-                    method: "POST",
-                    body: formData,
+            const acquired = await navigator.mediaDevices.getUserMedia({audio: true});
+            if (run !== generation || !dialog.open || !sameTarget()) {
+                acquired.getTracks().forEach(track => track.stop());
+                if (run === generation && dialog.open) {
+                    reset();
+                    message("The journal changed. Close and reopen dictation.");
                 }
-            );
-
-            if (!result.success) {
-
-                throw new Error("Unable to save recording.");
+                return;
             }
-
-            clearPreview();
-
-            titleInput.value = "";
-            fileInput.value = "";
-
-            elapsedBeforePause = 0;
-
-            timer.textContent = "00:00:00";
-
-            status.textContent = "Ready to record";
-
-            if (result.transcription_started) {
-
-                setMessage(
-                    "Recording saved. Legacy is transcribing your journal."
-                );
-
-            } else {
-
-                setMessage(
-                    "Recording saved, but transcription could not start.",
-                    true
-                );
-            }
-
-
-
-        } catch (error) {
-
-            setMessage(
-                `Unable to save recording: ${error.message}`,
-                true
-            );
-
-        } finally {
-
-            busy = false;
-
-            saveButton.disabled = false;
-            discardButton.disabled = false;
-            recordButton.disabled = false;
-            fileInput.disabled = false;
+            stream = acquired;
+            const mime = mimeTypes.find(type => MediaRecorder.isTypeSupported?.(type));
+            const active = mime ? new MediaRecorder(stream, {mimeType: mime}) : new MediaRecorder(stream);
+            recorder = active;
+            const chunks = [];
+            let size = 0, tooLarge = false;
+            active.ondataavailable = event => {
+                if (run !== generation || !event.data?.size) return;
+                size += event.data.size;
+                if (size > MAX_BYTES) {
+                    tooLarge = true;
+                    stopRecording();
+                } else chunks.push(event.data);
+            };
+            active.onerror = () => {
+                if (run !== generation) return;
+                reset();
+                message("Microphone recording failed. Please try again.");
+            };
+            active.onstop = () => {
+                if (run !== generation) return;
+                stopClock();
+                stopTracks();
+                recorder = null;
+                if (tooLarge || !size) {
+                    reset();
+                    message(tooLarge ? "Recording exceeds 8 MB. Try a shorter clip." : "No audio was recorded.");
+                    return;
+                }
+                blob = new Blob(chunks, {type: active.mimeType || mime || chunks[0]?.type});
+                recordingId = Array.from(crypto.getRandomValues(new Uint8Array(16)),
+                    byte => byte.toString(16).padStart(2, "0")).join("");
+                url = URL.createObjectURL(blob);
+                playback.src = url;
+                recordingPanel.hidden = true;
+                preview.hidden = false;
+                insert.disabled = again.disabled = keep.disabled = title.disabled = false;
+                message("Review the recording or insert your spoken text.");
+            };
+            active.start(500);
+            started = Date.now();
+            pending = false;
+            start.hidden = true;
+            stop.hidden = false;
+            stop.disabled = false;
+            message("Recording…");
+            clock = setInterval(() => {
+                const elapsed = Math.min(MAX_MS, Date.now() - started);
+                const seconds = Math.floor(elapsed / 1000);
+                timer.textContent = String(Math.floor(seconds / 60)).padStart(2, "0") + ":" +
+                    String(seconds % 60).padStart(2, "0");
+                if (elapsed >= MAX_MS) stopRecording();
+            }, 200);
+        } catch (_) {
+            if (run !== generation) return;
+            reset();
+            message("Microphone unavailable. Check browser permissions and try again.");
         }
     }
 
-
-    // --------------------------------------------------
-    // Journal status labels
-    // --------------------------------------------------
-
-    recordButton.addEventListener("click", startRecording);
-
-    pauseButton.addEventListener("click", togglePause);
-
-    stopButton.addEventListener("click", stopRecording);
-
-    saveButton.addEventListener("click", saveRecording);
-
-    discardButton.addEventListener("click", discardRecording);
-
-    fileInput.addEventListener("change", handleAudioUpload);
-
-    playback.addEventListener("loadedmetadata", () => {
-
-        if (Number.isFinite(playback.duration)) {
-
-            timer.textContent =
-                formatTime(playback.duration * 1000);
+    function insertIntoJournal(text) {
+        if (!sameTarget()) {
+            message("The journal changed. Copy the text below before closing.");
+            useText.disabled = true;
+            return false;
         }
-    });
-
-
-    playback.addEventListener("error", () => {
-
-        if (audioBlob) {
-
-            setMessage(
-                "This audio format may not support browser playback.",
-                true
-            );
+        const existing = target.value;
+        const separator = existing && !/\s$/.test(existing) ? "\n\n" : "";
+        const next = existing + separator + text.trim();
+        if (!text.trim() || (target.maxLength >= 0 && next.length > target.maxLength)) {
+            message("The text does not fit in this entry. Shorten it below or copy it before closing." + savedNotice);
+            return false;
         }
-    });
+        const input = target;
+        input.value = next;
+        input.dispatchEvent(new Event("input", {bubbles: true}));
+        dialog.close();
+        input.focus();
+        input.setSelectionRange(next.length, next.length);
+        return true;
+    }
 
+    function extension(type) {
+        if (type.includes("mp4") || type.includes("aac")) return ".m4a";
+        if (type.includes("ogg")) return ".ogg";
+        if (type.includes("wav")) return ".wav";
+        if (type.includes("mpeg")) return ".mp3";
+        if (type.includes("webm")) return ".webm";
+        return null;
+    }
 
-    window.addEventListener("beforeunload", event => {
-
-        if (
-            busy
-            || audioBlob
-            || (recorder && recorder.state !== "inactive")
-        ) {
-
-            event.preventDefault();
-
-            event.returnValue = "";
+    async function transcribe() {
+        if (processing || !blob) return;
+        if (!sameTarget()) { message("The journal changed. Close and reopen dictation."); return; }
+        const suffix = extension(blob.type);
+        if (!suffix) {
+            message("This browser produced an unsupported audio format. Try another browser.");
+            return;
         }
+        const token = document.querySelector('input[name="_csrf_token"]')?.value ||
+            $("philosopher-csrf")?.value;
+        if (!token) { message("Security token unavailable. Reload your journals."); return; }
+        const data = new FormData();
+        data.append("_csrf_token", token);
+        data.append("audio", blob, "dictation" + suffix);
+        data.append("keep_audio", keep.checked ? "true" : "false");
+        data.append("recording_id", recordingId);
+        data.append("title", title.value.trim());
+        processing = true;
+        close.disabled = insert.disabled = again.disabled = keep.disabled = title.disabled = true;
+        playback.pause();
+        message("Transcribing your recording…");
+        try {
+            const response = await fetch("/voice-journal/dictate", {
+                method: "POST", credentials: "same-origin", body: data, cache: "no-store"
+            });
+            if (!(response.headers.get("content-type") || "").includes("application/json")) {
+                throw new Error("Unable to transcribe. Check your connection and sign-in.");
+            }
+            const result = await response.json();
+            if (!response.ok || !result.success || typeof result.transcript !== "string") {
+                throw new Error(result.error || "Unable to transcribe.");
+            }
+            savedNotice = result.audio_saved ? " Original recording saved in Archive." : "";
+            if (result.warning) savedNotice = " " + result.warning;
+            releaseBlob();
+            preview.hidden = true;
+            review.hidden = false;
+            transcript.value = result.transcript;
+            useText.disabled = false;
+            close.textContent = "Close";
+            // For explicit audio retention, confirm whether it actually succeeded.
+            // Ordinary dictation inserts immediately without another click.
+            if (savedNotice) {
+                message("Your text is ready." + savedNotice);
+            } else {
+                insertIntoJournal(transcript.value);
+            }
+        } catch (error) {
+            message(error.message || "Unable to transcribe. Try again.");
+        } finally {
+            processing = false;
+            close.disabled = insert.disabled = again.disabled = keep.disabled = title.disabled = false;
+        }
+    }
+
+    start.addEventListener("click", begin);
+    again.addEventListener("click", begin);
+    stop.addEventListener("click", stopRecording);
+    keep.addEventListener("change", () => { titleField.hidden = !keep.checked; });
+    insert.addEventListener("click", transcribe);
+    useText.addEventListener("click", () => insertIntoJournal(transcript.value));
+    close.addEventListener("click", () => { if (!processing) dialog.close(); });
+    dialog.addEventListener("cancel", event => { if (processing) event.preventDefault(); });
+    dialog.addEventListener("close", () => {
+        reset();
+        target = context = ownerDialog = null;
     });
-
-
     window.addEventListener("pagehide", () => {
-
-        stopTimer();
-
-        releaseMicrophone();
-
-        if (audioURL) {
-
-            URL.revokeObjectURL(audioURL);
-        }
+        generation++;
+        stopClock();
+        stopTracks();
+        releaseBlob();
     });
-
-
-    // --------------------------------------------------
-    // Initialize Voice Journal
-    // --------------------------------------------------
-
-    drawIdleWaveform();
-
-});
+})();
