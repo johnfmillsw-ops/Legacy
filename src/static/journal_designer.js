@@ -43,7 +43,7 @@ document.addEventListener("DOMContentLoaded", () => {
     let nextOffset = null;
     let imageStyle = "ink wash";
     let paid = false;
-    let tokenCost = 1;
+    let creditCost = 1;
     let balance = 0;
     let pendingRequest = null;
     let libraryBusy = false;
@@ -65,10 +65,10 @@ document.addEventListener("DOMContentLoaded", () => {
         for (const choice of grid.children) {
             choice.setAttribute("aria-pressed", String(choice.dataset.artworkId === artworkField.value));
         }
-        art("designerArtworkBalance").textContent = balance + (balance === 1 ? " token" : " tokens");
+        art("designerArtworkBalance").textContent = balance + (balance === 1 ? " credit" : " credits");
         generateButton.textContent = generating ? "Generating…" :
-            paid ? "Generate · " + tokenCost + (tokenCost === 1 ? " token" : " tokens") : "AI generation unavailable";
-        generateButton.disabled = generating || saving || !artworkAvailable || !paid || (balance < tokenCost && !pendingRequest) ||
+            paid ? "Generate · " + creditCost + (creditCost === 1 ? " credit" : " credits") : "AI generation unavailable";
+        generateButton.disabled = generating || saving || !artworkAvailable || !paid || (balance < creditCost && !pendingRequest) ||
             !art("designerShareArtwork").checked || art("designerArtworkPrompt").value.trim().length < 3;
         art("designerArtworkPrompt").disabled = generating || saving;
         art("designerShareArtwork").disabled = generating || saving;
@@ -186,7 +186,7 @@ document.addEventListener("DOMContentLoaded", () => {
             renderCategories(data.categories);
             nextOffset = data.next_offset;
             balance = data.balance;
-            tokenCost = data.cost;
+            creditCost = data.cost;
             paid = data.paid_enabled;
             artworkAvailable = true;
             if (!saving) artworkField.disabled = false;
@@ -248,7 +248,7 @@ document.addEventListener("DOMContentLoaded", () => {
         body.set("prompt", prompt);
         body.set("style", imageStyle);
         body.set("share_consent", "yes");
-        body.set("expected_cost", String(tokenCost));
+        body.set("expected_cost", String(creditCost));
         generating = true;
         saveButton.disabled = true;
         status.textContent = "Creating your cover. This may take a minute.";
@@ -268,7 +268,7 @@ document.addEventListener("DOMContentLoaded", () => {
                 status.textContent = "Your request is still running. Press Generate again to check the same request; no second charge.";
             } else {
                 pendingRequest = null;
-                status.textContent = "The cover could not be generated. Reserved tokens were returned.";
+                status.textContent = "The cover could not be generated. Reserved credits were returned.";
             }
         } catch (error) {
             if (error.definite) {

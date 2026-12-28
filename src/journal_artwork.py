@@ -1,4 +1,4 @@
-"""Isolated, token-metered shared journal artwork. No journal text or learning."""
+"""Shared journal artwork using the existing Legacy credit balance. No journal text or learning."""
 import base64
 import hashlib
 import os
@@ -62,9 +62,32 @@ def validate_selection(cur, artwork_id, journal_id, profile_id, owner_id):
 
 
 def _balance(cur, owner_id):
-    cur.execute("SELECT balance FROM journal_artwork_tokens WHERE owner_id=%s", (owner_id,))
+    cur.execute("""SELECT allocated_turns-used_turns AS balance FROM philosopher_turn_credits
+                   WHERE user_id=%s AND month_utc=date_trunc('month',NOW() AT TIME ZONE 'UTC')::date""",
+                (owner_id,))
     row = cur.fetchone()
     return row["balance"] if row else 0
+
+
+def _reserve_credit(cur, owner_id, amount):
+    # The conditional update locks the same account row as conversation reservations.
+    cur.execute("""UPDATE philosopher_turn_credits SET used_turns=used_turns+%s,updated_utc=NOW()
+                   WHERE user_id=%s AND month_utc=date_trunc('month',NOW() AT TIME ZONE 'UTC')::date
+                     AND allocated_turns-used_turns >= %s RETURNING month_utc""",
+                (amount, owner_id, amount))
+    row = cur.fetchone()
+    if not row:
+        raise ArtworkError("Not enough Legacy credits.")
+    return row["month_utc"]
+
+
+def _refund_credit(cur, owner_id, month, amount):
+    # Refund only the account/month that originally paid, never the current month by assumption.
+    cur.execute("""UPDATE philosopher_turn_credits SET used_turns=used_turns-%s,updated_utc=NOW()
+                   WHERE user_id=%s AND month_utc=%s AND used_turns >= %s RETURNING used_turns""",
+                (amount, owner_id, month, amount))
+    if not cur.fetchone():
+        raise RuntimeError("Cannot reconcile the original credit reservation.")
 
 
 def library(owner_id, offset, query="", category="all"):
@@ -139,10 +162,9 @@ def generate(owner_id, profile_id, journal_id, request_id, prompt, style, consen
         cur.execute("SELECT pg_advisory_xact_lock(hashtext(%s))", (LOCK,))
         cur.execute("""UPDATE journal_artwork_jobs SET state='failed', finished_utc=NOW()
                        WHERE owner_id=%s AND state='running' AND created_utc < NOW()-INTERVAL '10 minutes'
-                       RETURNING token_cost""", (owner_id,))
-        refunds = sum(row["token_cost"] for row in cur.fetchall())
-        if refunds:
-            cur.execute("UPDATE journal_artwork_tokens SET balance=balance+%s WHERE owner_id=%s", (refunds, owner_id))
+                       RETURNING credit_month, token_cost""", (owner_id,))
+        for expired in cur.fetchall():
+            _refund_credit(cur, owner_id, expired["credit_month"], expired["token_cost"])
         cur.execute("SELECT * FROM journal_artwork_jobs WHERE owner_id=%s AND request_id=%s", (owner_id, request_id))
         prior = cur.fetchone()
         if prior:
@@ -150,7 +172,7 @@ def generate(owner_id, profile_id, journal_id, request_id, prompt, style, consen
                 raise ValueError("This request ID has already been used.")
             return _job_result(cur, prior, owner_id)
         if expected_cost != token_cost:
-            raise ArtworkError("The token cost has changed. Refresh the image library before generating.")
+            raise ArtworkError("The credit cost has changed. Refresh the image library before generating.")
         cur.execute("SELECT 1 FROM journal_artwork_jobs WHERE owner_id=%s AND state='running'", (owner_id,))
         if cur.fetchone():
             raise ArtworkError("An image is already being generated. Try again shortly.")
@@ -158,32 +180,30 @@ def generate(owner_id, profile_id, journal_id, request_id, prompt, style, consen
                        WHERE created_utc >= date_trunc('day', NOW() AT TIME ZONE 'UTC') AT TIME ZONE 'UTC'""")
         if cur.fetchone()["n"] >= _positive("LEGACY_ARTWORK_DAILY_LIMIT", 20, 1000):
             raise ArtworkError("Today's AI cover generation limit has been reached.")
-        cur.execute("""UPDATE journal_artwork_tokens SET balance=balance-%s
-                       WHERE owner_id=%s AND balance >= %s RETURNING balance""", (token_cost, owner_id, token_cost))
-        if not cur.fetchone():
-            raise ArtworkError("Not enough artwork tokens.")
+        credit_month = _reserve_credit(cur, owner_id, token_cost)
         cur.execute("""INSERT INTO journal_artwork_jobs
-                       (owner_id, request_id, fingerprint, token_cost, state) VALUES (%s,%s,%s,%s,'running')""",
-                    (owner_id, request_id, fingerprint, token_cost))
+                       (owner_id, request_id, fingerprint, token_cost, credit_month, state)
+                       VALUES (%s,%s,%s,%s,%s,'running')""",
+                    (owner_id, request_id, fingerprint, token_cost, credit_month))
     try:
         data = (provider or _provider)(prompt, style)
         if not isinstance(data, bytes) or len(data) > 2_000_000 or data[:4] != b"RIFF" or data[8:12] != b"WEBP":
             raise ValueError("Invalid normalized artwork.")
     except Exception:
         # Do not expose provider diagnostics, prompts, or credentials. Failed calls
-        # refund the reserved tokens, but still count toward the provider attempt cap.
+        # refund the reserved credits, but still count toward the provider attempt cap.
         with database_connection() as conn, conn.cursor() as cur:
             cur.execute("SELECT pg_advisory_xact_lock(hashtext(%s))", (LOCK,))
             cur.execute("""UPDATE journal_artwork_jobs SET state='failed', finished_utc=NOW()
-                           WHERE owner_id=%s AND request_id=%s AND state='running' RETURNING token_cost""",
+                           WHERE owner_id=%s AND request_id=%s AND state='running' RETURNING credit_month, token_cost""",
                         (owner_id, request_id))
             failed = cur.fetchone()
             if failed:
-                cur.execute("UPDATE journal_artwork_tokens SET balance=balance+%s WHERE owner_id=%s", (failed["token_cost"], owner_id))
+                _refund_credit(cur, owner_id, failed["credit_month"], failed["token_cost"])
             return {"status": "failed", "artwork_id": None, "balance": _balance(cur, owner_id)}
     with database_connection() as conn, conn.cursor() as cur:
         cur.execute("SELECT pg_advisory_xact_lock(hashtext(%s))", (LOCK,))
-        cur.execute("SELECT state, artwork_id FROM journal_artwork_jobs WHERE owner_id=%s AND request_id=%s", (owner_id, request_id))
+        cur.execute("SELECT state, artwork_id, credit_month, token_cost FROM journal_artwork_jobs WHERE owner_id=%s AND request_id=%s", (owner_id, request_id))
         job = cur.fetchone()
         if job["state"] != "running":
             return _job_result(cur, job, owner_id)
@@ -200,7 +220,7 @@ def generate(owner_id, profile_id, journal_id, request_id, prompt, style, consen
             if not existing or not existing["visible"]:
                 cur.execute("""UPDATE journal_artwork_jobs SET state='failed', finished_utc=NOW()
                                WHERE owner_id=%s AND request_id=%s""", (owner_id, request_id))
-                cur.execute("UPDATE journal_artwork_tokens SET balance=balance+%s WHERE owner_id=%s", (token_cost, owner_id))
+                _refund_credit(cur, owner_id, job["credit_month"], job["token_cost"])
                 return {"status": "failed", "artwork_id": None, "balance": _balance(cur, owner_id)}
             artwork_id = existing["id"]
         cur.execute("""UPDATE journal_artwork_jobs SET state='completed', artwork_id=%s, finished_utc=NOW()
