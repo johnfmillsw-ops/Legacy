@@ -256,6 +256,7 @@ def save_design(journal_id):
         "typography",
         "paper_style",
         "page_layout",
+        "artwork_id",
     )
 
     design = {

@@ -12,11 +12,10 @@ body[data-active-page="journal"] .legacy-content {
     align-items: center;
     justify-content: space-between;
     flex-wrap: wrap;
-    gap: 24px;
-    padding: 0 0 26px;
+    gap: 20px;
+    padding: 0;
     margin: 0;
-    border: none;
-    border-bottom: 1px solid rgba(197,171,133,.16);
+    border: 0;
     background: transparent;
 }
 
@@ -26,12 +25,6 @@ body[data-active-page="journal"] .legacy-content {
     gap: 8px;
 }
 
-.journal-kicker {
-    color: var(--accent);
-    font-size: 10px;
-    font-weight: 500;
-    letter-spacing: .18em;
-}
 
 .journal-editorial-hero .legacy-page-title {
     font-family: var(--font-heading, Georgia, serif);
@@ -44,6 +37,7 @@ body[data-active-page="journal"] .legacy-content {
 }
 
 .journal-heading p {
+    display: none;
     color: var(--text-secondary);
     font-size: 13px;
     line-height: 1.6;
@@ -52,13 +46,14 @@ body[data-active-page="journal"] .legacy-content {
 
 .journal-section-heading {
     display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 16px;
-    margin-bottom: 24px;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 12px;
+    margin-bottom: 26px;
 }
 
 .journal-section-heading h2 {
+    display: none;
     font-family: var(--font-heading, Georgia, serif);
     font-size: 25px;
     font-weight: 400;
@@ -66,23 +61,156 @@ body[data-active-page="journal"] .legacy-content {
     margin: 0;
 }
 
-/* Original personalized journal books */
+/* Responsive journal library */
 
 .journal-library {
     display: grid;
-    grid-template-columns: repeat(
-        auto-fill, minmax(155px, 210px)
-    );
-    gap: 30px;
-    padding: 8px 0 25px;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 14px 20px;
+    padding: 0 0 24px;
+}
+
+.journal-continue {
+    margin: 0 0 30px;
+}
+
+.journal-filters {
+    display: inline-flex;
+    max-width: 100%;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm, 8px);
+    overflow: hidden;
+}
+
+.journal-filters .legacy-button {
+    min-width: 0;
+    min-height: 40px;
+    padding: 8px 24px;
+    border: 0;
+    border-radius: 0;
+    white-space: nowrap;
+}
+
+.journal-filters .legacy-button:not(.legacy-button-primary) {
+    background: transparent;
+}
+
+.journal-filters .legacy-button + .legacy-button {
+    border-left: 1px solid var(--border);
+}
+
+.journal-filters .legacy-button.legacy-button-primary {
+    border-radius: var(--radius-sm, 8px);
 }
 
 .journal-item {
+    --journal-thumb-size: 90px;
+    display: grid;
+    grid-template-columns: var(--journal-thumb-size) minmax(0, 1fr) 24px;
+    grid-template-areas: "thumbnail copy arrow";
+    align-items: center;
+    gap: 18px;
+    width: 100%;
+    min-width: 0;
+    padding: 12px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md, 12px);
+    background: var(--surface);
+    color: var(--text-primary);
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+}
+
+.journal-item:focus-visible,
+.journal-filters .legacy-button:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: -2px;
+}
+
+.journal-item:hover {
+    border-color: var(--accent);
+}
+
+.journal-thumbnail {
+    grid-area: thumbnail;
+    display: grid;
+    place-items: center;
+    min-width: 0;
+    width: var(--journal-thumb-size);
+    height: var(--journal-thumb-size);
+    overflow: hidden;
+    border: 0;
+    border-radius: var(--radius-sm, 8px);
+    background-color: var(--surface-raised);
+    color: var(--accent);
+}
+
+.journal-thumbnail .philosopher-portrait {
+    width: 100%;
+    height: 100%;
+    min-height: 0;
+}
+
+.journal-thumbnail-artwork {
+    grid-area: 1 / 1;
+    width: 100%;
+    height: 100%;
+    min-height: 0;
+    object-fit: cover;
+}
+
+.journal-thumbnail-mark {
+    grid-area: 1 / 1;
+    font-family: var(--font-heading, Georgia, serif);
+    font-size: 30px;
+    line-height: 1;
+}
+
+.journal-item-copy {
+    grid-area: copy;
     display: flex;
     flex-direction: column;
     gap: 6px;
     min-width: 0;
+    overflow-wrap: anywhere;
 }
+
+.journal-item-arrow {
+    grid-area: arrow;
+    justify-self: end;
+    font-size: 28px;
+    line-height: 1;
+}
+
+.journal-featured-card {
+    --journal-thumb-size: 138px;
+    grid-template-rows: auto auto;
+    grid-template-areas: "thumbnail label arrow" "thumbnail copy arrow";
+    column-gap: 28px;
+    row-gap: 10px;
+    padding: 17px;
+}
+
+.journal-featured-label {
+    grid-area: label;
+    align-self: end;
+    color: var(--text-secondary);
+    font-size: 12px;
+    font-weight: 500;
+    letter-spacing: .08em;
+    text-transform: uppercase;
+}
+
+.journal-featured-card .journal-item-copy {
+    align-self: start;
+}
+
+.journal-featured-card .journal-item-title {
+    font-size: clamp(24px, 3vw, 34px);
+}
+
+/* Original book cover retained for the philosopher picker. */
 
 .journal-cover {
     position: relative;
@@ -129,7 +257,8 @@ body[data-active-page="journal"] .legacy-content {
     pointer-events: none;
 }
 
-.journal-cover.leather {
+.journal-cover.leather,
+.journal-thumbnail.leather {
     background-image: repeating-linear-gradient(
         115deg,
         transparent 0,
@@ -138,7 +267,7 @@ body[data-active-page="journal"] .legacy-content {
     );
 }
 
-.journal-cover.linen {
+.journal-thumbnail.linen {
     background-image:
         repeating-linear-gradient(
             0deg,
@@ -152,43 +281,15 @@ body[data-active-page="journal"] .legacy-content {
         );
 }
 
-.journal-cover-title {
-    font-family: Georgia, serif;
-    font-size: clamp(18px, 2vw, 24px);
-    font-weight: normal;
-    line-height: 1.3;
-    letter-spacing: -.025em;
-    overflow-wrap: anywhere;
-    max-width: 100%;
-}
 
-.journal-cover-subtitle {
-    margin-top: 12px;
-    font-size: 11px;
-    line-height: 1.5;
-    overflow-wrap: anywhere;
-    max-width: 100%;
-    opacity: .85;
-}
 
-.journal-cover-emblem {
-    font-size: 27px;
-    margin-bottom: 17px;
-}
 
-.journal-cover-rule {
-    width: 32px;
-    height: 1px;
-    background: currentColor;
-    margin: 18px 0;
-    opacity: .65;
-}
 
-.journal-cover.modern .journal-cover-title {
+.journal-thumbnail.modern .journal-thumbnail-mark {
     font-family: system-ui, sans-serif;
 }
 
-.journal-cover.elegant .journal-cover-title {
+.journal-thumbnail.elegant .journal-thumbnail-mark {
     font-style: italic;
 }
 
@@ -205,17 +306,18 @@ body[data-active-page="journal"] .legacy-content {
 }
 
 .journal-item-title {
-    font-size: 14px;
-    font-weight: 500;
+    font-family: var(--font-heading, Georgia, serif);
+    font-size: clamp(19px, 2vw, 25px);
+    font-weight: 400;
+    line-height: 1.22;
     color: var(--text-primary);
     overflow-wrap: anywhere;
-    padding-left: 3px;
 }
 
 .journal-item-meta {
-    font-size: 11px;
+    font-size: 13px;
+    line-height: 1.45;
     color: var(--text-secondary);
-    padding-left: 3px;
 }
 
 /* Existing journal functionality */
@@ -356,40 +458,122 @@ body[data-active-page="journal"] .legacy-content {
 
 /* Responsive layout */
 
+@media (max-width: 900px) {
+    .journal-library {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 0;
+        padding: 0 0 16px;
+    }
+
+    .journal-editorial-hero {
+        flex-direction: column;
+        align-items: stretch;
+        gap: 12px;
+        padding-bottom: 16px;
+        border-bottom: 1px solid var(--border);
+    }
+
+    .journal-editorial-hero #createJournalButton {
+        width: 100%;
+    }
+
+    .journal-heading p {
+        display: block;
+    }
+
+    .journal-continue {
+        margin-bottom: 16px;
+    }
+
+    .journal-section-heading {
+        align-items: stretch;
+        gap: 10px;
+        margin-bottom: 6px;
+    }
+
+    .journal-section-heading h2 {
+        display: block;
+        font-family: var(--font-body, system-ui, sans-serif);
+        font-size: 19px;
+        font-weight: 600;
+    }
+
+    .journal-filters {
+        display: flex;
+        width: 100%;
+    }
+
+    .journal-filters .legacy-button {
+        flex: 1 1 0;
+        min-height: 38px;
+        padding: 7px 5px;
+        font-size: 13px;
+    }
+
+    .journal-item {
+        --journal-thumb-size: 68px;
+        grid-template-columns: var(--journal-thumb-size) minmax(0, 1fr) 18px;
+        gap: 14px;
+        padding: 8px 0;
+        border-width: 0 0 1px;
+        border-radius: 0;
+        background: transparent;
+    }
+
+    .journal-item-title {
+        font-size: 19px;
+    }
+
+    .journal-item-meta {
+        font-size: 12px;
+    }
+
+    .journal-item-arrow {
+        font-size: 23px;
+    }
+
+    .journal-featured-card {
+        --journal-thumb-size: 82px;
+        grid-template-rows: auto auto;
+        grid-template-areas: "label label label" "thumbnail copy arrow";
+        row-gap: 13px;
+        padding: 0 0 16px;
+    }
+
+    .journal-featured-label {
+        font-size: 18px;
+        font-weight: 600;
+        letter-spacing: normal;
+        text-transform: none;
+        color: var(--text-primary);
+    }
+
+    .journal-featured-card .journal-item-copy {
+        align-self: center;
+    }
+
+    .journal-featured-card .journal-item-title {
+        font-size: 21px;
+    }
+
+}
+
 @media (max-width: 639px) {
     body[data-active-page="journal"] .legacy-content {
         gap: 24px;
     }
 
-    .journal-editorial-hero {
-        gap: 20px;
-        padding-bottom: 20px;
-    }
 
-    .journal-library {
-        grid-template-columns: repeat(
-            2, minmax(0, 1fr)
-        );
-        gap: 23px 18px;
-        padding: 8px 0 20px;
-    }
 
     .journal-cover {
         padding: 18px 12px 18px 20px;
     }
 
-    .journal-cover-title {
-        font-size: 19px;
-    }
 
     .journal-cover::after {
         inset: 9px 8px 9px 16px;
     }
 
-    .journal-cover-emblem {
-        font-size: 23px;
-        margin-bottom: 12px;
-    }
 
     .journal-detail,
     .journal-voice-section {

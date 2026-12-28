@@ -7,15 +7,7 @@
 
     <header class="designer-header">
         <div>
-            <div class="legacy-eyebrow">
-                Make it yours
-            </div>
-
-            <h2>Journal Design Studio</h2>
-
-            <p>
-                Create a journal that reflects who you are.
-            </p>
+            <h2>Custom Design</h2>
         </div>
 
         <button
@@ -36,36 +28,24 @@
             value="{{ csrf_token() }}"
         >
 
+        <input type="hidden" name="artwork_id" value="" disabled>
         <div class="designer-workspace">
 
             <section class="designer-preview">
 
-                <div class="designer-section-label">
-                    Live preview
-                </div>
-
+                <div class="designer-section-label">Preview</div>
                 <div class="designer-preview-stage">
-
-                    <div
-                        id="designerBook"
-                        class="designer-book leather classic"
-                    >
+                    <div id="designerBook" class="designer-book leather classic">
                         <div id="designerEmblem"></div>
-
-                        <div id="designerBookTitle">
-                            My Journal
-                        </div>
-
-                        <div class="designer-book-rule"></div>
-
+                        <img id="designerArtworkPreview" alt="" hidden>
+                    </div>
+                    <div class="designer-preview-copy">
+                        <div id="designerBookTitle">My Journal</div>
                         <div id="designerBookSubtitle"></div>
                     </div>
-
                 </div>
-
-                <div class="designer-section-label">
-                    Paper preview
-                </div>
+                <details class="designer-paper-details">
+                    <summary>Paper preview</summary>
 
                 <div
                     id="designerPaper"
@@ -86,9 +66,48 @@
                     </div>
                 </div>
 
+                </details>
             </section>
 
             <section class="designer-controls">
+                <section id="designerArtwork" class="designer-artwork" hidden>
+                    <div class="designer-artwork-tabs" role="group" aria-label="Cover artwork">
+                        <button type="button" class="legacy-button legacy-button-primary" id="designerLibraryTab" aria-pressed="true">Image library</button>
+                        <button type="button" class="legacy-button" id="designerAITab" aria-pressed="false">Create with AI</button>
+                    </div>
+                    <div id="designerLibraryPanel">
+                        <div class="designer-artwork-label">
+                            <span>Choose a free cover</span>
+                            <button type="button" class="designer-text-button" id="designerClearArtwork">Remove image</button>
+                        </div>
+                        <input type="search" id="designerArtworkSearch" maxlength="120"
+                               placeholder="Search free cover images" aria-label="Search free cover images" autocomplete="off">
+                        <div id="designerArtworkCategories" class="designer-artwork-categories" role="group" aria-label="Filter artwork by category"></div>
+                        <div id="designerArtworkGrid" class="designer-artwork-grid" role="group" aria-label="Available covers"></div>
+                        <button type="button" class="legacy-button" id="designerMoreArtwork" hidden>Load more</button>
+                    </div>
+                    <div id="designerAIPanel" hidden>
+                        <div class="designer-artwork-label"><span>Create a journal image</span><span id="designerArtworkBalance"></span></div>
+                        <label for="designerArtworkPrompt">Describe your image</label>
+                        <textarea id="designerArtworkPrompt" maxlength="500" rows="3" placeholder="A quiet moonlit sea in ink wash"></textarea>
+                        <div class="designer-artwork-label">Style</div>
+                        <div class="designer-artwork-tabs" role="group" aria-label="Image style">
+                            <button type="button" class="legacy-button legacy-button-primary" data-artwork-style="ink wash" aria-pressed="true">Ink wash</button>
+                            <button type="button" class="legacy-button" data-artwork-style="photography" aria-pressed="false">Photography</button>
+                            <button type="button" class="legacy-button" data-artwork-style="abstract" aria-pressed="false">Abstract</button>
+                        </div>
+                        <label class="designer-share-consent">
+                            <input id="designerShareArtwork" type="checkbox">
+                            <span>I agree that my generated artwork will be available to every Legacy user for free. Do not include personal information.</span>
+                        </label>
+                        <button type="button" id="designerGenerateArtwork" class="legacy-button legacy-button-primary" disabled>Generate image</button>
+                        <p class="designer-artwork-help">Only your image description and style are sent to the image provider. Your journal stays private. Failed image requests return reserved tokens.</p>
+                    </div>
+                    <p id="designerArtworkStatus" class="designer-artwork-help" role="status" aria-live="polite"></p>
+                </section>
+
+                <details id="designerTraditional" class="designer-traditional" open>
+                    <summary>Book and page settings</summary>
 
                 <fieldset>
                     <legend>Cover material</legend>
@@ -368,6 +387,7 @@
                     </div>
                 </fieldset>
 
+                </details>
             </section>
 
         </div>

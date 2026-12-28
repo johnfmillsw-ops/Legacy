@@ -99,6 +99,9 @@ app.register_blueprint(journal_bp)
 from philosopher_journal_routes import philosopher_journal_bp
 app.register_blueprint(philosopher_journal_bp)
 
+from journal_artwork_routes import journal_artwork_bp
+app.register_blueprint(journal_artwork_bp)
+
 from archive_routes import archive_bp
 
 app.register_blueprint(archive_bp)

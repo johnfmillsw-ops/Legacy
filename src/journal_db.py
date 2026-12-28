@@ -213,6 +213,10 @@ def update_journal_design(
             ):
                 raise ValueError("Invalid color.")
 
+        elif key == "artwork_id":
+            if value and not re.fullmatch(r"[0-9a-f]{32}", value):
+                raise ValueError("Invalid artwork selection.")
+
         else:
             raise ValueError(
                 f"Unknown design option: {key}"
@@ -223,6 +227,14 @@ def update_journal_design(
     with database_connection() as connection:
 
         with connection.cursor() as cursor:
+
+            if "artwork_id" in validated:
+                from journal_artwork import validate_selection
+                from psycopg.errors import UndefinedTable
+                try:
+                    validate_selection(cursor, validated["artwork_id"], journal_id, profile_id, owner_id)
+                except UndefinedTable as exc:
+                    raise ValueError("The image bank has not been initialized.") from exc
 
             cursor.execute(
                 """

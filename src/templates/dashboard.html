@@ -7,7 +7,7 @@
 <link rel="stylesheet"
       href="{{ url_for('static', filename='home_identity_summary.css') }}?v=1">
 <link rel="stylesheet"
-      href="{{ url_for('static', filename='home_dashboard.css') }}?v=1">
+      href="{{ url_for('static', filename='home_dashboard.css') }}?v=home-journal-thumbnail-20261227">
 {% endblock %}
 
 {% block content %}
@@ -137,8 +137,25 @@
                 <div class="home-journal-content">
 
                     <div class="home-book"
-                         aria-hidden="true">
+                         aria-hidden="true"
+                         {% if journal and not journal.philosopher_id and (journal.cover_color or journal.cover_accent) %}
+                         style="{% if journal.cover_color %}background: {{ journal.cover_color }};{% endif %}{% if journal.cover_accent %}color: {{ journal.cover_accent }};{% endif %}"
+                         {% endif %}>
+                        {% if journal %}
+                        <span class="home-book-mark">{{ journal.cover_mark }}</span>
+                        {% if journal.philosopher_id and journal.portrait_ready %}
+                        <img src="{{ url_for('philosopher_journals.portrait', philosopher_id=journal.philosopher_id) }}"
+                             alt=""
+                             loading="lazy"
+                             decoding="async"
+                             onerror="this.remove()">
+                        {% elif not journal.philosopher_id and journal.artwork_id %}
+                        <img src="{{ url_for('journal_artwork.image', artwork_id=journal.artwork_id) }}"
+                             alt="" loading="lazy" decoding="async" onerror="this.remove()">
+                        {% endif %}
+                        {% else %}
                         {{ nav_icon('book') }}
+                        {% endif %}
                     </div>
 
                     <div class="home-journal-copy">

@@ -37,6 +37,252 @@ document.addEventListener("DOMContentLoaded", () => {
 
     let activeJournal = null;
     let saving = false;
+    let generating = false;
+    let artworkAvailable = false;
+    let libraryEpoch = 0;
+    let nextOffset = null;
+    let imageStyle = "ink wash";
+    let paid = false;
+    let tokenCost = 1;
+    let balance = 0;
+    let pendingRequest = null;
+    let libraryBusy = false;
+    let artworkCategory = "all";
+    let searchTimer = null;
+    const art = id => document.getElementById(id);
+    const artworkField = form.elements.namedItem("artwork_id");
+    const grid = art("designerArtworkGrid");
+    const searchField = art("designerArtworkSearch");
+    const categoryControls = art("designerArtworkCategories");
+    const preview = art("designerArtworkPreview");
+    const generateButton = art("designerGenerateArtwork");
+    const status = art("designerArtworkStatus");
+    const imageURL = id => "/api/journal-artwork/images/" + encodeURIComponent(id);
+    const validArtwork = id => typeof id === "string" && /^[0-9a-f]{32}$/.test(id);
+
+    function updateArtworkControls() {
+        if (art("designerArtwork").hidden) return;
+        for (const choice of grid.children) {
+            choice.setAttribute("aria-pressed", String(choice.dataset.artworkId === artworkField.value));
+        }
+        art("designerArtworkBalance").textContent = balance + (balance === 1 ? " token" : " tokens");
+        generateButton.textContent = generating ? "Generating…" :
+            paid ? "Generate · " + tokenCost + (tokenCost === 1 ? " token" : " tokens") : "AI generation unavailable";
+        generateButton.disabled = generating || saving || !artworkAvailable || !paid || (balance < tokenCost && !pendingRequest) ||
+            !art("designerShareArtwork").checked || art("designerArtworkPrompt").value.trim().length < 3;
+        art("designerArtworkPrompt").disabled = generating || saving;
+        art("designerShareArtwork").disabled = generating || saving;
+        dialog.querySelectorAll("[data-artwork-style]").forEach(button => { button.disabled = generating || saving; });
+        art("designerMoreArtwork").hidden = nextOffset === null;
+        art("designerMoreArtwork").disabled = libraryBusy || generating;
+        art("designerClearArtwork").disabled = !artworkAvailable || generating || !artworkField.value;
+    }
+
+    function chooseArtwork(id) {
+        if (!artworkAvailable || saving || generating) return;
+        artworkField.value = validArtwork(id) ? id : "";
+        updatePreview();
+    }
+
+    function appendArtwork(item) {
+        if (!validArtwork(item.id) || Array.from(grid.children).some(el => el.dataset.artworkId === item.id)) return;
+        const button = document.createElement("button");
+        button.type = "button";
+        button.className = "designer-artwork-choice";
+        button.dataset.artworkId = item.id;
+        button.setAttribute("aria-label", item.title || "Journal cover");
+        button.addEventListener("click", () => chooseArtwork(item.id));
+        const img = document.createElement("img");
+        img.src = imageURL(item.id);
+        img.alt = item.title || "Journal cover";
+        img.loading = "lazy";
+        img.decoding = "async";
+        const title = document.createElement("span");
+        title.className = "designer-artwork-name";
+        title.textContent = item.title || "Journal cover";
+        button.title = title.textContent;
+        button.append(img, title);
+        grid.append(button);
+    }
+
+    async function artworkRequest(url, options = {}) {
+        const response = await fetch(url, {credentials: "same-origin", ...options});
+        if (!(response.headers.get("content-type") || "").includes("application/json")) {
+            throw new Error("Unable to connect to the artwork library. Check your session.");
+        }
+        const data = await response.json();
+        if (!response.ok || !data.success) {
+            const error = new Error(data.error || "Artwork request failed.");
+            error.definite = response.status < 500;
+            throw error;
+        }
+        return data;
+    }
+
+    function renderCategories(categories) {
+        if (!Array.isArray(categories)) return;
+        if (!categoryControls.children.length) {
+            for (const category of [{id: "all", label: "All"}, ...categories]) {
+                const button = document.createElement("button");
+                button.type = "button";
+                button.className = "legacy-button";
+                button.dataset.artworkCategory = category.id;
+                button.textContent = category.label;
+                button.addEventListener("click", () => {
+                    if (artworkCategory !== category.id) {
+                        artworkCategory = category.id;
+                        renderCategories(categories);
+                        restartArtworkSearch();
+                    }
+                });
+                categoryControls.append(button);
+            }
+        }
+        for (const button of categoryControls.children) {
+            const selected = button.dataset.artworkCategory === artworkCategory;
+            button.classList.toggle("legacy-button-primary", selected);
+            button.setAttribute("aria-pressed", String(selected));
+        }
+    }
+
+    function restartArtworkSearch() {
+        clearTimeout(searchTimer);
+        libraryEpoch++;
+        libraryBusy = false;
+        nextOffset = null;
+        grid.replaceChildren();
+        return loadArtwork(0);
+    }
+
+    searchField.addEventListener("input", () => {
+        clearTimeout(searchTimer);
+        // Invalidate late results from a previous query immediately.
+        libraryEpoch++;
+        libraryBusy = false;
+        nextOffset = null;
+        updateArtworkControls();
+        searchTimer = setTimeout(() => {
+            if (dialog.open && !art("designerArtwork").hidden) restartArtworkSearch();
+        }, 250);
+    });
+    searchField.addEventListener("keydown", event => {
+        if (event.key === "Enter") {
+            event.preventDefault();
+            restartArtworkSearch();
+        }
+    });
+
+    async function loadArtwork(offset = 0) {
+        if (libraryBusy) return;
+        const epoch = libraryEpoch;
+        libraryBusy = true;
+        updateArtworkControls();
+        try {
+            const params = new URLSearchParams({offset: String(offset), q: searchField.value.trim(), category: artworkCategory});
+            const data = await artworkRequest("/api/journal-artwork/library?" + params.toString());
+            if (epoch !== libraryEpoch) return;
+            if (offset === 0) grid.replaceChildren();
+            data.images.forEach(appendArtwork);
+            renderCategories(data.categories);
+            nextOffset = data.next_offset;
+            balance = data.balance;
+            tokenCost = data.cost;
+            paid = data.paid_enabled;
+            artworkAvailable = true;
+            if (!saving) artworkField.disabled = false;
+            status.textContent = grid.children.length ? "" :
+                (searchField.value.trim() || artworkCategory !== "all") ? "No matching covers. Try another search or category." :
+                "No covers yet. Create the first one with AI.";
+        } catch (error) {
+            if (epoch === libraryEpoch) status.textContent = error.message;
+        } finally {
+            if (epoch === libraryEpoch) {
+                libraryBusy = false;
+                updateArtworkControls();
+            }
+        }
+    }
+
+    function showArtworkTab(ai) {
+        art("designerLibraryPanel").hidden = ai;
+        art("designerAIPanel").hidden = !ai;
+        for (const [button, selected] of [[art("designerLibraryTab"), !ai], [art("designerAITab"), ai]]) {
+            button.classList.toggle("legacy-button-primary", selected);
+            button.setAttribute("aria-pressed", String(selected));
+        }
+        updateArtworkControls();
+    }
+
+    art("designerLibraryTab").addEventListener("click", () => showArtworkTab(false));
+    art("designerAITab").addEventListener("click", () => showArtworkTab(true));
+    art("designerMoreArtwork").addEventListener("click", () => {
+        if (nextOffset !== null) loadArtwork(nextOffset);
+    });
+    art("designerClearArtwork").addEventListener("click", () => chooseArtwork(""));
+    dialog.querySelectorAll("[data-artwork-style]").forEach(button => {
+        button.addEventListener("click", () => {
+            if (generating) return;
+            imageStyle = button.dataset.artworkStyle;
+            dialog.querySelectorAll("[data-artwork-style]").forEach(other => {
+                const selected = other === button;
+                other.classList.toggle("legacy-button-primary", selected);
+                other.setAttribute("aria-pressed", String(selected));
+            });
+        });
+    });
+    preview.addEventListener("error", () => { preview.hidden = true; });
+
+    generateButton.addEventListener("click", async () => {
+        if (!activeJournal || generating || saving || generateButton.disabled || !artworkAvailable) return;
+        const prompt = art("designerArtworkPrompt").value.trim();
+        const key = JSON.stringify([activeJournal.id, prompt, imageStyle]);
+        if (!pendingRequest || pendingRequest.key !== key) {
+            const random = new Uint8Array(16);
+            crypto.getRandomValues(random);
+            pendingRequest = {key, id: Array.from(random, n => n.toString(16).padStart(2, "0")).join("")};
+        }
+        const body = new FormData();
+        body.set("_csrf_token", form.elements.namedItem("_csrf_token").value);
+        body.set("journal_id", activeJournal.id);
+        body.set("request_id", pendingRequest.id);
+        body.set("prompt", prompt);
+        body.set("style", imageStyle);
+        body.set("share_consent", "yes");
+        body.set("expected_cost", String(tokenCost));
+        generating = true;
+        saveButton.disabled = true;
+        status.textContent = "Creating your cover. This may take a minute.";
+        updateArtworkControls();
+        try {
+            const data = await artworkRequest("/api/journal-artwork/generate", {method: "POST", body});
+            balance = data.balance;
+            if (data.status === "completed" && validArtwork(data.artwork_id)) {
+                artworkField.value = data.artwork_id;
+                pendingRequest = null;
+                updatePreview();
+                searchField.value = "";
+                artworkCategory = "all";
+                await restartArtworkSearch();
+                status.textContent = "Cover created and added to the shared library. Save design to use it.";
+            } else if (data.status === "running") {
+                status.textContent = "Your request is still running. Press Generate again to check the same request; no second charge.";
+            } else {
+                pendingRequest = null;
+                status.textContent = "The cover could not be generated. Reserved tokens were returned.";
+            }
+        } catch (error) {
+            if (error.definite) {
+                pendingRequest = null;
+                await loadArtwork();
+            }
+            status.textContent = error.definite ? error.message :
+                "Connection interrupted. Press Generate again with the same description to check your request.";
+        } finally {
+            generating = false;
+            saveButton.disabled = false;
+            updateArtworkControls();
+        }
+    });
 
     const defaults = {
         cover_style: "leather",
@@ -169,6 +415,7 @@ document.addEventListener("DOMContentLoaded", () => {
             }
         );
 
+        artworkField.value = validArtwork(design.artwork_id) ? design.artwork_id : "";
         updatePreview();
     }
 
@@ -216,6 +463,20 @@ document.addEventListener("DOMContentLoaded", () => {
         );
 
         emblem.innerHTML = emblems[design.emblem];
+        const philosopher = activeJournal && window.LegacyPhilosopherJournals?.getBook(activeJournal.id);
+        const src = philosopher?.portrait_ready && philosopher.philosopher_id ?
+            "/api/philosopher-journals/portraits/" + encodeURIComponent(philosopher.philosopher_id) :
+            !art("designerArtwork").hidden && validArtwork(artworkField.value) ? imageURL(artworkField.value) : "";
+        if (src) {
+            if (preview.getAttribute("src") !== src) {
+                preview.hidden = false;
+                preview.src = src;
+            }
+        } else {
+            preview.hidden = true;
+            preview.removeAttribute("src");
+        }
+        updateArtworkControls();
 
         paper.className = [
             "designer-paper",
@@ -254,12 +515,39 @@ document.addEventListener("DOMContentLoaded", () => {
             !journal ||
             typeof journal.id !== "string" ||
             saving ||
+            generating ||
             dialog.open
         ) {
             return;
         }
 
         activeJournal = journal;
+        libraryEpoch++;
+        clearTimeout(searchTimer);
+        libraryBusy = false;
+        searchField.value = "";
+        artworkCategory = "all";
+        categoryControls.replaceChildren();
+        artworkAvailable = false;
+        artworkField.disabled = true;
+        nextOffset = null;
+        balance = 0;
+        paid = false;
+        pendingRequest = null;
+        grid.replaceChildren();
+        status.textContent = "";
+        art("designerArtworkPrompt").value = "";
+        art("designerShareArtwork").checked = false;
+        imageStyle = "ink wash";
+        dialog.querySelectorAll("[data-artwork-style]").forEach(button => {
+            const selected = button.dataset.artworkStyle === imageStyle;
+            button.classList.toggle("legacy-button-primary", selected);
+            button.setAttribute("aria-pressed", String(selected));
+        });
+        const showArtwork = !window.LegacyPhilosopherJournals?.getBook(journal.id);
+        art("designerArtwork").hidden = !showArtwork;
+        art("designerTraditional").open = !showArtwork;
+        showArtworkTab(false);
 
         document.getElementById(
             "designerBookTitle"
@@ -276,6 +564,7 @@ document.addEventListener("DOMContentLoaded", () => {
         applyDesign(journal.design || {});
 
         dialog.showModal();
+        if (showArtwork) loadArtwork();
     }
 
 
@@ -285,10 +574,12 @@ document.addEventListener("DOMContentLoaded", () => {
 
     function closeDesigner() {
 
-        if (saving) {
+        if (saving || generating) {
             return;
         }
 
+        libraryEpoch++;
+        clearTimeout(searchTimer);
         dialog.close();
         activeJournal = null;
         errorMessage.hidden = true;
@@ -333,7 +624,7 @@ document.addEventListener("DOMContentLoaded", () => {
         "designerReset"
     ).addEventListener("click", () => {
 
-        if (!saving) {
+        if (!saving && !generating) {
             applyDesign(defaults);
         }
     });
@@ -368,7 +659,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
         event.preventDefault();
 
-        if (!activeJournal || saving) {
+        if (!activeJournal || saving || generating) {
             return;
         }
 
@@ -390,6 +681,7 @@ document.addEventListener("DOMContentLoaded", () => {
                 body.set(key, value);
             }
         );
+        if (!artworkField.disabled) body.set("artwork_id", artworkField.value);
 
         saving = true;
         saveButton.textContent = "Saving...";
@@ -473,6 +765,8 @@ document.addEventListener("DOMContentLoaded", () => {
 
             saveButton.textContent =
                 "Save design";
+            if (artworkAvailable && !art("designerArtwork").hidden) artworkField.disabled = false;
+            updateArtworkControls();
         }
 
         if (savedJournal) {

@@ -11,7 +11,7 @@
 <link rel="stylesheet"
       href="{{ url_for('static', filename='journal_editor.css', v='2') }}">
 <link rel="stylesheet"
-      href="{{ url_for('static', filename='journal_designer.css') }}">
+      href="{{ url_for('static', filename='journal_designer.css') }}?v=journal-artwork-v3">
 
 
 <style>
@@ -37,7 +37,7 @@
 }
 </style>
 
-<link rel="stylesheet" href="{{ url_for('static', filename='journal_editorial.css') }}?v=journal-identity-clean-3">
+<link rel="stylesheet" href="{{ url_for('static', filename='journal_editorial.css') }}?v=journal-artwork-v1">
 <link rel="stylesheet" href="{{ url_for('static', filename='journal_writing.css') }}?v=c212ee598725">
 {% if philosopher_journals_enabled %}
 <link rel="stylesheet" href="{{ url_for('static', filename='philosopher_journals.css', v='1') }}">
@@ -114,8 +114,7 @@
 
 <header class="legacy-page-header journal-header journal-editorial-hero">
     <div class="journal-heading">
-        <span class="journal-kicker">YOUR PERSONAL LEGACY</span>
-        <h1 class="legacy-page-title">Journal</h1>
+        <h1 class="legacy-page-title">Journals</h1>
         <p>Your thoughts, experiences and reflections.</p>
     </div>
 
@@ -125,7 +124,7 @@
         class="legacy-button legacy-button-primary"
         id="createJournalButton"
     >
-        + Create Journal
+        + New journal
     </button>
     {% endif %}
 </header>
@@ -134,9 +133,22 @@
 <section id="journalLibrarySection">
 
 
-<div class="journal-section-heading">
-    <h2>Your journals</h2>
-</div>
+    <div id="journalContinue" class="journal-continue" hidden></div>
+
+    <div id="journalLibraryControls" class="journal-section-heading" hidden>
+        <h2>Your journals</h2>
+        <div id="journalFilters" class="journal-filters" role="group" aria-label="Filter journals">
+            <button type="button" class="legacy-button legacy-button-primary"
+                    data-journal-filter="all" aria-pressed="true">All</button>
+            {% if philosopher_journals_enabled %}
+            <button type="button" class="legacy-button"
+                    data-journal-filter="personal" aria-pressed="false">Personal</button>
+            <button type="button" class="legacy-button"
+                    data-journal-filter="philosophical" aria-pressed="false">Philosophical</button>
+            {% endif %}
+        </div>
+    </div>
+    <p id="journalFilterEmpty" class="legacy-muted" hidden>No journals in this category.</p>
 
     <p id="journalLoading" class="legacy-muted">
         Loading your journals...
@@ -461,7 +473,7 @@
 
 <script src="{{ url_for('static', filename='journal_editor.js', v='6079762c83da') }}"></script>
 
-<script src="{{ url_for('static', filename='journal_designer.js') }}"></script>
+<script src="{{ url_for('static', filename='journal_designer.js') }}?v=journal-artwork-v3"></script>
 {% if philosopher_journals_enabled %}
 <script src="{{ url_for('static', filename='philosopher_journals.js', v='6') }}"></script>
 {% endif %}
@@ -749,125 +761,127 @@ document.addEventListener("DOMContentLoaded", () => {
     }
 
 
-    function renderJournal(journal) {
+    const continueSection = document.getElementById("journalContinue");
+    const libraryControls = document.getElementById("journalLibraryControls");
+    const filterEmpty = document.getElementById("journalFilterEmpty");
+    const filterButtons = Array.from(document.querySelectorAll("#journalFilters [data-journal-filter]"));
+    let journalFilter = "all";
 
-        const design = journal.design || {};
-
-        const item = createElement(
-            "article",
-            "journal-item"
-        );
-
-        const cover = createElement(
-            "button",
-            "journal-cover"
-        );
-
-        cover.type = "button";
-
-        cover.setAttribute(
-            "aria-label",
-            "Open " + journal.title
-        );
-
-        if (
-            ["leather", "linen", "minimal"]
-                .includes(design.cover_style)
-        ) {
-            cover.classList.add(design.cover_style);
-        }
-
-        if (
-            ["classic", "modern", "elegant"]
-                .includes(design.typography)
-        ) {
-            cover.classList.add(design.typography);
-        }
-
-        if (
-            /^#[0-9a-f]{6}$/i.test(design.cover_color)
-        ) {
-            cover.style.backgroundColor =
-                design.cover_color;
-        }
-
-        if (
-            /^#[0-9a-f]{6}$/i.test(design.accent_color)
-        ) {
-            cover.style.color = design.accent_color;
-        }
-
-        const philosopherBook = philosophers?.getBook(journal.id);
-
-        if (philosopherBook) {
-            philosophers.renderCover(cover, philosopherBook, journal.title);
-        } else {
-            const emblem = emblems[design.emblem];
-
-            if (typeof emblem === "string" && emblem) {
-
-                cover.appendChild(
-                    createElement(
-                        "div",
-                        "journal-cover-emblem",
-                        emblem
-                    )
-                );
-            }
-
-            cover.appendChild(
-                createElement(
-                    "div",
-                    "journal-cover-title",
-                    journal.title
-                )
-            );
-
-            cover.appendChild(
-                createElement(
-                    "div",
-                    "journal-cover-rule"
-                )
-            );
-
-            if (journal.subtitle) {
-
-                cover.appendChild(
-                    createElement(
-                        "div",
-                        "journal-cover-subtitle",
-                        journal.subtitle
-                    )
-                );
-            }
-
-        }
-
-        cover.addEventListener("click", () => {
-            openJournal(journal.id, true);
+    // Format the existing journal timestamp; no new request or calculated score.
+    function journalUpdatedLabel(journal) {
+        const date = new Date(journal.updated_utc || journal.created_utc || "");
+        if (!Number.isFinite(date.getTime())) return "";
+        const now = new Date();
+        const today = Date.UTC(now.getFullYear(), now.getMonth(), now.getDate());
+        const edited = Date.UTC(date.getFullYear(), date.getMonth(), date.getDate());
+        const days = Math.round((today - edited) / 86400000);
+        if (days === 0) return "Last updated today";
+        if (days === 1) return "Last updated yesterday";
+        if (days > 1 && days < 7) return "Last updated " + days + " days ago";
+        return "Updated " + date.toLocaleDateString(undefined, {
+            month: "short", day: "numeric", year: "numeric"
         });
+    }
 
-        item.appendChild(cover);
+    // One card renderer is shared by the library and Continue Writing.
+    function renderJournal(journal, featured = false) {
+        const title = journal.title || "Untitled journal";
+        const design = journal.design || {};
+        const book = philosophers?.getBook(journal.id);
+        const item = createElement("button", "journal-item");
+        item.type = "button";
+        item.dataset.journalType = book ? "philosophical" : "personal";
+        item.setAttribute("aria-label", (featured ? "Continue writing in " : "Open ") + title);
+        if (featured) {
+            item.classList.add("journal-featured-card");
+            item.append(createElement("span", "journal-featured-label", "Continue writing"));
+        }
 
-        item.appendChild(
-            createElement(
-                "div",
-                "journal-item-title",
-                journal.title
-            )
-        );
+        const thumb = createElement("span", "journal-thumbnail");
+        thumb.setAttribute("aria-hidden", "true");
+        if (book) {
+            // Reuse the real portrait and its existing lazy-loading/error behavior.
+            // Retain the portrait node (not a clone); omit the old book frame and title.
+            philosophers.renderCover(thumb, book, title);
+            const portrait = thumb.querySelector(".philosopher-portrait");
+            if (portrait) thumb.replaceChildren(portrait);
+            thumb.classList.remove("philosopher-cover");
+        } else {
+            if (["leather", "linen", "minimal"].includes(design.cover_style)) {
+                thumb.classList.add(design.cover_style);
+            }
+            if (["classic", "modern", "elegant"].includes(design.typography)) {
+                thumb.classList.add(design.typography);
+            }
+            if (/^#[0-9a-f]{6}$/i.test(design.cover_color)) {
+                thumb.style.backgroundColor = design.cover_color;
+            }
+            if (/^#[0-9a-f]{6}$/i.test(design.accent_color)) {
+                thumb.style.color = design.accent_color;
+            }
+            const emblem = emblems[design.emblem] || Array.from(title.trim())[0] || "J";
+            thumb.append(createElement("span", "journal-thumbnail-mark", emblem.toUpperCase()));
+            if (typeof design.artwork_id === "string" && /^[0-9a-f]{32}$/.test(design.artwork_id)) {
+                const image = document.createElement("img");
+                image.className = "journal-thumbnail-artwork";
+                image.alt = "";
+                image.loading = "lazy";
+                image.decoding = "async";
+                image.addEventListener("error", () => image.remove());
+                image.src = "/api/journal-artwork/images/" + encodeURIComponent(design.artwork_id);
+                thumb.append(image);
+            }
+        }
+        item.append(thumb);
 
+        const copy = createElement("span", "journal-item-copy");
+        copy.append(createElement("span", "journal-item-title", title));
         const count = Number(journal.entry_count || 0);
+        const date = journalUpdatedLabel(journal);
+        const countLabel = count + (count === 1 ? " entry" : " entries");
+        copy.append(createElement("span", "journal-item-meta", [date, countLabel].filter(Boolean).join(" · ")));
+        item.append(copy);
+        const arrow = createElement("span", "journal-item-arrow", "›");
+        arrow.setAttribute("aria-hidden", "true");
+        item.append(arrow);
+        item.addEventListener("click", () => openJournal(journal.id, true, featured));
+        return item;
+    }
 
-        item.appendChild(
-            createElement(
-                "div",
-                "journal-item-meta",
-                philosopherBook ? "Conversation" : count + (count === 1 ? " entry" : " entries")
-            )
-        );
+    function applyJournalFilter() {
+        let visible = 0;
+        filterButtons.forEach(button => {
+            const selected = button.dataset.journalFilter === journalFilter;
+            button.setAttribute("aria-pressed", String(selected));
+            button.classList.toggle("legacy-button-primary", selected);
+        });
+        for (const card of library.children) {
+            const matches = journalFilter === "all" || card.dataset.journalType === journalFilter;
+            card.hidden = !matches;
+            if (matches) visible++;
+        }
+        filterEmpty.hidden = availableJournals.length === 0 || visible !== 0;
+    }
 
-        library.appendChild(item);
+    filterButtons.forEach(button => button.addEventListener("click", () => {
+        journalFilter = button.dataset.journalFilter;
+        applyJournalFilter();
+    }));
+
+    function renderJournalLibrary() {
+        library.replaceChildren();
+        continueSection.replaceChildren();
+        const hasJournals = availableJournals.length > 0;
+        empty.hidden = hasJournals;
+        library.hidden = !hasJournals;
+        libraryControls.hidden = !hasJournals;
+        continueSection.hidden = !hasJournals;
+        if (hasJournals) {
+            // The existing library API already sorts by last update, descending.
+            continueSection.append(renderJournal(availableJournals[0], true));
+            for (const journal of availableJournals) library.append(renderJournal(journal));
+        }
+        applyJournalFilter();
     }
 
 
@@ -881,15 +895,9 @@ document.addEventListener("DOMContentLoaded", () => {
             const data = await requestData(apiUrl);
             if (philosophers) await philosophers.loadBooks();
 
-            library.replaceChildren();
-
-            empty.hidden = data.journals.length !== 0;
-            library.hidden = data.journals.length === 0;
-
             availableJournals = data.journals;
             updateJournalSwitcher();
-
-            data.journals.forEach(renderJournal);
+            renderJournalLibrary();
 
         } catch (error) {
 
@@ -902,7 +910,7 @@ document.addEventListener("DOMContentLoaded", () => {
     }
 
 
-    async function openJournal(journalId, showConversation = false) {
+    async function openJournal(journalId, showConversation = false, resumeExisting = false) {
 
         const requestId = ++detailRequest;
 
@@ -1170,6 +1178,12 @@ document.addEventListener("DOMContentLoaded", () => {
             // Opening a book reads history only; creating a draft is explicit.
             if (showConversation && philosopherBook) {
                 await openJournalEntry(activeJournal);
+            } else if (resumeExisting && writer && data.entries.length) {
+                // Resume an existing entry. Never create a draft from the library card.
+                const latest = data.entries.reduce((best, entry) =>
+                    new Date(entry.updated_utc || entry.created_utc || 0) >
+                    new Date(best.updated_utc || best.created_utc || 0) ? entry : best);
+                if (latest.id) await openJournalEntry(activeJournal, latest.id);
             }
 
         } catch (error) {

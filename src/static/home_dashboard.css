@@ -170,14 +170,33 @@
 .legacy-home .home-book {
     display: grid;
     place-items: center;
-    width: 44px;
-    height: 56px;
+    width: 68px;
+    height: 68px;
+    min-width: 0;
     flex-shrink: 0;
-    color: #ded0b7;
-    background: linear-gradient(135deg, #8b7555, #514437);
-    border-radius: 4px 8px 8px 4px;
-    border-left: 4px solid #40362b;
-    box-shadow: 3px 4px 12px rgba(0, 0, 0, .2);
+    color: var(--accent);
+    background: var(--surface-raised);
+    border-radius: var(--radius-sm, 8px);
+    overflow: hidden;
+}
+
+.legacy-home .home-book > * {
+    grid-area: 1 / 1;
+}
+
+.legacy-home .home-book-mark {
+    font-family: var(--font-heading, Georgia, serif);
+    font-size: 25px;
+    line-height: 1;
+}
+
+.legacy-home .home-book img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    min-height: 0;
+    object-fit: cover;
+    object-position: center 25%;
 }
 
 .legacy-home .home-journal-copy {
@@ -433,8 +452,12 @@
     }
 
     .legacy-home .home-book {
-        width: 30px;
-        height: 42px;
+        width: 46px;
+        height: 46px;
+    }
+
+    .legacy-home .home-book-mark {
+        font-size: 18px;
     }
 
     .legacy-home .home-journal-content {
