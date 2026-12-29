@@ -2,8 +2,12 @@
 from __future__ import annotations
 
 import math
+import re
+from pathlib import Path
+from tempfile import TemporaryDirectory
+from threading import Lock, Thread
 
-from threading import Thread
+from werkzeug.datastructures import FileStorage
 
 from flask import (
     Blueprint,
@@ -20,6 +24,7 @@ from flask_login import login_required, current_user
 from database import get_profile
 
 from voice_storage import (
+    ALLOWED_AUDIO_TYPES,
     save_voice_recording,
     resolve_voice_recording,
     delete_voice_recording,
@@ -110,6 +115,7 @@ def serialize_journal(journal, include_transcript=False):
     if include_transcript:
 
         result.update({
+            "audio_only": (journal.get("metadata") or {}).get("ingestion_method") == "journal_dictation",
             "transcript": journal.get("transcript"),
             "original_transcript": journal.get(
                 "original_transcript"
@@ -210,6 +216,138 @@ def process_voice_indexing(app, journal_id, profile_id, owner_id):
                 "Voice journal indexing failed: %s",
                 journal_id,
             )
+
+
+# --------------------------------------------------
+# Journal dictation (temporary audio by default)
+# --------------------------------------------------
+
+MAX_DICTATION_BYTES = 8 * 1024 * 1024
+MAX_DICTATION_SECONDS = 95  # Allows for finalizing a 90-second browser clip.
+DICTATION_LOCK = Lock()
+
+
+def validate_dictation_duration(path):
+    # Decode actual audio, not the duration claimed by the browser.
+    # PyAV is already installed as a dependency of Faster-Whisper.
+    import av
+
+    duration = 0.0
+    try:
+        with av.open(str(path), mode="r") as container:
+            if not container.streams.audio:
+                raise ValueError("No audio track was found.")
+            for frame in container.decode(audio=0):
+                if not frame.sample_rate:
+                    raise ValueError("Invalid audio recording.")
+                duration += frame.samples / frame.sample_rate
+                if duration > MAX_DICTATION_SECONDS:
+                    raise ValueError("Please dictate in clips of 90 seconds or less.")
+    except ValueError:
+        raise
+    except Exception:
+        raise ValueError("Unable to read this audio recording.") from None
+    if duration <= 0:
+        raise ValueError("The audio recording is empty.")
+
+
+@voice_journal_bp.route("/dictate", methods=["POST"])
+@login_required
+def dictate():
+    record = authorized_profile()
+    if record is None or not recording_allowed(record):
+        return jsonify({"error": "Recording consent is required."}), 403
+
+    uploaded = request.files.get("audio")
+    if uploaded is None or not uploaded.filename:
+        return jsonify({"error": "No audio recording provided."}), 400
+    extension = Path(uploaded.filename).suffix.lower()
+    if extension not in ALLOWED_AUDIO_TYPES:
+        return jsonify({"error": "Unsupported audio format."}), 400
+
+    keep = request.form.get("keep_audio") == "true"
+    recording_id = request.form.get("recording_id", "")
+    if keep and not re.fullmatch(r"[a-f0-9]{32}", recording_id):
+        return jsonify({"error": "Invalid recording identifier."}), 400
+    title = request.form.get("title", "").strip() or "Journal recording"
+    if len(title) > 200:
+        return jsonify({"error": "Recording title is too long."}), 400
+    profile_id, owner_id = record["id"], current_user.id
+
+    if not DICTATION_LOCK.acquire(blocking=False):
+        return jsonify({"error": "Transcription is busy. Please try again shortly."}), 429
+
+    try:
+        with TemporaryDirectory(prefix="legacy-dictation-") as folder:
+            path = Path(folder) / ("recording" + extension)
+            size = 0
+            with path.open("wb") as temporary:
+                while True:
+                    chunk = uploaded.stream.read(64 * 1024)
+                    if not chunk:
+                        break
+                    size += len(chunk)
+                    if size > MAX_DICTATION_BYTES:
+                        raise ValueError("Recording exceeds the 8 MB limit.")
+                    temporary.write(chunk)
+            if not size:
+                raise ValueError("The audio recording is empty.")
+            validate_dictation_duration(path)
+            result = transcribe_audio(path)
+            transcript = result["transcript"].strip()
+            if not transcript:
+                raise ValueError("No recognizable speech detected.")
+            latest = get_profile(profile_id, owner_id)
+            if latest is None or not recording_allowed(latest):
+                return jsonify({"error": "Recording authorization denied."}), 403
+
+            saved = False
+            warning = None
+            if keep:
+                journal_id = recording_id
+                stored = None
+                try:
+                    existing = get_voice_journal(journal_id, profile_id, owner_id)
+                    if existing is not None:
+                        if (existing.get("metadata") or {}).get("ingestion_method") != "journal_dictation":
+                            raise ValueError("Recording identifier already in use.")
+                        resolve_voice_recording(profile_id, journal_id, existing["audio_path"])
+                        return jsonify({"success": True, "transcript": transcript,
+                                        "audio_saved": True, "warning": None})
+                    with path.open("rb") as original:
+                        stored = save_voice_recording(
+                            profile_id, journal_id,
+                            FileStorage(stream=original, filename=path.name,
+                                        content_type=ALLOWED_AUDIO_TYPES[extension]),
+                        )
+                    create_voice_journal(
+                        journal_id=journal_id, profile_id=profile_id, owner_id=owner_id,
+                        title=title, duration_seconds=result["duration_seconds"],
+                        metadata={"ingestion_method": "journal_dictation"},
+                        audio_only=True, **stored,
+                    )
+                    saved = True
+                except PermissionError:
+                    if stored is not None:
+                        delete_voice_recording(profile_id, journal_id, stored["audio_path"])
+                    return jsonify({"error": "Recording authorization denied."}), 403
+                except Exception:
+                    if stored is not None:
+                        try:
+                            delete_voice_recording(profile_id, journal_id, stored["audio_path"])
+                        except Exception:
+                            current_app.logger.error("Dictation audio cleanup failed.")
+                    current_app.logger.error("Optional dictation recording could not be saved.")
+                    warning = "The text is ready, but the original recording could not be saved."
+            return jsonify({"success": True, "transcript": transcript,
+                            "audio_saved": saved, "warning": warning})
+    except ValueError as error:
+        return jsonify({"error": str(error)}), 400
+    except Exception:
+        current_app.logger.error("Journal dictation transcription failed.")
+        return jsonify({"error": "Unable to transcribe the recording. Please try again."}), 500
+    finally:
+        DICTATION_LOCK.release()
 
 
 # --------------------------------------------------

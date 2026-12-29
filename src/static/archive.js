@@ -200,6 +200,13 @@ document.addEventListener("DOMContentLoaded", () => {
 
             content.replaceChildren();
 
+            if (journal.audio_only) {
+                content.append(element("p",
+                    "Original recording saved from journal dictation. The spoken text belongs in your journal, not a separate AI memory.",
+                    "archive-note"));
+                return;
+            }
+
             const statusLabels = {
                 uploaded: "Awaiting transcription",
                 transcribing: "Transcribing",

@@ -326,6 +326,7 @@ document.addEventListener("DOMContentLoaded", () => {
         clearTimeout(saveTimer);
 
         activeEntry = entry;
+        content.dataset.dictationContext = entry.id;
         updatePrivacyBadge("checking");
 
         title.value = entry.title || "";

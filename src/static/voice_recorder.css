@@ -1,676 +1,119 @@
-
-/* ==================================================
-   LEGACY — RESPONSIVE VOICE JOURNAL
-   ================================================== */
-
-.voice-journal {
-    min-width: 0;
-    margin: 0;
-    padding: 20px;
-    color: var(--text-primary);
-    background: var(--surface);
-    border: 1px solid var(--border);
-    border-radius: var(--radius-lg);
-    scroll-margin-top: 20px;
+/* One shared dictation control for both journal editors. */
+.journal-dictation-trigger {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    white-space: nowrap;
+    flex-shrink: 0;
 }
 
-.voice-journal * {
+.journal-dictation-dialog {
     box-sizing: border-box;
+    width: min(440px, calc(100% - 28px));
+    max-height: calc(100dvh - 28px);
+    overflow-y: auto;
+    padding: 22px;
+    border: 1px solid var(--border, #30343a);
+    border-radius: 16px;
+    background: var(--surface, #191c20);
+    color: var(--text-primary, #e8e5df);
+    box-shadow: 0 24px 80px rgba(0,0,0,.5);
 }
 
-.voice-journal [hidden] {
+.journal-dictation-dialog::backdrop {
+    background: rgba(0,0,0,.72);
+}
+
+.journal-dictation-dialog [hidden] {
     display: none !important;
 }
 
-/* Heading */
-
-.voice-heading {
-    margin-bottom: 18px;
+.dictation-header,
+.dictation-actions {
+    display: flex;
+    gap: 10px;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
 }
 
-.voice-heading h2 {
-    margin: 0 0 4px;
-    font-family: var(--font-heading);
-    font-size: 26px;
-    font-weight: 400;
+.dictation-header h2 {
+    margin: 0;
+    font-family: var(--font-heading, Georgia, serif);
+    font-weight: normal;
+    font-size: 25px;
 }
 
-.voice-heading p,
-.voice-hint {
-    margin: 4px 0;
-    color: var(--text-secondary);
-    font-size: 13px;
-    line-height: 1.5;
-}
-
-/* Title input */
-
-.voice-field {
-    margin-bottom: 12px;
-}
-
-.voice-field label,
-.voice-upload label {
-    display: block;
-    margin-bottom: 6px;
-    color: var(--text-secondary);
-    font-size: 12px;
-    font-weight: 500;
-}
-
-.voice-field input,
-#voiceTranscriptEditor {
-    width: 100%;
-    min-width: 0;
-    padding: 10px 12px;
-    background: var(--background);
-    color: var(--text-primary);
-    border: 1px solid var(--border);
-    border-radius: var(--radius-sm);
-    font-family: inherit;
-    font-size: 16px;
-    transition: border-color var(--transition);
-}
-
-.voice-field input:focus,
-#voiceTranscriptEditor:focus {
-    border-color: var(--accent);
-}
-
-.voice-field input::placeholder,
-#voiceTranscriptEditor::placeholder {
-    color: var(--text-muted);
-}
-
-/* ==================================================
-   COMPACT RECORDING PANEL
-   ================================================== */
-
-.voice-recording-panel {
+.dictation-recording {
     display: grid;
-    grid-template-columns: auto minmax(0, 1fr) auto;
-    grid-template-areas:
-        "controls status timer"
-        "controls waveform waveform";
-    align-items: center;
-    column-gap: 16px;
-    row-gap: 6px;
-    padding: 14px;
-    background: var(--background);
-    border: 1px solid var(--border);
-    border-radius: var(--radius-md);
+    justify-items: center;
+    gap: 14px;
+    padding: 12px 0;
 }
 
-#voiceStatus {
-    grid-area: status;
-    min-width: 0;
-    margin: 0;
-    color: var(--text-secondary);
-    font-size: 12px;
-    overflow-wrap: anywhere;
-}
-
-#voiceTimer {
-    grid-area: timer;
-    margin: 0;
-    color: var(--text-primary);
-    font-size: 20px;
-    font-weight: 500;
+#dictationTimer {
+    font-size: 36px;
     font-variant-numeric: tabular-nums;
-    letter-spacing: 0.5px;
-    text-align: right;
 }
 
-#voiceWaveform {
-    grid-area: waveform;
+#dictationPlayback {
     display: block;
     width: 100%;
-    min-width: 0;
-    height: 36px;
-    margin: 0;
-    background: transparent;
-    border-radius: 4px;
-}
-
-.voice-controls {
-    grid-area: controls;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    flex-wrap: wrap;
-    gap: 8px;
-    margin: 0;
-}
-
-.voice-recording-panel > .voice-hint {
-    display: none;
-}
-
-.voice-record-button {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    width: 52px;
-    height: 52px;
-    padding: 0;
-    color: #ffffff;
-    background: #b94040;
-    border: 1px solid #c95353;
-    border-radius: 50%;
-    cursor: pointer;
-    flex-shrink: 0;
-    transition: background var(--transition);
-}
-
-.voice-record-button svg {
-    width: 22px;
-    height: 22px;
-}
-
-.voice-record-button:hover:not(:disabled) {
-    background: #d34c4c;
-}
-
-.voice-record-button:disabled {
-    opacity: 0.45;
-    cursor: not-allowed;
-}
-
-/* ==================================================
-   BUTTONS
-   ================================================== */
-
-.voice-button {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    min-height: 44px;
-    padding: 8px 14px;
-    background: var(--surface-raised);
-    color: var(--text-primary);
-    border: 1px solid var(--border);
-    border-radius: var(--radius-sm);
-    font-family: inherit;
-    font-size: 13px;
-    font-weight: 500;
-    cursor: pointer;
-    transition: background var(--transition);
-}
-
-.voice-button:hover:not(:disabled) {
-    background: #30343a;
-}
-
-.voice-button:disabled {
-    opacity: 0.5;
-    cursor: not-allowed;
-}
-
-.voice-button:focus-visible,
-.voice-record-button:focus-visible {
-    outline: 2px solid var(--accent);
-    outline-offset: 3px;
-}
-
-.voice-primary {
-    background: var(--accent);
-    color: var(--accent-text);
-    border-color: var(--accent);
-}
-
-.voice-primary:hover:not(:disabled) {
-    background: var(--accent-hover);
-    border-color: var(--accent-hover);
-}
-
-#voiceStop {
-    color: #ffffff;
-    background: #a83b3b;
-    border-color: #b94b4b;
-}
-
-/* ==================================================
-   RECORDING PREVIEW
-   ================================================== */
-
-#voicePreview {
-    margin-top: 12px;
-    padding: 16px;
-    background: var(--background);
-    border: 1px solid var(--border);
-    border-radius: var(--radius-md);
-}
-
-#voicePreview h3 {
-    margin: 0 0 10px;
-    font-size: 15px;
-    font-weight: 500;
-}
-
-#voicePlayback,
-#voiceReviewAudio {
-    display: block;
-    width: 100%;
-    max-width: 100%;
-    margin: 10px 0 14px;
-    border-radius: var(--radius-sm);
-    color-scheme: dark;
-}
-
-.voice-actions,
-.voice-transcript-actions {
-    display: flex;
-    align-items: center;
-    flex-wrap: wrap;
-    gap: 8px;
-    margin-top: 12px;
-}
-
-/* ==================================================
-   AUDIO UPLOAD
-   ================================================== */
-
-.voice-upload {
-    margin-top: 14px;
-    padding: 0;
-    background: transparent;
-    border: none;
-}
-
-.voice-upload input[type="file"] {
-    width: 100%;
-    min-width: 0;
-    color: var(--text-secondary);
-    font-size: 12px;
-}
-
-.voice-upload input[type="file"]::file-selector-button {
-    min-height: 36px;
-    margin-right: 10px;
-    padding: 6px 12px;
-    background: var(--surface-raised);
-    color: var(--text-primary);
-    border: 1px solid var(--border);
-    border-radius: var(--radius-sm);
-    font-family: inherit;
-    cursor: pointer;
-}
-
-#voiceMessage,
-#voiceHistoryMessage,
-#voiceReviewMessage {
-    margin-top: 8px;
-    color: var(--text-secondary);
-    font-size: 13px;
-    line-height: 1.5;
-    overflow-wrap: anywhere;
-}
-
-#voiceMessage:empty,
-#voiceHistoryMessage:empty,
-#voiceReviewMessage:empty {
-    display: none;
-}
-
-#voiceHistoryMessage {
-    color: var(--danger);
-}
-
-/* ==================================================
-   COMPACT JOURNAL LIBRARY
-   ================================================== */
-
-.voice-history {
-    margin-top: 20px;
-    padding-top: 18px;
-    border-top: 1px solid var(--border);
-}
-
-.voice-history-heading {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 12px;
-    margin-bottom: 12px;
-}
-
-.voice-history-heading > div {
-    min-width: 0;
-}
-
-.voice-history-heading h3 {
-    margin: 0 0 3px;
-    color: var(--text-primary);
-    font-family: var(--font-heading);
-    font-size: 21px;
-    font-weight: 400;
-}
-
-.voice-history-heading p {
-    margin: 0;
-    color: var(--text-secondary);
-    font-size: 12px;
-    line-height: 1.5;
-}
-
-#voiceRefreshHistory {
-    flex-shrink: 0;
-    background: transparent;
-}
-
-#voiceHistoryList {
-    display: flex;
-    flex-direction: column;
-    gap: 0;
-    max-height: 340px;
-    overflow-y: auto;
-    scrollbar-width: thin;
-    scrollbar-color: var(--border) transparent;
-    border-top: 1px solid var(--border);
-}
-
-.voice-history-item {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 12px;
-    min-height: 64px;
-    padding: 10px 4px;
-    background: transparent;
-    border: none;
-    border-bottom: 1px solid var(--border);
-    border-radius: 0;
-    transition: background var(--transition);
-}
-
-.voice-history-item:hover {
-    background: var(--surface-raised);
-}
-
-.voice-history-item:last-child {
-    border-bottom: none;
-}
-
-.voice-history-item > div {
-    flex: 1;
-    min-width: 0;
-}
-
-.voice-history-item h4 {
-    margin: 0 0 3px;
-    color: var(--text-primary);
-    font-size: 14px;
-    font-weight: 500;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-}
-
-.voice-history-details {
-    margin: 0 0 3px;
-    color: var(--text-muted);
-    font-size: 11px;
-    line-height: 1.4;
-    overflow-wrap: anywhere;
-}
-
-.voice-history-item button {
-    flex-shrink: 0;
-    min-height: 44px;
-    padding: 6px 12px;
-    background: transparent;
-    color: var(--accent);
-    border-color: var(--border);
-    font-size: 12px;
-}
-
-/* ==================================================
-   STATUS INDICATORS
-   ================================================== */
-
-.voice-history-status,
-.voice-review-status {
-    display: inline-block;
-    padding: 0;
-    background: transparent;
-    color: var(--text-secondary);
-    border: none;
-    font-size: 11px;
-    font-weight: 500;
-}
-
-.voice-journal [data-status="uploaded"],
-.voice-journal [data-status="transcribing"],
-.voice-journal [data-status="indexing"] {
-    color: var(--accent);
-}
-
-.voice-journal [data-status="transcribed"] {
-    color: var(--warning);
-}
-
-.voice-journal [data-status="approved"],
-.voice-journal [data-status="indexed"] {
-    color: var(--success);
-}
-
-.voice-journal [data-status="failed"] {
-    color: var(--danger);
-}
-
-/* ==================================================
-   JOURNAL REVIEW
-   ================================================== */
-
-.voice-journal-review {
-    margin-top: 18px;
-    padding: 18px;
-    background: var(--background);
-    border: 1px solid var(--border);
-    border-radius: var(--radius-md);
-}
-
-.voice-review-heading {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 12px;
-    margin-bottom: 10px;
-}
-
-.voice-review-heading h3 {
-    min-width: 0;
-    margin: 0;
-    color: var(--text-primary);
-    font-family: var(--font-heading);
-    font-size: 22px;
-    font-weight: 400;
-    overflow-wrap: anywhere;
-}
-
-.voice-review-heading button {
-    flex-shrink: 0;
-}
-
-.voice-review-metadata {
     margin: 8px 0 16px;
-    color: var(--text-muted);
-    font-size: 12px;
-    line-height: 1.5;
-    overflow-wrap: anywhere;
 }
 
-.voice-journal-review h4 {
-    margin: 16px 0 8px;
-    color: var(--text-primary);
-    font-size: 14px;
-    font-weight: 500;
-}
-
-/* ==================================================
-   TRANSCRIPT EDITOR
-   ================================================== */
-
-#voiceTranscriptEditor {
-    display: block;
-    min-height: 220px;
-    padding: 14px;
-    background: var(--surface);
-    font-size: 16px;
-    line-height: 1.75;
-    resize: vertical;
-}
-
-#voiceTranscriptEditor[readonly] {
-    background: var(--surface);
-    color: var(--text-secondary);
-}
-
-.voice-original-transcript {
-    margin-top: 16px;
-    padding: 12px;
-    background: var(--surface);
-    border: 1px solid var(--border);
-    border-radius: var(--radius-sm);
-}
-
-.voice-original-transcript summary {
-    min-height: 32px;
-    color: var(--text-secondary);
-    font-size: 13px;
+.dictation-keep {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    margin: 14px 0;
     cursor: pointer;
 }
 
-.voice-original-transcript summary:hover {
-    color: var(--text-primary);
+.dictation-keep input {
+    width: 20px;
+    height: 20px;
+    flex: 0 0 20px;
+    accent-color: var(--accent);
 }
 
-#voiceOriginalTranscript {
-    max-height: 300px;
-    overflow-y: auto;
-    margin: 10px 0 0;
-    color: var(--text-secondary);
-    font-family: inherit;
-    font-size: 14px;
-    line-height: 1.75;
-    white-space: pre-wrap;
-    overflow-wrap: anywhere;
+#dictationTitleField,
+#dictationReview {
+    display: grid;
+    gap: 8px;
+    margin: 12px 0;
 }
 
-/* Consent */
+#dictationTitle,
+#dictationTranscript {
+    box-sizing: border-box;
+    width: 100%;
+    padding: 10px;
+    border: 1px solid var(--border, #30343a);
+    border-radius: 9px;
+    background: var(--background, #101215);
+    color: inherit;
+    font: inherit;
+    font-size: 16px;
+}
 
-.voice-consent-warning {
-    padding: 14px;
-    background: var(--background);
-    color: var(--warning);
-    border: 1px solid var(--border);
-    border-radius: var(--radius-sm);
-    font-size: 14px;
+.dictation-actions {
+    justify-content: flex-end;
+}
+
+.dictation-hint {
+    margin: 18px 0 0;
+    font-size: 13px;
     line-height: 1.5;
+    color: var(--text-secondary, #b0b3ba);
 }
 
-/* ==================================================
-   MOBILE
-   ================================================== */
-
-@media (max-width: 600px) {
-
-    .voice-journal {
-        padding: 14px;
+@media (max-width: 480px) {
+    .journal-dictation-dialog {
+        padding: 18px;
     }
-
-    .voice-heading {
-        margin-bottom: 14px;
-    }
-
-    .voice-heading h2 {
-        font-size: 24px;
-    }
-
-    .voice-recording-panel {
-        grid-template-columns: minmax(0, 1fr) auto;
-        grid-template-areas:
-            "status timer"
-            "waveform waveform"
-            "controls controls";
-        padding: 12px;
-        gap: 10px;
-    }
-
-    #voiceTimer {
-        font-size: 19px;
-    }
-
-    #voiceWaveform {
-        height: 40px;
-    }
-
-    .voice-record-button {
-        width: 54px;
-        height: 54px;
-    }
-
-    .voice-history-heading h3 {
-        font-size: 19px;
-    }
-
-    .voice-history-heading p {
-        display: none;
-    }
-
-    #voiceHistoryList {
-        max-height: 320px;
-    }
-
-    .voice-history-item {
-        flex-direction: row;
-        align-items: center;
-        gap: 8px;
-        padding: 10px 0;
-    }
-
-    .voice-history-item button {
-        width: auto;
-        padding: 8px 10px;
-    }
-
-    .voice-journal-review {
-        padding: 12px;
-    }
-
-    .voice-review-heading h3 {
-        font-size: 19px;
-    }
-
-    .voice-actions,
-    .voice-transcript-actions {
-        align-items: stretch;
-    }
-
-    .voice-actions button,
-    .voice-transcript-actions button {
-        flex: 1 1 120px;
-    }
-
-    #voiceTranscriptEditor {
-        min-height: 220px;
-        font-size: 16px;
-    }
-}
-
-/* Desktop */
-
-@media (min-width: 1024px) {
-
-    .voice-journal {
-        padding: 24px;
-    }
-
-    .voice-recording-panel {
-        padding: 14px 18px;
-    }
-
-    .voice-history-item {
-        padding: 10px 8px;
+    .dictation-actions > button {
+        flex: 1 1 auto;
     }
 }
