@@ -306,7 +306,7 @@ def generation_enabled():
 
 def daily_limit():
     raw=os.environ.get("LEGACY_PHILOSOPHER_ASSET_DAILY_LIMIT","6")
-    if not raw.isdigit() or not 1<=int(raw)<=120:
+    if not raw.isdigit() or not 1<=int(raw)<=20:
         raise PermissionError("Catalog generation limit is not valid.")
     return int(raw)
 
