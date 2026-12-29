@@ -12,6 +12,7 @@ import unicodedata
 import os
 import re
 from difflib import SequenceMatcher
+from datetime import datetime, timezone
 from hashlib import sha256
 from io import BytesIO
 from pathlib import Path
@@ -101,8 +102,8 @@ def _entity_id(value):
 
 
 def historical_figure(entity, requested):
-    """Require exact public name/alias, human, philosopher occupation and
-    an English encyclopedia entry. A death date is optional."""
+    """Require exact public name/alias, human, philosopher occupation, referenced
+    historical death date and an English encyclopedia entry. Fail closed."""
     qid = entity.get("id", "")
     if not re.fullmatch(r"Q[1-9][0-9]{0,12}", qid):
         return None
@@ -127,16 +128,19 @@ def historical_figure(entity, requested):
     if not entity.get("sitelinks",{}).get("enwiki",{}).get("title"):
         return None
     years = []
-    # A referenced death year is optional metadata, never an eligibility gate.
-    for value in _claims(entity,"P570",referenced=True):
+    # All known precise dates must be safely old; at least one must carry a reference.
+    for value in _claims(entity,"P570"):
         if not isinstance(value,dict) or value.get("precision",0)<9:
             continue
         m = re.fullmatch(r"([+-])([0-9]+)-[0-9]{2}-[0-9]{2}T00:00:00Z",value.get("time",""))
         if m:
-            year = int(m[2]) * (-1 if m[1]=="-" else 1)
-            if year and -10000 <= year <= 9999:
-                years.append(year)
-    year = max(years) if years else None
+            year=int(m[2])*(-1 if m[1]=="-" else 1)
+            if year: years.append(year)
+    if not years or not _claims(entity,"P570",referenced=True):
+        return None
+    year=max(years)
+    if not -10000<=year<=datetime.now(timezone.utc).year-101:
+        return None
     return {
         "id":"wd-"+qid.lower(), "display_name":label, "death_year":year,
         "aliases":tuple(sorted(names)), "historical_reference":"https://www.wikidata.org/wiki/"+qid,
@@ -243,9 +247,7 @@ def register_verified(conn, figure, requested):
             raise CatalogUnavailable("Historical identity requires manual review.")
         if matches:
             identifier=matches[0]["id"]
-            old_year, new_year = matches[0]["death_year"], figure["death_year"]
-            if ((identifier.startswith("wd-") and identifier!=figure["id"])
-                or (old_year is not None and new_year is not None and abs(old_year-new_year)>2)):
+            if (identifier.startswith("wd-") and identifier!=figure["id"]) or abs(matches[0]["death_year"]-figure["death_year"])>2:
                 raise CatalogUnavailable("Similar names refer to different historical people. Manual verification required.")
         else:
             identifier=figure["id"]
@@ -265,24 +267,37 @@ def register_verified(conn, figure, requested):
 
 
 def resolve_figure(factory, name, authorize):
-    """Public lookup can only select an administrator-approved catalog entry."""
-    name = clean_name(name)
+    """Exact catalog hit is free and does not contact external APIs."""
+    name=clean_name(name)
     with factory() as conn:
         authorize(conn)
-        existing = find_philosopher(conn, name)
+        existing=find_philosopher(conn,name)
         if existing:
-            return figure_status(conn, existing["id"])
+            return figure_status(conn,existing["id"])
         with conn.cursor(row_factory=dict_row) as cur:
-            cur.execute("""SELECT p.display_name, COALESCE(a.alias_key,p.display_name) AS alias
-                           FROM philosopher_catalog p
-                           LEFT JOIN philosopher_aliases a ON a.philosopher_id=p.id
-                           WHERE p.review_state='approved'
-                           ORDER BY p.id LIMIT 5000""")
-            pairs = [(r["alias"],r["display_name"]) for r in cur.fetchall()]
-    suggestions = nearby_names(name, pairs)
-    if suggestions:
-        raise NameSuggestions(suggestions)
-    raise CatalogUnavailable("This philosopher is not in the approved catalog.")
+            cur.execute("""SELECT p.display_name,COALESCE(a.alias_key,p.display_name) AS alias
+                           FROM philosopher_catalog p LEFT JOIN philosopher_aliases a ON a.philosopher_id=p.id
+                           WHERE p.review_state='approved' ORDER BY p.id LIMIT 5000""")
+            pairs=[(r["alias"],r["display_name"]) for r in cur.fetchall()]
+        pairs.extend((alias,PLATO["display_name"]) for alias in PLATO["aliases"])
+        pairs.extend((hint,hint) for hint in NAME_HINTS if normalize_alias(hint)!=normalize_alias(name))
+        # Exact known catalog name has priority over fuzzy suggestions.
+        if normalize_alias(name) not in PLATO["aliases"]:
+            suggestions=nearby_names(name,pairs)
+        else:
+            suggestions=[]
+    # No database connection held during public lookup.
+    try:
+        figure=resolve_public(name)
+    except NameSuggestions as exc:
+        raise NameSuggestions(suggestions+exc.names) from exc
+    except CatalogUnavailable:
+        if suggestions:
+            raise NameSuggestions(suggestions)
+        raise
+    with factory() as conn:
+        authorize(conn)
+        return register_verified(conn,figure,name)
 
 
 def generation_enabled():
@@ -291,7 +306,7 @@ def generation_enabled():
 
 def daily_limit():
     raw=os.environ.get("LEGACY_PHILOSOPHER_ASSET_DAILY_LIMIT","6")
-    if not raw.isdigit() or not 1<=int(raw)<=120:
+    if not raw.isdigit() or not 1<=int(raw)<=20:
         raise PermissionError("Catalog generation limit is not valid.")
     return int(raw)
 
@@ -387,14 +402,11 @@ def _recover_packaged_bank(cur, identifier, language, row, bank):
 def _provider(kind, figure):
     """Exactly one configured Grok request, no SDK retries, no user content."""
     from llm import _get_client, DEFAULT_MODEL
-    options={"max_retries":0,"timeout":65.0}
-    if os.environ.get("LEGACY_PHILOSOPHER_API_BASE_URL"):
-        options["base_url"]=os.environ["LEGACY_PHILOSOPHER_API_BASE_URL"]
-    client=_get_client().with_options(**options)
+    client=_get_client().with_options(max_retries=0,timeout=65.0)
     name=figure["display_name"]
     if kind=="questions":
         result=client.chat.completions.create(
-            model=os.environ.get("LEGACY_PHILOSOPHER_QUESTION_MODEL",DEFAULT_MODEL),
+            model=DEFAULT_MODEL,
             messages=[
                 {"role":"system","content":"Write original philosophical reflection questions. Output only a JSON object with key questions containing 100 distinct, concise questions. Aim for 100; prioritize complete questions over count if the response limit approaches. No quotations, fabricated history, diagnoses, intrusive requests for identifying information, instructions for harm or leading claims about the reader. Ask about concrete decisions, experiences, assumptions, relationships, values and personal growth. Each question must be one line, end in a question mark, and be at most 220 characters. Aim for 8 to 18 words each."},
                 {"role":"user","content":"Historical philosopher: "+name+"\nReflective approach: "+figure["framework"]+"\nCreate an English question bank."},
@@ -416,7 +428,7 @@ def _provider(kind, figure):
                     figure["id"],reason if reason in ("stop","length","content_filter") else "other",len(questions))
         return questions
     result=client.images.generate(
-        model=os.environ.get("LEGACY_PHILOSOPHER_IMAGE_MODEL", IMAGE_MODEL),n=1,response_format="b64_json",
+        model=IMAGE_MODEL,n=1,response_format="b64_json",
         prompt=("Original fine-art portrait inspired by historical representations of "+name+
                 ". One mature historical philosopher, period-appropriate attire, dignified expression, "
                 "classical chiaroscuro, subdued parchment brown and charcoal, square crop centered head and shoulders. "

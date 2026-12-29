@@ -238,13 +238,12 @@ def verify():
                 """INSERT INTO philosopher_catalog
                    (id, display_name, death_year, historical_reference, review_state, reviewed_utc, reviewed_by)
                    VALUES (%s, 'Test historical guide', 1600, 'Fixture', 'approved', NOW(), 'rollback test')""", (key,))
-            cur.execute("""INSERT INTO philosopher_catalog
-                           (id, display_name, death_year, historical_reference, review_state, reviewed_utc, reviewed_by)
-                           VALUES (%s, 'Recent figure', 2020, 'Fixture', 'approved', NOW(), 'rollback test')""",
-                           (other,))
-            check(True, "Explicitly reviewed recent figures can be approved")
+            reject("""INSERT INTO philosopher_catalog
+                   (id, display_name, death_year, historical_reference, review_state, reviewed_utc, reviewed_by)
+                   VALUES (%s, 'Recent figure', 2020, 'Fixture', 'approved', NOW(), 'rollback test')""",
+                   (other,), "Recently deceased figure cannot be approved", errors.CheckViolation)
             reject("INSERT INTO philosopher_catalog (id, display_name, review_state) VALUES (%s, 'Unverified', 'approved')",
-                   ("test-" + uuid4().hex,), "Unverified figure cannot be approved", errors.CheckViolation)
+                   (other,), "Unverified figure cannot be approved", errors.CheckViolation)
             cur.execute("INSERT INTO philosopher_aliases VALUES (%s, %s)", (key, key))
             reject("INSERT INTO philosopher_aliases VALUES (%s, %s)", (key, key), "Alias uniqueness", errors.UniqueViolation)
             cur.execute("INSERT INTO philosopher_assets (philosopher_id, kind, language) VALUES (%s, 'portrait', 'und')", (key,))

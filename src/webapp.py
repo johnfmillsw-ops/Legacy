@@ -82,8 +82,6 @@ app.config.update(
 )
 
 initialize_database()
-from philosopher_catalog_bootstrap import initialize_curated_catalog
-initialize_curated_catalog()
 initialize_auth(app)
 
 from memory_review import memory_review_bp
