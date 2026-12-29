@@ -66,11 +66,25 @@ class Offline(unittest.TestCase):
     def test_eligibility(self):
         self.assertEqual(prep.historical_figure(entity(),"Old Thinker")["id"],"wd-q12345")
         self.assertIsNone(prep.historical_figure(entity(),"Unrelated"))
-        self.assertIsNone(prep.historical_figure(entity(year=2000),"Old Thinker"))
-        missing=entity();missing["claims"]["P570"][0]["references"]=[]
-        self.assertIsNone(prep.historical_figure(missing,"Old Thinker"))
+        self.assertEqual(prep.historical_figure(entity(year=2000),"Old Thinker")["death_year"],2000)
+        missing=entity();missing["claims"]["P570"]=[]
+        self.assertIsNone(prep.historical_figure(missing,"Old Thinker")["death_year"])
         other=entity();other["claims"]["P106"]=[]
         self.assertIsNone(prep.historical_figure(other,"Old Thinker"))
+    def test_public_lookup_never_registers_a_new_person(self):
+        db=DB()
+        class EmptyCursor:
+            def __enter__(self):return self
+            def __exit__(self,*args):pass
+            def execute(self,*args):pass
+            def fetchall(self):return []
+        with patch.object(db,"cursor",return_value=EmptyCursor()), \
+             patch.object(prep,"find_philosopher",return_value=None), \
+             patch.object(prep,"resolve_public",side_effect=AssertionError("External lookup")), \
+             patch.object(prep,"register_verified",side_effect=AssertionError("Registration")):
+            with self.assertRaises(CatalogUnavailable):
+                prep.resolve_figure(db.factory,"Unlisted thinker",lambda conn:None)
+
     def test_typo_suggestions_not_substitution(self):
         self.assertEqual(prep.nearby_names("Palto",[("Plato","Plato"),("Musashi","Musashi")]),["Plato"])
         def fake(**kw):
