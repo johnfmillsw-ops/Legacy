@@ -13,7 +13,8 @@
         </div>
         <form id="philosopher-create">
             <div id="philosopher-cover-preview" class="journal-cover leather philosopher-cover" aria-hidden="true"></div>
-            <p id="philosopher-selected" class="legacy-muted">Select a philosopher</p>
+            <p id="philosopher-selected" class="legacy-muted" tabindex="-1">Select a philosopher</p>
+            <button type="button" class="legacy-button" id="philosopher-change" hidden>Change philosopher</button>
             <label class="philosopher-label" for="philosopher-title">Journal title (editable)</label>
             <input id="philosopher-title" maxlength="200" required>
             <label class="philosopher-mode"><input type="radio" name="philosopher-mode" value="guided" checked><span><strong>Guided questions</strong><small>Reviewed questions · no credits</small></span></label>

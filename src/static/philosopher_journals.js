@@ -38,6 +38,13 @@
     const entryTokens = new Map();
     let threadReady=false, threadMode=null, threadHistory=[], threadBefore=null;
 
+    const mobilePicker=window.matchMedia?.("(max-width: 680px)");
+    let pickerReturnTop=0;
+    function scrollPicker(top) {
+        const reduced=window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches;
+        picker.scrollTo({top,behavior:reduced?"auto":"smooth"});
+    }
+
     function shortName(figure) {
         return figure.id === "miyamoto-musashi" || figure.display_name.toLowerCase()==="miyamoto musashi" ? "Musashi" : figure.display_name;
     }
@@ -137,6 +144,8 @@
         $("philosopher-create-submit").disabled=locked||!canWrite||!ready||form.querySelector('input[name="philosopher-mode"]:checked')?.disabled!==false;
         $("philosopher-find").disabled=locked||!$("philosopher-search").value.trim();
         $("philosopher-search").disabled=locked;
+        $("philosopher-change").hidden=!selected||!mobilePicker?.matches;
+        $("philosopher-change").disabled=locked;
     }
     function selectFigure(figure) {
         if(creating||lookingUp||preparing)return;
@@ -159,6 +168,17 @@
         if(changedFigure)updateCoverPreview();
         updateMode();
         if(picker.scrollTop!==previousScrollTop)picker.scrollTop=previousScrollTop;
+        if(mobilePicker?.matches) {
+            pickerReturnTop=previousScrollTop;
+            window.requestAnimationFrame(()=>{
+                if(!picker.open||selected?.id!==figure.id||!mobilePicker.matches)return;
+                const target=$("philosopher-selected");
+                target.focus({preventScroll:true});
+                const top=picker.scrollTop+target.getBoundingClientRect().top
+                    -picker.getBoundingClientRect().top-picker.clientTop-12;
+                scrollPicker(Math.max(0,top));
+            });
+        }
     }
     function clearSelection() {
         selected=null;suggestions=[];
@@ -223,6 +243,14 @@
         if(e.key==="Enter"){e.preventDefault();lookupName($("philosopher-search").value.trim());}
     });
     $("philosopher-prepare").addEventListener("click",prepareSelected);
+    $("philosopher-change").addEventListener("click",()=>{
+        if(!selected||creating||lookingUp||preparing)return;
+        const cards=$("philosopher-catalog").querySelectorAll(".philosopher-choice");
+        const card=Array.from(cards).find(item=>item.dataset.figure===selected.id);
+        card?.focus({preventScroll:true});
+        scrollPicker(pickerReturnTop);
+    });
+    mobilePicker?.addEventListener?.("change",updateMode);
     async function showPicker() {
         if (!canWrite||preparing||creating||lookingUp) return;
         selected=null;figures=[];suggestions=[];createToken=token();
