@@ -377,7 +377,6 @@
             return;
         }
         if ($("philosopher-review").hidden) $("philosopher-reply").hidden=false;
-        input.dataset.dictationContext=snapshot.session.entry_id;
         input.maxLength=isPaid?6000:12000;
         if (retry) input.value=last.content;
         input.readOnly=retry||(!isPaid&&Boolean(pendingReply?.uncertain));
@@ -424,7 +423,6 @@
         mob.append(small,createNode("span","",book.philosopher_name));
         portrait($("philosopher-guide-portrait"),book.philosopher_id,book.philosopher_name,book.portrait_ready);
         $("philosopher-answer").value="";
-        delete $("philosopher-answer").dataset.dictationContext;
         $("philosopher-turns").replaceChildren();
         $("philosopher-review").hidden=true;
         $("philosopher-reply").hidden=false;
