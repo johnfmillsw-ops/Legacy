@@ -144,15 +144,21 @@
         // New explicit choice, new suggested title. Custom names remain
         // editable after selection and never determine the philosopher.
         if(selected?.id!==figure.id||!title.value)title.value=suggestedTitle(figure);
+        const previousScrollTop=picker.scrollTop;
+        const changedFigure=selected?.id!==figure.id;
         suggestions=[];selected=figure;
         $("philosopher-create-status").textContent="";
-        catalogRender();
-        for(const card of $("philosopher-catalog").querySelectorAll(".philosopher-choice")) {
+        const grid=$("philosopher-catalog");
+        grid.querySelectorAll(":scope > .legacy-muted, :scope > .legacy-button")
+            .forEach(node=>node.remove());
+        for(const card of grid.querySelectorAll(".philosopher-choice")) {
             const match=card.dataset.figure===selected.id;
             card.classList.toggle("selected",match);
             card.setAttribute("aria-pressed",String(match));
         }
-        updateCoverPreview();updateMode();
+        if(changedFigure)updateCoverPreview();
+        updateMode();
+        if(picker.scrollTop!==previousScrollTop)picker.scrollTop=previousScrollTop;
     }
     function clearSelection() {
         selected=null;suggestions=[];
