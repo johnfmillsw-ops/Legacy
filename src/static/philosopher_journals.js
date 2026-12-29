@@ -146,7 +146,9 @@
         if(selected?.id!==figure.id||!title.value)title.value=suggestedTitle(figure);
         suggestions=[];selected=figure;
         $("philosopher-create-status").textContent="";
-        catalogRender();
+        $("philosopher-catalog")
+            .querySelectorAll(":scope > .legacy-muted, :scope > .legacy-button")
+            .forEach(node => node.remove());
         for(const card of $("philosopher-catalog").querySelectorAll(".philosopher-choice")) {
             const match=card.dataset.figure===selected.id;
             card.classList.toggle("selected",match);
