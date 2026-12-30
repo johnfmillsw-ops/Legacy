@@ -23,7 +23,7 @@
 .philosopher-header h2 {font:400 29px Georgia,serif; margin:0}
 .philosopher-header p {margin:6px 0 0; color:#b0b3ba;font-size:13px}
 .philosopher-label {display:block; color:#b0b3ba; font-size:13px; margin:10px 0 6px}
-.philosopher-dialog input:not([type=radio]),.philosopher-dialog textarea,.philosopher-dialog select {width:100%; box-sizing:border-box; color:#e8e5df; background:#101215; border:1px solid #4b4841; border-radius:7px; padding:10px; font:inherit}
+.philosopher-dialog input:not([type=radio]):not([type=checkbox]),.philosopher-dialog textarea,.philosopher-dialog select {width:100%; box-sizing:border-box; color:#e8e5df; background:#101215; border:1px solid #4b4841; border-radius:7px; padding:10px; font:inherit}
 .philosopher-dialog textarea {resize:vertical}
 .philosopher-picker-grid {display:grid; grid-template-columns:minmax(0,1fr) minmax(220px,275px); gap:24px}
 .philosopher-catalog {display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; margin-top:14px}

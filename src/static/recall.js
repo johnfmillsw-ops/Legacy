@@ -8,7 +8,7 @@
         if(cls) node.className=cls;
         return node;
     };
-    let current=null, busy=false, sequence=0;
+    let current=null, busy=false, sequence=0, readError=null;
     const states=new Set(["journal","entry","memory"]);
     const status=document.getElementById("recallNotice");
     const panel=document.getElementById("recallPanel");
@@ -26,6 +26,11 @@
             options.body=new URLSearchParams({...fields,_csrf_token:csrf.value});
         }
         const response=await fetch("/api/recall",options);
+        if(response.status===401||(response.redirected&&new URL(response.url).pathname==="/login")){
+            const error=new Error("Sign in again and reopen this page to check recall.");
+            error.signInRequired=true;
+            throw error;
+        }
         const result=await response.json().catch(()=>({}));
         if(!response.ok||!result.success)throw Error(result.error||"Could not check recall. Sign in and try again.");
         if(result.profile!==csrf.dataset.profile)throw Error("The active profile changed. Reload this page.");
@@ -38,8 +43,12 @@
         b.classList.add("lr-switch");
         const name=kind[0].toUpperCase()+kind.slice(1)+" recall";
         if(!current){
-            b.disabled=true;
-            b.textContent=name+" · Checking";
+            b.removeAttribute("aria-pressed");
+            b.classList.remove("lr-off");
+            b.title=readError?.message||"";
+            b.disabled=busy||!readError;
+            b.textContent=readError?.signInRequired?"Sign in to check recall":
+                readError?"Recall · Retry":name+" · Checking";
             return;
         }
         const manual=current.manual[kind].includes(id);
@@ -94,13 +103,12 @@
         try {
             const data=await api();
             if(n!==sequence)return;
+            readError=null;
             current=data;redraw();
         } catch(error){
             if(n!==sequence)return;
+            readError=error;
             current=null;redraw();announce(error.message);
-            document.querySelectorAll("[data-recall-kind]").forEach(b=>{
-                b.textContent="Recall · Retry";b.disabled=false;
-            });
         }
     }
     function show(b){
@@ -141,7 +149,13 @@
     document.addEventListener("click",async event=>{
         const button=event.target.closest("[data-recall-kind]");
         if(!button||busy)return;
-        if(!current){await refresh();return;}
+        if(!current){
+            if(readError?.signInRequired){
+                // Leave any unsent writing in this tab intact.
+                window.open("/login","_blank","noopener,noreferrer");
+            } else await refresh();
+            return;
+        }
         const kind=button.dataset.recallKind,id=button.dataset.recallId;
         if(!id||!states.has(kind))return;
         const initial=current.manual[kind].includes(id);

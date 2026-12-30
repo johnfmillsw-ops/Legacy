@@ -15,33 +15,10 @@
       href="{{ url_for('static', filename='journal_designer.css') }}?v=journal-artwork-v3">
 
 
-<style>
-.journal-learning-button {
-    padding: 8px 14px;
-    border: 1px solid #888;
-    border-radius: 8px;
-    background: transparent;
-    color: inherit;
-    font-size: 13px;
-    font-weight: 500;
-    cursor: pointer;
-    transition: background 0.2s, border-color 0.2s;
-}
-.journal-learning-button[data-enabled="true"] {
-    color: #27834e;
-    border-color: #27834e;
-    background: rgba(39, 131, 78, 0.08);
-}
-.journal-learning-button:disabled {
-    opacity: 0.5;
-    cursor: default;
-}
-</style>
-
 <link rel="stylesheet" href="{{ url_for('static', filename='journal_editorial.css') }}?v=journal-dictation-v1">
 <link rel="stylesheet" href="{{ url_for('static', filename='journal_writing.css') }}?v=c212ee598725">
 {% if philosopher_journals_enabled %}
-<link rel="stylesheet" href="{{ url_for('static', filename='philosopher_journals.css', v='1') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='philosopher_journals.css', v='journal-blue-1') }}">
 {% endif %}
 {% endblock %}
 
@@ -227,7 +204,7 @@
 
     <h2 id="openedJournalTitle"></h2>
     <div class="lr-row"><button type="button" id="bookRecall" hidden></button></div>
-    <p class="lr-help">Recall controls what Legacy can bring up. Your learning preferences are separate.</p>
+    <p class="lr-help">Your experiences shape your personality. You decide which memories Legacy can share.</p>
 
     <div class="journal-social-actions">
 <button
@@ -261,14 +238,6 @@
         Customize design
     </button>
 
-
-    <button
-        type="button"
-        id="journalLearningButton"
-        class="journal-learning-button"
-        disabled>
-        AI Learning
-    </button>
 
     <button
         type="button"
@@ -479,7 +448,7 @@
 
 <script src="{{ url_for('static', filename='journal_designer.js') }}?v=journal-artwork-credits-v1"></script>
 {% if philosopher_journals_enabled %}
-<script src="{{ url_for('static', filename='philosopher_journals.js', v='speed-3') }}"></script>
+<script src="{{ url_for('static', filename='philosopher_journals.js', v='journal-blue-1') }}"></script>
 {% endif %}
 
 <script>
@@ -588,87 +557,9 @@ document.addEventListener("DOMContentLoaded", () => {
         });
 
 
-    const journalLearningButton =
-        document.getElementById("journalLearningButton");
-
-    function updateJournalLearningButton() {
-        window.LegacyRecall?.bind(document.getElementById("bookRecall"),"journal",activeJournal?.id);
-        if (!journalLearningButton) return;
-
-        const enabled =
-            activeJournal?.ai_default_enabled === true;
-
-        journalLearningButton.disabled = !activeJournal;
-        journalLearningButton.dataset.enabled = String(enabled);
-
-        journalLearningButton.textContent =
-            enabled ? "AI Learning: On" : "AI Learning: Off";
-
-        journalLearningButton.setAttribute(
-            "aria-pressed",
-            String(enabled)
-        );
+    function bindJournalRecall() {
+        window.LegacyRecall?.bind(document.getElementById("bookRecall"), "journal", activeJournal?.id);
     }
-
-    journalLearningButton.addEventListener("click", async () => {
-        if (!activeJournal) return;
-
-        const journal = activeJournal;
-        const enabled = !journal.ai_default_enabled;
-
-        const message = enabled
-            ? "Enable AI learning for this journal? Eligible published entries may be indexed and analyzed."
-            : "Stopping personality learning removes linked memories and can change your profile. To keep what Legacy learned, cancel and turn off Journal recall instead. Continue?";
-
-        if (!window.confirm(message)) return;
-
-        journalLearningButton.disabled = true;
-        journalLearningButton.textContent = "Updating...";
-
-        try {
-            const form = new FormData();
-
-            form.set(
-                "ai_default_enabled",
-                String(enabled)
-            );
-
-            form.set("apply_to_existing", "false");
-
-            const csrf = document.querySelector(
-                'input[name="_csrf_token"]'
-            );
-
-            if (csrf) {
-                form.set("_csrf_token", csrf.value);
-            }
-
-            const result = await requestData(
-                `${apiUrl}/${encodeURIComponent(journal.id)}/privacy`,
-                {
-                    method: "POST",
-                    body: form
-                }
-            );
-
-            if (activeJournal?.id === journal.id) {
-                activeJournal.ai_default_enabled =
-                    result.privacy.ai_default_enabled;
-            }
-
-        } catch (error) {
-            window.alert(
-                error.message || "Unable to update AI learning."
-            );
-
-            if (activeJournal?.id === journal.id) {
-                await openJournal(journal.id);
-            }
-
-        } finally {
-            updateJournalLearningButton();
-        }
-    });
 
     let availableJournals = [];
 
@@ -1181,7 +1072,7 @@ document.addEventListener("DOMContentLoaded", () => {
             const nextSwitch=document.getElementById("nextEntryRecall");
             if (nextSwitch && changedJournal) nextSwitch.checked=false;
             if (nextSwitch) nextSwitch.parentElement.hidden=Boolean(philosopherBook);
-            updateJournalLearningButton();
+            bindJournalRecall();
             void window.LegacyRecall?.refresh();
             if (philosopherRenameButton) {
                 philosopherRenameButton.hidden = !philosophers?.getBook(activeJournal.id);
@@ -1279,7 +1170,7 @@ document.addEventListener("DOMContentLoaded", () => {
         detail.hidden = true;
         librarySection.hidden = false;
         activeJournal = null;
-        updateJournalLearningButton();
+        bindJournalRecall();
 
         updateJournalSwitcher();
         loadJournals();
@@ -1336,7 +1227,7 @@ document.addEventListener("DOMContentLoaded", () => {
         "deleteJournalButton"
     );
 
-    deleteJournalButton.addEventListener("click", async () => {
+    deleteJournalButton?.addEventListener("click", async () => {
 
         if (!activeJournal) {
             return;
@@ -1406,7 +1297,7 @@ document.addEventListener("DOMContentLoaded", () => {
                 activeJournal.id === event.detail.id
             ) {
                 activeJournal = event.detail;
-            updateJournalLearningButton();
+                bindJournalRecall();
             }
 
             await loadJournals();

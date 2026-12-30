@@ -319,7 +319,8 @@
         renderThreadControls();
         const activeId=opening()&&entryStatus!=="draft"?null:snapshot?.session?.entry_id;
         window.LegacyRecall?.bind($("philosopher-review-recall"),"entry",activeId);
-        $("philosopher-draft-switch").hidden=Boolean(activeId)||!canWrite;
+        $("philosopher-draft-switch").hidden=Boolean(activeId)||!canWrite||!threadReady||threadMode!=="guided";
+        $("philosopher-draft-recall").disabled=busy;
         if (!snapshot&&!opening()) {
             renderTurns();
             $("philosopher-reply").hidden=true;
@@ -529,6 +530,10 @@
     async function selectThreadMode(mode) {
         if(!threadReady||busy||!canWrite||mode===threadMode||Boolean(pendingJob()))return;
         if(mode==="conversational"&&!paidEnabled)return;
+        if(mode==="conversational"&&$("philosopher-draft-recall").checked) {
+            chatMessage("You chose no recall for this entry. Keep using guided questions or clear that choice before switching to conversation.");
+            return;
+        }
         if(opening()&&$("philosopher-answer").value.trim()){
             chatMessage("Send or clear your reflection before switching modes.");return;
         }
