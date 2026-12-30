@@ -28,7 +28,10 @@ from philosopher_conversation import (
     cancel_reserved_turn,
 )
 
-from philosopher_thread import validate_mode, switch_mode, latest_entry, older_turns
+from philosopher_thread import (
+    validate_mode, switch_mode, latest_entry, older_turns, opening_questions,
+    accept_draft_opening,
+)
 
 philosopher_journal_bp = Blueprint(
     "philosopher_journals", __name__, url_prefix="/api/philosopher-journals"
@@ -355,7 +358,7 @@ def book_thread(journal_id):
     owner_id, profile_id = _identity()
     with database_connection() as conn:
         with conn.cursor(row_factory=dict_row) as cur:
-            _profile(cur, owner_id, profile_id)
+            profile = _profile(cur, owner_id, profile_id)
             book = _book(cur, owner_id, profile_id, journal_id)
             focus = request.args.get("focus")
             before = request.args.get("before_entry")
@@ -367,13 +370,19 @@ def book_thread(journal_id):
                 _session(cur, focus)
                 return _ok(history=older_turns(cur,journal_id,focus,before,_sequence(sequence,1) if sequence is not None else None))
             latest = latest_entry(cur,journal_id)
-            if not latest:
-                return _ok(mode=book["mode"],conversation=None,entry_status=None,paid_requests=[],history={"turns":[],"before":None})
-            entry_id = latest["entry_id"]
-            return _ok(mode=book["mode"],
-                       conversation=read_conversation(conn,owner_id,profile_id,entry_id),
-                       entry_status=latest["status"],paid_requests=_transcript_jobs(cur,owner_id,entry_id),
-                       history=older_turns(cur,journal_id,entry_id))
+            conversation, status, jobs, history = None, None, [], {"turns": [], "before": None}
+            if latest:
+                entry_id, status = latest["entry_id"], latest["status"]
+                conversation = read_conversation(conn,owner_id,profile_id,entry_id)
+                jobs = _transcript_jobs(cur,owner_id,entry_id)
+                history = older_turns(cur,journal_id,entry_id)
+            openings = {}
+            if (request.args.get("opening") == "1" and profile["has_consent"] is True
+                    and book["philosopher_state"] == "approved"
+                    and not any(job["state"] in ("reserved", "running") for job in jobs)):
+                openings = opening_questions(cur, book, conversation, status, history)
+            return _ok(mode=book["mode"],conversation=conversation,entry_status=status,
+                       paid_requests=jobs,history=history,openings=openings)
 
 
 @philosopher_journal_bp.post("/entries/<entry_id>/mode")
@@ -398,14 +407,33 @@ def create_entry(journal_id):
     with database_connection() as conn:
         with conn.transaction(), conn.cursor(row_factory=dict_row) as cur:
             _profile(cur, owner_id, profile_id, writing=True, lock=True)
-            book = _book(cur, owner_id, profile_id, journal_id, lock=True)
             thread_request = request.form.get("thread") == "true"
+            opening_id = request.form.get("opening_id") if thread_request else None
+            opening_from = request.form.get("opening_from") if thread_request else None
+            draft = None
+            if opening_id and opening_from and "sequence" in request.form:
+                # Match the entry-before-journal lock order used for answers.
+                draft = _owned_entry(cur, owner_id, profile_id, opening_from, lock=True)
+                if draft["journal_id"] != journal_id:
+                    raise PermissionError("Entry unavailable.")
+                _require_draft(draft)
+            book = _book(cur, owner_id, profile_id, journal_id, lock=True)
             latest = None
             if thread_request:
                 mode = validate_mode(request.form.get("mode") or book["mode"])
                 if mode == "conversational" and os.environ.get("LEGACY_PHILOSOPHER_PAID_ENABLED","").lower() != "true":
                     raise PermissionError("Paid philosopher conversations are disabled.")
                 latest = latest_entry(cur,journal_id)
+                if draft:
+                    if mode != "conversational" or not latest or latest["entry_id"] != opening_from:
+                        raise JournalStateError("Conversation changed. Reopen the journal.")
+                    return _ok(conversation=accept_draft_opening(
+                        cur, draft, _sequence(request.form.get("sequence")), opening_id,
+                    ))
+                if opening_from is not None:
+                    current = latest["entry_id"] if latest else ""
+                    if current != opening_from and current != entry_id:
+                        raise JournalStateError("Conversation changed. Reopen the journal.")
                 if latest and latest["status"] != "published":
                     # Resume the newest unfinished draft; never silently create
                     # a second draft because a request was retried or a tab stale.
@@ -422,11 +450,13 @@ def create_entry(journal_id):
             if created:
                 starter = start_guided if book["mode"]=="guided" else start_conversational
                 if thread_request and latest and book["mode"] == "conversational":
-                    snapshot = starter(conn, owner_id, profile_id, entry_id, with_opening=False)
+                    snapshot = starter(conn, owner_id, profile_id, entry_id, with_opening=bool(opening_id))
                 elif thread_request and latest and book["mode"] == "guided":
                     snapshot = starter(conn,owner_id,profile_id,entry_id,resume_question=True)
                 else:
                     snapshot = starter(conn, owner_id, profile_id, entry_id)
+                if opening_id and (not snapshot["turns"] or snapshot["turns"][0]["question_id"] != opening_id):
+                    raise JournalStateError("Question changed. Reopen the journal.")
                 cur.execute("UPDATE journals SET updated_utc=NOW() WHERE id=%s",(journal_id,))
             else:
                 entry = _owned_entry(cur, owner_id, profile_id, entry_id)
@@ -480,7 +510,7 @@ def reply(entry_id):
     owner_id, profile_id = _identity()
     # The paid service checks feature configuration, ownership, both remote
     # consent switches, current journal permission, and credits again.
-    # The service releases its connection before making the single AI call.
+    # The service releases its connection before each external call.
     with database_connection() as conn:
         with conn.cursor(row_factory=dict_row) as cur:
             _profile(cur, owner_id, profile_id, writing=True)

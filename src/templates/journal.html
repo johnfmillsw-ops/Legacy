@@ -472,7 +472,7 @@
 
 <script src="{{ url_for('static', filename='journal_designer.js') }}?v=journal-artwork-credits-v1"></script>
 {% if philosopher_journals_enabled %}
-<script src="{{ url_for('static', filename='philosopher_journals.js', v='picker-mobile-v1') }}"></script>
+<script src="{{ url_for('static', filename='philosopher_journals.js', v='dialogue-v2') }}"></script>
 {% endif %}
 
 <script>
@@ -1413,7 +1413,7 @@ document.addEventListener("DOMContentLoaded", () => {
     document.addEventListener("legacy:philosopher-book-changed", async event => {
         await loadJournals();
         if (event.detail.open && event.detail.journalId) {
-            await openJournal(event.detail.journalId);
+            await openJournal(event.detail.journalId, event.detail.created === true);
         } else if (activeJournal?.id === event.detail.journalId && !detail.hidden) {
             await openJournal(activeJournal.id);
         }
@@ -1492,7 +1492,7 @@ document.addEventListener("DOMContentLoaded", () => {
             return;
         }
 
-        await openJournal(journalId);
+        await openJournal(journalId, !resume && !entryId);
 
         if (
             resume &&

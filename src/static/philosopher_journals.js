@@ -31,12 +31,14 @@
     }
     const modeName = mode => mode==="guided" ? "Guided questions" : "Conversational journal";
     const picker = $("philosopher-picker"), session = $("philosopher-session"), rename = $("philosopher-rename");
-    const changed = (id, open=false) => document.dispatchEvent(new CustomEvent("legacy:philosopher-book-changed",{detail:{journalId:id,open}}));
+    const changed = (id, open=false, created=false) => document.dispatchEvent(new CustomEvent("legacy:philosopher-book-changed",{detail:{journalId:id,open,created}}));
     let books = new Map(), figures=[], selected=null, paidEnabled=false, createToken=null;
     let activeBook=null, snapshot=null, entryStatus=null, jobs=[], balance=null, pendingReply=null, busy=false;
     let renameBook=null, creating=false, lookingUp=false, preparing=false, suggestions=[];
     const entryTokens = new Map();
     let threadReady=false, threadMode=null, threadHistory=[], threadBefore=null;
+    let openings={},askOnOpen=false;
+    function opening(){return openings[threadMode]||null;}
 
     const mobilePicker=window.matchMedia?.("(max-width: 680px)");
     let pickerReturnTop=0;
@@ -287,7 +289,7 @@
         try {
             const data=await request(api+"/books",{philosopher_id:selected.id,mode:selectedMode(),language:"en",title:$("philosopher-title").value,request_token:createToken});
             books.set(data.book.id,{...data.book,portrait_ready:selected.portrait_ready});
-            picker.close();changed(data.book.id,true);
+            picker.close();changed(data.book.id,true,true);
         } catch(error){$("philosopher-create-status").textContent=error.message;}
         finally{creating=false;updateMode();}
     });
@@ -295,19 +297,20 @@
     function lastTurn(){return snapshot?.turns.at(-1)||null;}
     function pendingJob(){return jobs.find(j=>["reserved","running"].includes(j.state));}
     function canSaveGuidedDraft() {
+        if(opening())return canWrite&&threadMode==="guided";
         return Boolean(snapshot && snapshot.session.mode==="guided" &&
             snapshot.session.state==="open" && entryStatus!=="published" && canWrite &&
             !snapshot.questions_exhausted && !pendingJob() && lastTurn()?.role==="guide");
     }
     function updateFinishControl() {
-        if(!snapshot)return;
+        if(!snapshot&&!opening())return;
         const finish=$("philosopher-finish");
         const input=$("philosopher-answer");
-        const guided=snapshot.session.mode==="guided";
-        const saved=snapshot.turns.some(t=>t.role==="user");
+        const guided=threadMode==="guided";
+        const saved=entryStatus==="draft"&&snapshot?.turns.some(t=>t.role==="user");
         const unsaved=input.value.trim()&&(!input.readOnly||guided);
         finish.textContent="Save reflection";
-        finish.hidden=entryStatus==="published"||!canWrite;
+        finish.hidden=(!opening()&&entryStatus==="published")||!canWrite;
         finish.disabled=busy||!$("philosopher-review").hidden||Boolean(pendingJob())||finish.hidden||
             !(saved||(guided&&unsaved&&canSaveGuidedDraft()));
     }
@@ -316,6 +319,7 @@
     // Both guided buttons use the exact same authorized, idempotent answer
     // endpoint. No provider call, privacy write or entry publication here.
     async function saveGuidedDraft(text) {
+        if(opening())await acceptOpening();
         if(!canSaveGuidedDraft()) throw new Error("This question is no longer available. Refresh before saving.");
         const seq=lastTurn().sequence;
         if(!pendingReply||pendingReply.seq!==seq||pendingReply.text!==text||pendingReply.retry!==false) {
@@ -342,7 +346,7 @@
                 (mode==="conversational"&&!paidEnabled)||!$("philosopher-review").hidden;
         }
         const start=$("philosopher-thread-continue");
-        $("philosopher-thread-continue-wrap").hidden=!canWrite||Boolean(snapshot&&entryStatus!=="published");
+        $("philosopher-thread-continue-wrap").hidden=!canWrite||Boolean(opening()||(snapshot&&entryStatus!=="published"));
         start.textContent=snapshot?"Continue conversation":"Start conversation";
         start.disabled=busy||!threadReady||(threadMode==="conversational"&&!paidEnabled);
     }
@@ -356,6 +360,7 @@
             grid.append(older);
         }
         const turns=[...threadHistory,...(snapshot?.turns||[])];
+        if(opening()?.content)turns.push(opening());
         let previous=null;
         for (const turn of turns) {
             const entry=turn.entry_id||snapshot?.session.entry_id||"";
@@ -376,7 +381,7 @@
     function renderSession() {
         if (!activeBook) return;
         renderThreadControls();
-        if (!snapshot) {
+        if (!snapshot&&!opening()) {
             renderTurns();
             $("philosopher-reply").hidden=true;
             $("philosopher-review").hidden=true;
@@ -386,17 +391,18 @@
             $("philosopher-session-mode").textContent=modeName(threadMode);
             return;
         }
-        const isPaid=snapshot.session.mode==="conversational";
-        const open=snapshot.session.state==="open"&&entryStatus!=="published"&&canWrite;
-        const last=lastTurn();
+        const preview=opening();
+        const isPaid=threadMode==="conversational";
+        const open=canWrite&&(Boolean(preview)||(snapshot.session.state==="open"&&entryStatus!=="published"));
+        const last=preview?null:lastTurn();
         const unresolved=Boolean(pendingJob());
         const retry=isPaid&&last?.role==="user"&&(!last.mode||last.mode==="conversational")&&!unresolved;
         renderTurns();
-        const published=entryStatus==="published";
+        const published=entryStatus==="published"&&!preview;
         const input=$("philosopher-answer"),send=$("philosopher-send");
-        $("philosopher-session-mode").textContent=modeName(published?threadMode:snapshot.session.mode)+(published?" · Reflection saved":"");
-        $("philosopher-guide-note").textContent=snapshot.session.mode==="guided"?"Reviewed reflective prompts":"AI-inspired conversation, not historical quotations.";
-        $("philosopher-refresh").hidden=published;
+        $("philosopher-session-mode").textContent=modeName(threadMode)+(published?" · Reflection saved":"");
+        $("philosopher-guide-note").textContent=isPaid?"AI-inspired conversation, not historical quotations.":"Reviewed reflective prompts";
+        $("philosopher-refresh").hidden=published||Boolean(preview&&!isPaid);
         if(published) {
             // Read the exact stored turns without a composer, credit lookup,
             // retry, or the human-only publication review.
@@ -411,11 +417,11 @@
             return;
         }
         if ($("philosopher-review").hidden) $("philosopher-reply").hidden=false;
-        input.dataset.dictationContext=snapshot.session.entry_id;
+        input.dataset.dictationContext=preview?"opening-"+activeBook.id:snapshot.session.entry_id;
         input.maxLength=isPaid?6000:12000;
         if (retry) input.value=last.content;
         input.readOnly=retry||(!isPaid&&Boolean(pendingReply?.uncertain));
-        const canSend=open&&!snapshot.questions_exhausted&&!unresolved&&(!isPaid||(paidEnabled&&balance>0));
+        const canSend=open&&(!snapshot?.questions_exhausted||Boolean(preview))&&!unresolved&&(!isPaid||(paidEnabled&&balance>0));
         input.disabled=busy||!canSend;
         send.disabled=busy||!canSend;
         $("philosopher-credits").textContent=isPaid?(balance===null?"Credit balance unavailable":balance+" reply credits"):"Free guided reflection";
@@ -423,8 +429,8 @@
         updateFinishControl();
         $("philosopher-refresh").disabled=busy;
         if (unresolved) chatMessage("A reply is still pending. Refresh to check its status; no new credits will be charged.");
-        else if (snapshot.questions_exhausted) chatMessage("You've reached the end of the available questions. Finish your entry.");
-        else if (snapshot.session.state==="sealed"&&entryStatus!=="published") chatMessage("Your reflection is ready to save.");
+        else if (!preview&&snapshot.questions_exhausted) chatMessage("You've reached the end of the available questions. Finish your entry.");
+        else if (!preview&&snapshot.session.state==="sealed"&&entryStatus!=="published") chatMessage("Your reflection is ready to save.");
     }
     function applySnapshot(data) {
         snapshot=data.conversation;entryStatus=data.entry_status||entryStatus||"draft";
@@ -444,7 +450,7 @@
     }
     function showSession(book) {
         activeBook=book; snapshot=null;jobs=[];balance=null;entryStatus="draft";pendingReply=null;
-        threadReady=false;threadMode=book.mode;threadHistory=[];threadBefore=null;
+        threadReady=false;threadMode=book.mode;threadHistory=[];threadBefore=null;openings={};
         $("philosopher-thread-modes").hidden=true;
         $("philosopher-thread-continue-wrap").hidden=true;
         $("philosopher-session-title").textContent=book.title;
@@ -471,6 +477,10 @@
         session.showModal();
     }
     async function refreshSession() {
+        if(opening()) {
+            if(threadMode==="conversational") balance=(await request(api+"/credits")).credits.remaining_turns;
+            return;
+        }
         if(!snapshot) return;
         const id=snapshot.session.entry_id;
         const result=await request(api+"/entries/"+enc(id));
@@ -482,22 +492,24 @@
             pendingReply.uncertain=false;
         }
     }
-    async function loadThread() {
-        const result=await request(api+"/books/"+enc(activeBook.id)+"/thread");
+    async function loadThread(ask=false) {
+        const result=await request(api+"/books/"+enc(activeBook.id)+"/thread"+(ask&&canWrite?"?opening=1":""));
         threadReady=true;threadHistory=result.history.turns;threadBefore=result.history.before;
         threadMode=result.mode;snapshot=null;entryStatus=result.entry_status;jobs=result.paid_requests||[];balance=null;
-        if(result.conversation) {
-            applySnapshot(result);
-            if(entryStatus!=="published"&&snapshot.session.mode==="conversational")
-                balance=(await request(api+"/credits")).credits.remaining_turns;
-        }
+        openings=ask&&canWrite&&!pendingJob()?result.openings||{}:{};
+        if(result.conversation)applySnapshot(result);
+        else renderSession();
+        if(threadMode==="conversational"&&(opening()||(snapshot&&entryStatus!=="published")))
+            balance=(await request(api+"/credits")).credits.remaining_turns;
         renderSession();
     }
     async function openThread(book,focusEntry=null) {
         if(busy||session.open)return;
+        askOnOpen=!focusEntry;
+        entryTokens.delete(book.id);
         showSession(book);busy=true;
         try {
-            await loadThread();
+            await loadThread(askOnOpen);
             chatMessage("");
         } catch(error){chatMessage(error.message);}
         finally {
@@ -520,12 +532,37 @@
         }catch(error){chatMessage(error.message);}
         finally{busy=false;renderThreadControls();renderTurns(true);}
     }
+    async function startThread(fields={}) {
+        if(!entryTokens.has(activeBook.id))entryTokens.set(activeBook.id,token());
+        return request(api+"/books/"+enc(activeBook.id)+"/entries",{
+            thread:"true",mode:threadMode,request_token:entryTokens.get(activeBook.id),...fields
+        });
+    }
+    // Opening a book is read-only. Commit the displayed prompt only when the
+    // writer submits, then use the original answer or confirmed reply endpoint.
+    async function acceptOpening() {
+        const prompt=opening(),previous=snapshot?.session.entry_id||"";
+        const draft=entryStatus==="draft",sequence=draft?lastTurn()?.sequence||0:0;
+        const data=await startThread({opening_from:previous,opening_id:prompt.question_id||"",
+            ...(draft?{sequence:String(sequence)}:{})});
+        const {session:next,turns}=data.conversation,last=turns.at(-1);
+        const matches=prompt.question_id
+            ? last?.sequence===sequence+1&&last.question_id===prompt.question_id&&
+              last.role==="guide"&&(prompt.resume||last.content===prompt.content)
+            : prompt.resume&&!turns.length;
+        if(!matches||next.mode!==threadMode||next.state!=="open"||(draft&&next.entry_id!==previous))
+            throw new Error("The conversation changed. Reopen the journal before replying.");
+        if(entryStatus==="published")
+            threadHistory.push(...snapshot.turns.map(t=>({...t,entry_id:previous})));
+        entryTokens.delete(activeBook.id);
+        openings={};entryStatus="draft";jobs=[];
+        applySnapshot(data);
+    }
     $("philosopher-thread-continue").addEventListener("click",async()=>{
         if(!threadReady||busy||!canWrite||(snapshot&&entryStatus!=="published"))return;
         busy=true;renderThreadControls();
         try {
-            if(!entryTokens.has(activeBook.id)) entryTokens.set(activeBook.id,token());
-            await request(api+"/books/"+enc(activeBook.id)+"/entries",{thread:"true",mode:threadMode,request_token:entryTokens.get(activeBook.id)});
+            await startThread();
             await loadThread();
             entryTokens.delete(activeBook.id);
             chatMessage("");
@@ -535,7 +572,17 @@
     async function selectThreadMode(mode) {
         if(!threadReady||busy||!canWrite||mode===threadMode||Boolean(pendingJob()))return;
         if(mode==="conversational"&&!paidEnabled)return;
-        if(!snapshot||entryStatus==="published"){threadMode=mode;renderSession();return;}
+        if(opening()&&$("philosopher-answer").value.trim()){
+            chatMessage("Send or clear your reflection before switching modes.");return;
+        }
+        if(!snapshot||entryStatus==="published"){
+            threadMode=mode;balance=null;busy=true;renderSession();chatMessage("");
+            try {
+                if(opening()&&mode==="conversational")balance=(await request(api+"/credits")).credits.remaining_turns;
+            }catch(error){chatMessage(error.message);}
+            finally{busy=false;renderSession();}
+            return;
+        }
         if(snapshot.session.state!=="open"||!$("philosopher-review").hidden)return;
         if(pendingReply?.uncertain){chatMessage("Refresh to verify the last response before switching.");return;}
         const input=$("philosopher-answer");
@@ -543,6 +590,7 @@
         busy=true;renderSession();
         try {
             const result=await request(api+"/entries/"+enc(snapshot.session.entry_id)+"/mode",{mode,sequence:String(lastTurn()?.sequence||0)});
+            openings={};
             if(wasRetry)input.value="";
             pendingReply=null;balance=null;
             applySnapshot(result);
@@ -556,31 +604,32 @@
     $("philosopher-refresh").addEventListener("click",async()=>{
         if(busy)return;
         busy=true;renderSession();chatMessage("");
-        try{if(!threadReady)await loadThread();else await refreshSession();}catch(e){chatMessage(e.message);}
+        try{if(!threadReady)await loadThread(askOnOpen);else await refreshSession();}catch(e){chatMessage(e.message);}
         finally{busy=false;renderSession();}
     });
     $("philosopher-reply").addEventListener("submit",async e=>{
         e.preventDefault();
-        if(busy||!snapshot||$("philosopher-send").disabled)return;
-        const isPaid=snapshot.session.mode==="conversational",last=lastTurn();
+        if(busy||(!snapshot&&!opening())||$("philosopher-send").disabled)return;
+        const isPaid=threadMode==="conversational",last=opening()?null:lastTurn();
         const text=$("philosopher-answer").value.trim();
         if(!text)return;
         if(!isPaid) {
             busy=true;renderSession();chatMessage("Saving your reflection…");
             try {await saveGuidedDraft(text);chatMessage("");}
-            catch(error) {chatMessage(error.message+" Refresh to verify the conversation before retrying.");}
+            catch(error) {chatMessage(error.message+(opening()?"":" Refresh to verify the conversation before retrying."));}
             finally {busy=false;renderSession();}
             return;
         }
-        const seq=last?.sequence||0;
         const retry=last?.role==="user"&&(!last.mode||last.mode==="conversational");
         if(!window.confirm(retry?"Retry this reply for one credit?":"Generate a reply with one credit?"))return;
-        if(!pendingReply||pendingReply.seq!==seq||pendingReply.text!==text||pendingReply.retry!==retry) {
-            pendingReply={seq,text,retry,requestToken:token()};
-        }
-        const body={sequence:String(seq),text,request_token:pendingReply.requestToken,confirmed:"true",retry_failed:String(retry)};
         busy=true;renderSession();chatMessage("Generating your reply…");
         try {
+            if(opening())await acceptOpening();
+            const seq=lastTurn()?.sequence||0;
+            if(!pendingReply||pendingReply.seq!==seq||pendingReply.text!==text||pendingReply.retry!==retry) {
+                pendingReply={seq,text,retry,requestToken:token()};
+            }
+            const body={sequence:String(seq),text,request_token:pendingReply.requestToken,confirmed:"true",retry_failed:String(retry)};
             const data=await request(api+"/entries/"+enc(snapshot.session.entry_id)+"/reply",body);
             $("philosopher-answer").value="";
             pendingReply=null;
@@ -592,16 +641,16 @@
         } catch(error) {
             // Never repeat a paid request automatically. Refresh before a
             // deliberate retry, retaining the same idempotency token if needed.
-            chatMessage(error.message+" Refresh to verify the conversation before retrying.");
-            balance=null;
+            chatMessage(error.message+(opening()?"":" Refresh to verify the conversation before retrying."));
+            if(!opening())balance=null;
         } finally {busy=false;renderSession();}
     });
     let originalPreference="inherit";
     $("philosopher-finish").addEventListener("click",async()=>{
-        if(busy||!snapshot||$("philosopher-finish").disabled)return;
+        if(busy||(!snapshot&&!opening())||$("philosopher-finish").disabled)return;
         const input=$("philosopher-answer");
-        const text=input.readOnly&&snapshot.session.mode!=="guided"?"":input.value.trim();
-        if(text&&snapshot.session.mode!=="guided") {
+        const text=input.readOnly&&threadMode!=="guided"?"":input.value.trim();
+        if(text&&threadMode!=="guided") {
             chatMessage("Send your unsaved reflection before finishing.");return;
         }
         if(text&&!canSaveGuidedDraft()) {
@@ -643,7 +692,7 @@
                 }
                 await request(result.save_url,{title:$("philosopher-entry-title").value,content:result.content,publish:"true"});
             }
-            entryStatus="published";
+            openings={};entryStatus="published";
             $("philosopher-review").hidden=true;
             $("philosopher-answer").value="";
             pendingReply=null;

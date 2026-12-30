@@ -3,7 +3,7 @@ from psycopg.rows import dict_row
 from philosopher_catalog import _approved, CatalogUnavailable
 from philosopher_journals import (
     _owned_entry, _require_draft, _session, _snapshot, _add_question,
-    JournalStateError,
+    _next_question, JournalStateError,
 )
 
 MODES = ("guided", "conversational")
@@ -62,6 +62,64 @@ def latest_entry(cur, journal_id):
         (journal_id,),
     )
     return cur.fetchone()
+
+
+def _is_question(turn):
+    return bool(turn and turn["role"] == "guide" and (
+        turn["source"] == "curated" or any(mark in turn["content"] for mark in "?？؟")
+    ))
+
+
+def opening_questions(cur, book, conversation, status, history):
+    """Preview only. An explicit response rechecks the question under lock."""
+    turns = conversation["turns"] if conversation else []
+    recent = turns or history["turns"]
+    last = recent[-1] if recent else None
+    draft = status == "draft"
+    if status not in (None, "draft", "published"):
+        return {}
+    if draft and (conversation["session"]["state"] != "open" or
+                  conversation["session"]["mode"] != "conversational" or
+                  (turns and last["role"] == "user") or _is_question(last)):
+        return {}
+    result = {}
+    if _is_question(last):
+        # Leave a prior AI question in the original transcript. The existing
+        # privacy rules still control whether it can be sent back to the AI.
+        result["conversational"] = {"resume": True}
+        if last["source"] == "curated":
+            result["guided"] = {"resume": True, "question_id": last["question_id"]}
+            return result
+    try:
+        item = _next_question(cur, book["id"], book, lock=False)
+    except CatalogUnavailable:
+        return result  # Losing access to the bank must not hide past writing.
+    if item:
+        prompt = {"question_id": item["id"], "content": item["question"], "role": "guide"}
+        if not draft:
+            result["guided"] = prompt
+        result.setdefault("conversational", prompt)
+    return result
+
+
+def accept_draft_opening(cur, entry, expected_sequence, question_id):
+    """Append only to the locked, authorized draft the writer saw."""
+    session = _session(cur, entry["id"])
+    snapshot = _snapshot(cur, session)
+    last = snapshot["turns"][-1] if snapshot["turns"] else None
+    if session["state"] != "open" or session["mode"] != "conversational":
+        raise JournalStateError("Conversation changed. Reopen the journal.")
+    if last and last["sequence"] == expected_sequence + 1 and last["question_id"] == question_id:
+        return snapshot  # Retried after a lost response.
+    if ((last["sequence"] if last else 0) != expected_sequence or
+            (last and last["role"] != "guide") or _is_question(last)):
+        raise JournalStateError("Conversation changed. Reopen the journal.")
+    if not _add_question(cur, entry["journal_id"], session, expected_sequence + 1):
+        raise JournalStateError("Question unavailable. Reopen the journal.")
+    snapshot = _snapshot(cur, session)
+    if snapshot["turns"][-1]["question_id"] != question_id:
+        raise JournalStateError("Question changed. Reopen the journal.")
+    return snapshot
 
 
 def older_turns(cur, journal_id, focus, before_entry=None, before_sequence=None):

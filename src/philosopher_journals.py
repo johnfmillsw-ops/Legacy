@@ -94,14 +94,14 @@ def _turns(cur, entry_id):
     return cur.fetchall()
 
 
-def _next_question(cur, journal_id, session):
+def _next_question(cur, journal_id, session, *, lock=True):
     # Lock the approved catalog and bank so a concurrent administrative
     # rejection cannot race a new question. Existing transcripts remain readable.
-    _approved(cur,session["philosopher_id"],lock=True)
+    _approved(cur,session["philosopher_id"],lock=lock)
     cur.execute(
         """SELECT 1 FROM philosopher_assets
            WHERE philosopher_id=%s AND kind='questions' AND language=%s
-             AND state='ready' AND review_state='approved' FOR SHARE""",
+             AND state='ready' AND review_state='approved'""" + (" FOR SHARE" if lock else ""),
         (session["philosopher_id"],session["language"]),
     )
     if cur.fetchone() is None:
