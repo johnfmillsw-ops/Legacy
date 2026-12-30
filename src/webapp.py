@@ -97,8 +97,11 @@ from journal_routes import journal_bp
 app.register_blueprint(journal_bp)
 from recall_routes import recall_bp
 app.register_blueprint(recall_bp)
-app.config["SESSION_COOKIE_NAME"]="legacy30_local_test"
-app.config["REMEMBER_COOKIE_NAME"]="legacy30_local_remember"
+if os.getenv("RENDER") == "true":
+    app.config.update(SESSION_COOKIE_SECURE=True, REMEMBER_COOKIE_SECURE=True)
+else:
+    app.config["SESSION_COOKIE_NAME"] = "legacy30_local_test"
+    app.config["REMEMBER_COOKIE_NAME"] = "legacy30_local_remember"
 
 from philosopher_journal_routes import philosopher_journal_bp
 app.register_blueprint(philosopher_journal_bp)

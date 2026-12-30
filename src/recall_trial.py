@@ -1,6 +1,7 @@
-"""Local-only guard and connection setup for the Legacy 3.0 recall trial.
+"""Legacy 3.0 direct PostgreSQL connections.
 
-No deployment fallback. Never point this build at a shared database.
+The Mac trial uses its own local database and key file. The approved Render
+deployment requires an explicitly configured key and a completed migration.
 """
 import hashlib
 import json
@@ -50,8 +51,12 @@ def config(src, dotenv_values, parse):
         raise Stop("Invalid database port. No connection attempted.")
     if host in ("localhost", "127.0.0.1", "::1"):
         c.update(host=host, hostaddr="::1" if host == "::1" else "127.0.0.1")
-        if sys.platform == "darwin" and shutil.which("lsof"):
-            names = subprocess.run(["lsof","-nP","-iTCP:"+port,"-sTCP:LISTEN","-Fc"],
+        # Resolve and run the same executable even with a minimal environment.
+        lsof = None
+        if sys.platform == "darwin":
+            lsof = shutil.which("lsof", path="/usr/sbin:/usr/bin:/sbin:/bin") or shutil.which("lsof")
+        if lsof:
+            names = subprocess.run([os.path.abspath(lsof),"-nP","-iTCP:"+port,"-sTCP:LISTEN","-Fc"],
                                    text=True, capture_output=True, timeout=3).stdout
             if re.search(r"^c(?:ssh|autossh|socat|kubectl|cloudflar|stunnel|ngrok|render)", names, re.I|re.M):
                 raise Stop("Port forwarding detected. No connection attempted.")
@@ -111,31 +116,133 @@ _key=None
 _target=None
 
 
+
+# Hosted startup never creates tables or generates a key. Both the application
+# pool and Discover call configure_trial_connection for each physical session.
+_hosted_target = None
+_schema_checked = False
+
+
+def _render_options(env):
+    from psycopg.conninfo import conninfo_to_dict
+    if (env.get("RENDER") != "true"
+            or env.get("RENDER_SERVICE_ID") != "srv-d7gltujbc2fs73fpfdd0"
+            or env.get("RENDER_GIT_BRANCH") != "legacy-3.0"
+            or env.get("IS_PULL_REQUEST") != "false"):
+        raise Stop("Legacy 3.0 requires the approved Render service and branch.")
+    key = env.get("LEGACY_30_KEY", "")
+    if not re.fullmatch(r"[0-9a-f]{64}", key):
+        raise Stop("A dedicated LEGACY_30_KEY is required.")
+    if not env.get("LEGACY_FLASK_SECRET", "").strip() or key == env["LEGACY_FLASK_SECRET"]:
+        raise Stop("Set a separate, persistent LEGACY_FLASK_SECRET.")
+    if any(env.get(k) for k in ("PGSERVICE", "PGSERVICEFILE", "PGHOSTADDR", "PGOPTIONS", "PGHOST")):
+        raise Stop("Unexpected PostgreSQL routing settings.")
+    try:
+        opts = conninfo_to_dict(env["DATABASE_URL"])
+    except Exception:
+        raise Stop("A valid Render DATABASE_URL is required.") from None
+    allowed = {"user", "password", "host", "port", "dbname", "sslmode", "connect_timeout",
+               "application_name", "client_encoding"}
+    if set(opts) - allowed or not opts.get("user") or not opts.get("password"):
+        raise Stop("Use the direct Render PostgreSQL connection URL.")
+    host = opts.get("host", "").lower()
+    instance = "dpg-dc42r1ec6qcc73cbdkmg-a"
+    if (host != instance or opts.get("port", "5432") != "5432"
+            or opts.get("dbname") != "legacy_bk4e"):
+        raise Stop("Use the approved Legacy database's direct internal URL.")
+    if opts.get("sslmode", "require") not in ("prefer", "require"):
+        raise Stop("Check the TLS settings for the internal Render URL.")
+    opts.update(host=host, port="5432", sslmode="require", gssencmode="disable",
+                application_name="legacy_30", connect_timeout="6", options="-c search_path=public")
+    return opts, key
+
+
 def connect_options():
     from psycopg.conninfo import make_conninfo
-    global _conninfo,_key,_target
+    global _conninfo, _key, _target, _hosted_target
     if _conninfo is not None:
         return _conninfo
-    src=Path(__file__).resolve().parent
-    opts=local_source(src)
-    data=read_record(record_path(src,opts))
-    _target=data["name"]
-    _key=data["key"]
-    opts.update(dbname=_target)
-    _conninfo=make_conninfo(**opts)
-    os.environ["DATABASE_URL"]=_conninfo
+    if os.getenv("RENDER_SERVICE_ID") or os.getenv("RENDER", "").lower() == "true":
+        opts, key = _render_options(os.environ)
+        _hosted_target = (opts["host"], int(opts["port"]))
+    else:
+        if "LEGACY_30_KEY" in os.environ:
+            raise Stop("Do not use a hosting key for the local trial.")
+        src = Path(__file__).resolve().parent
+        opts = local_source(src)
+        data = read_record(record_path(src, opts))
+        opts.update(dbname=data["name"])
+        key = data["key"]
+    _target = opts["dbname"]
+    _key = key
+    _conninfo = make_conninfo(**opts)
+    if _hosted_target is None:
+        os.environ["DATABASE_URL"] = _conninfo
     return _conninfo
+
+
+def _check_schema(cur):
+    """Reject an unconverted or incomplete database before worker startup."""
+    from recall_storage import FIELDS
+    views = [v for v, _, _ in FIELDS.values()]
+    cur.execute("""SELECT c.relname, c.relkind FROM pg_catalog.pg_class c
+                   WHERE c.relnamespace='public'::regnamespace AND c.relname=ANY(%s)""",
+                (views + ["legacy30_check", "legacy30_recall"],))
+    kinds = dict(cur.fetchall())
+    if any(kinds.get(v) != "v" for v in views) or any(
+            kinds.get(t) != "r" for t in ("legacy30_check", "legacy30_recall")):
+        raise Stop("The 3.0 schema is missing. The app does not run migrations.")
+    cur.execute("""SELECT c.relname, t.tgname
+                   FROM pg_catalog.pg_trigger t JOIN pg_catalog.pg_class c ON c.oid=t.tgrelid
+                   WHERE c.relnamespace='public'::regnamespace AND t.tgenabled IN ('O','A')
+                   AND NOT t.tgisinternal AND c.relname=ANY(%s)""", (list(FIELDS),))
+    enabled = set(cur.fetchall())
+    if any((t, "l30_"+t+"_"+f) not in enabled
+           for t,(_,_,fields) in FIELDS.items() for f in fields):
+        raise Stop("One or more 3.0 storage triggers are missing or disabled.")
+    cur.execute("""SELECT DISTINCT c.relname
+                   FROM pg_catalog.pg_rewrite r
+                   JOIN pg_catalog.pg_depend d ON d.objid=r.oid AND d.classid='pg_rewrite'::regclass
+                   JOIN pg_catalog.pg_class c ON c.oid=d.refobjid AND d.refclassid='pg_class'::regclass
+                   WHERE r.ev_class='public.archive_match_sources'::regclass
+                   AND c.relnamespace='public'::regnamespace""")
+    sources = {r[0] for r in cur.fetchall()}
+    if any(FIELDS[t][0] not in sources or t in sources
+           for t in ("structured_memories", "knowledge_documents", "journal_entries")):
+        raise Stop("The archive is missing migrated sources.")
+
+
+def _check_hosted_session(conn, cur):
+    if (conn.info.host, conn.info.port) != _hosted_target or conn.info.server_version // 10000 != 17:
+        raise Stop("Unexpected PostgreSQL server.")
+    cur.execute("""SELECT current_database(), current_user, ssl, pg_is_in_recovery()
+                   FROM pg_catalog.pg_stat_ssl WHERE pid=pg_backend_pid()""")
+    if cur.fetchone() != (_target, conn.info.user, True, False):
+        raise Stop("Expected a direct TLS session on the Legacy primary.")
 
 
 def configure_trial_connection(conn):
     from recall_storage import attach
     from psycopg.rows import tuple_row
-    if not _target or conn.info.dbname!=_target:
-        raise Stop("Wrong test database.")
-    verify_local(conn,_target)
-    attach(conn,_key)
-    with conn.cursor(row_factory=tuple_row) as cur:
-        cur.execute("SELECT legacy30_read(v,'check') FROM legacy30_check")
-        if cur.fetchone()!=("legacy30",):
-            raise Stop("Wrong test key.")
-    conn.commit()
+    global _schema_checked
+    if not _target or conn.info.dbname != _target:
+        raise Stop("Unexpected Legacy database.")
+    try:
+        with conn.cursor(row_factory=tuple_row) as cur:
+            if _hosted_target is None:
+                verify_local(conn, _target)
+            else:
+                _check_hosted_session(conn, cur)
+                if not _schema_checked:
+                    _check_schema(cur)
+            attach(conn, _key)
+            cur.execute("SELECT public.legacy30_read(v,'check') FROM public.legacy30_check LIMIT 2")
+            if cur.fetchall() != [("legacy30",)]:
+                raise Stop("The database key check failed.")
+        conn.commit()
+        if _hosted_target is not None:
+            _schema_checked = True
+    except Stop:
+        raise
+    except Exception:
+        raise Stop("Unable to validate the database schema or key.") from None
