@@ -179,7 +179,7 @@ def build_psychological_portrait(profile_id, owner_id):
                     e.weight_factors,
                     e.temporal_type
                 FROM psychological_characteristics c
-                JOIN psychological_evidence e
+                JOIN legacy30_psych e
                     ON e.characteristic_id = c.id
                    AND e.profile_id = c.profile_id
                 WHERE c.profile_id = %s

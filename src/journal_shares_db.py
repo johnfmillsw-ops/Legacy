@@ -13,6 +13,9 @@ def share_journal(owner_id, profile_id, journal_id, recipient_id):
     with database_connection() as conn:
         with conn.cursor() as cur:
 
+            from recall_store import load
+            if journal_id in load(cur,owner_id,profile_id).journals:
+                raise PermissionError("Recall is off for this journal.")
             # Serialize sharing against friendship removal.
             cur.execute(
                 """
@@ -194,7 +197,10 @@ def list_shared_journals(
 
     with database_connection() as conn:
         with conn.cursor() as cur:
-
+            from recall_store import shared_masks
+            blocked=shared_masks(cur,friend_id)
+            books=list({k for m in blocked for k in m.journals})
+            pages=list({k for m in blocked for k in m.entries})
             cur.execute(
                 """
                 SELECT
@@ -223,6 +229,7 @@ def list_shared_journals(
                              AND f.requester_id = %s)
                         )
                   )
+                  AND NOT (j.id=ANY(%s::text[]))
                 ORDER BY s.shared_utc DESC, j.id
                 LIMIT %s OFFSET %s
                 """,
@@ -232,7 +239,7 @@ def list_shared_journals(
                     viewer_id,
                     friend_id,
                     viewer_id,
-                    friend_id,
+                    friend_id, books,
                     limit + 1,
                     offset,
                 ),
@@ -278,7 +285,10 @@ def get_shared_journal(viewer_id, friend_id, journal_id):
 
     with database_connection() as conn:
         with conn.cursor() as cur:
-
+            from recall_store import shared_masks
+            blocked=shared_masks(cur,friend_id)
+            books=list({k for m in blocked for k in m.journals})
+            pages=list({k for m in blocked for k in m.entries})
             cur.execute(
                 f"""
                 SELECT
@@ -294,9 +304,9 @@ def get_shared_journal(viewer_id, friend_id, journal_id):
                 JOIN journals j ON j.id = s.journal_id
                 JOIN profiles p ON p.id = j.profile_id
                 WHERE {SHARED_JOURNAL_ACCESS}
-                  AND j.id = %s
+                  AND j.id = %s AND NOT (j.id=ANY(%s::text[]))
                 """,
-                (viewer_id, friend_id, journal_id),
+                (viewer_id, friend_id, journal_id, books),
             )
 
             return cur.fetchone()
@@ -316,7 +326,10 @@ def list_shared_journal_entries(
 
     with database_connection() as conn:
         with conn.cursor() as cur:
-
+            from recall_store import shared_masks
+            blocked=shared_masks(cur,friend_id)
+            books=list({k for m in blocked for k in m.journals})
+            pages=list({k for m in blocked for k in m.entries})
             cur.execute(
                 f"""
                 SELECT
@@ -330,11 +343,11 @@ def list_shared_journal_entries(
                 FROM journal_shares s
                 JOIN journals j ON j.id = s.journal_id
                 JOIN profiles p ON p.id = j.profile_id
-                JOIN journal_entries e
+                JOIN legacy30_entries e
                     ON e.journal_id = j.id
                 WHERE {SHARED_JOURNAL_ACCESS}
                   AND j.id = %s
-                  AND e.status = 'published'
+                  AND e.status = 'published' AND NOT (e.id=ANY(%s::text[]))
                 ORDER BY
                     e.entry_date DESC,
                     e.created_utc DESC,
@@ -344,7 +357,7 @@ def list_shared_journal_entries(
                 (
                     viewer_id,
                     friend_id,
-                    journal_id,
+                    journal_id, pages,
                     limit + 1,
                     offset,
                 ),
@@ -370,7 +383,10 @@ def get_shared_journal_entry(
 
     with database_connection() as conn:
         with conn.cursor() as cur:
-
+            from recall_store import shared_masks
+            blocked=shared_masks(cur,friend_id)
+            books=list({k for m in blocked for k in m.journals})
+            pages=list({k for m in blocked for k in m.entries})
             cur.execute(
                 f"""
                 SELECT
@@ -385,18 +401,18 @@ def get_shared_journal_entry(
                 FROM journal_shares s
                 JOIN journals j ON j.id = s.journal_id
                 JOIN profiles p ON p.id = j.profile_id
-                JOIN journal_entries e
+                JOIN legacy30_entries e
                     ON e.journal_id = j.id
                 WHERE {SHARED_JOURNAL_ACCESS}
                   AND j.id = %s
                   AND e.id = %s
-                  AND e.status = 'published'
+                  AND e.status = 'published' AND NOT (e.id=ANY(%s::text[]))
                 """,
                 (
                     viewer_id,
                     friend_id,
                     journal_id,
-                    entry_id,
+                    entry_id, pages,
                 ),
             )
 

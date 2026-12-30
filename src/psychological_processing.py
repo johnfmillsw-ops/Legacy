@@ -78,11 +78,11 @@ def authorized_memories(
             m.source_document_id,
             m.source_chunk_id,
             d.metadata
-        FROM structured_memories m
-        JOIN knowledge_documents d
+        FROM legacy30_memories m
+        JOIN legacy30_documents d
             ON d.id = m.source_document_id
            AND d.profile_id = m.profile_id
-        JOIN knowledge_chunks c
+        JOIN legacy30_chunks c
             ON c.id = m.source_chunk_id
            AND c.document_id = d.id
         LEFT JOIN psychological_analysis_progress a

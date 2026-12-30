@@ -73,7 +73,7 @@ def build_home_workspace(profile_id, owner_id):
                     ON p.id = j.profile_id
                 LEFT JOIN LATERAL (
                     SELECT id, title, entry_date, status
-                    FROM journal_entries
+                    FROM legacy30_entries
                     WHERE journal_id = j.id
                     ORDER BY updated_utc DESC
                     LIMIT 1
@@ -103,7 +103,7 @@ def build_home_workspace(profile_id, owner_id):
                         e.updated_utc AS activity_date,
                         j.id AS journal_id,
                         e.id AS entry_id
-                    FROM journal_entries e
+                    FROM legacy30_entries e
                     JOIN journals j
                         ON j.id = e.journal_id
                     JOIN profiles p
@@ -119,7 +119,7 @@ def build_home_workspace(profile_id, owner_id):
                         d.created_utc,
                         NULL::TEXT AS journal_id,
                         NULL::TEXT AS entry_id
-                    FROM knowledge_documents d
+                    FROM legacy30_documents d
                     JOIN profiles p
                         ON p.id = d.profile_id
                     WHERE d.profile_id = %s

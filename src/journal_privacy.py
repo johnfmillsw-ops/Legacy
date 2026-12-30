@@ -128,7 +128,7 @@ def load_entry_privacy(
             j.ai_default_enabled,
             j.profile_id,
             p.profile_data
-        FROM journal_entries e
+        FROM legacy30_entries e
         JOIN journals j
             ON j.id = e.journal_id
         JOIN profiles p
@@ -184,7 +184,7 @@ def load_entries_privacy(
             j.ai_default_enabled,
             j.profile_id,
             p.profile_data
-        FROM journal_entries e
+        FROM legacy30_entries e
         JOIN journals j
             ON j.id = e.journal_id
         JOIN profiles p
@@ -340,7 +340,7 @@ def remove_indexed_knowledge(
             SELECT
                 id,
                 metadata
-            FROM knowledge_documents
+            FROM legacy30_documents
             WHERE id = %s
               AND profile_id = %s
             FOR UPDATE
@@ -388,7 +388,7 @@ def remove_indexed_knowledge(
                   source_document_id = %s
                   OR source_chunk_id IN (
                       SELECT id
-                      FROM knowledge_chunks
+                      FROM legacy30_chunks
                       WHERE document_id = %s
                   )
               )
@@ -705,7 +705,7 @@ def set_journal_ai_default(
             cursor.execute(
                 """
                 SELECT id
-                FROM journal_entries
+                FROM legacy30_entries
                 WHERE journal_id = %s
                 ORDER BY id
                 """,
@@ -776,7 +776,7 @@ def synchronize_profile_journals(
             cursor.execute(
                 """
                 SELECT e.id
-                FROM journal_entries e
+                FROM legacy30_entries e
                 JOIN journals j
                     ON j.id = e.journal_id
                 WHERE j.profile_id = %s

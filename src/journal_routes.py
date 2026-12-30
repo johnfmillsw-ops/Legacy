@@ -165,6 +165,7 @@ def create():
             current_user.id,
             title,
             subtitle,
+            recall_off=request.form.get("recall_off")=="1",
         )
 
     except ValueError as exc:
@@ -317,6 +318,7 @@ def create_entry(journal_id):
             journal_id,
             record["id"],
             current_user.id,
+            recall_off=request.form.get("recall_off")=="1",
         )
 
     except PermissionError:
@@ -767,7 +769,7 @@ def begin_journal_learning(
             cur.execute(
                 """
                 SELECT metadata
-                FROM knowledge_documents
+                FROM legacy30_documents
                 WHERE id = %s AND profile_id = %s
                 FOR UPDATE
                 """,
@@ -827,7 +829,7 @@ def finish_journal_learning(
             cur.execute(
                 """
                 SELECT COUNT(*) AS total
-                FROM knowledge_chunks
+                FROM legacy30_chunks
                 WHERE document_id = %s
                 """,
                 (document_id,),
@@ -903,7 +905,7 @@ def entry_learning_status(entry_id):
                         cur.execute(
                             """
                             SELECT metadata
-                            FROM knowledge_documents
+                            FROM legacy30_documents
                             WHERE id = %s
                               AND profile_id = %s
                               AND metadata ->> 'origin'
@@ -923,7 +925,7 @@ def entry_learning_status(entry_id):
                             cur.execute(
                                 """
                                 SELECT COUNT(*) AS total
-                                FROM structured_memories
+                                FROM legacy30_memories
                                 WHERE profile_id = %s
                                   AND source_document_id = %s
                                   AND status = 'approved'

@@ -172,6 +172,8 @@ def retrieve_approved_memories(
 
     with database_connection() as connection:
         with connection.cursor() as cursor:
+            from recall_store import load
+            block = load(cursor,owner_id,profile_id)
             cursor.execute(
                 """
                 SELECT
@@ -185,18 +187,20 @@ def retrieve_approved_memories(
                     m.source_chunk_id,
                     d.title AS document_title,
                     c.chunk_index AS chunk_index
-                FROM structured_memories m
+                FROM legacy30_memories m
                 JOIN profiles p
                     ON p.id = m.profile_id
-                LEFT JOIN knowledge_documents d
+                LEFT JOIN legacy30_documents d
                     ON d.id = m.source_document_id
                    AND d.profile_id = m.profile_id
-                LEFT JOIN knowledge_chunks c
+                LEFT JOIN legacy30_chunks c
                     ON c.id = m.source_chunk_id
                    AND c.document_id = d.id
                 WHERE m.profile_id = %s
                   AND p.owner_id = %s
                   AND m.status = 'approved'
+                  AND NOT (m.id=ANY(%s::text[]))
+                  AND (m.source_document_id IS NULL OR NOT (m.source_document_id=ANY(%s::text[])))
 
                   -- Enforce written journal privacy.
                   AND (
@@ -207,7 +211,7 @@ def retrieve_approved_memories(
 
                       OR EXISTS (
                           SELECT 1
-                          FROM journal_entries e
+                          FROM legacy30_entries e
                           JOIN journals j
                               ON j.id = e.journal_id
 
@@ -248,6 +252,7 @@ def retrieve_approved_memories(
                 (
                     profile_id,
                     owner_id,
+                    list(block.memories), list(block.documents),
                 ),
             )
 
@@ -362,6 +367,11 @@ def generate_guidance_response(
     owner_id: str = None,
     conversation_history=None,
 ) -> Dict[str, Any]:
+    from recall_store import current, safe_profile, trait_context, assert_current
+    recall = current(owner_id,profile_id) if owner_id and profile_id else None
+    if recall:
+        profile = safe_profile(profile)
+        conversation_history = None
     subject = profile.get(
         "subject", {}
     ).get("display_name", "Unknown")
@@ -463,14 +473,10 @@ def generate_guidance_response(
                 format_personality_context,
             )
 
-            personality = build_personality_view(
-                profile_id,
-                owner_id,
-            )
-
-            personality_text = format_personality_context(
-                personality
-            )
+            if recall:
+                personality_text = trait_context(profile_id,owner_id)
+            else:
+                personality_text = format_personality_context(build_personality_view(profile_id,owner_id))
 
         action_handler = None
 
@@ -545,6 +551,8 @@ def generate_guidance_response(
                     + "\n".join(descriptions)
                 )
 
+        if recall is not None:
+            assert_current(owner_id,profile_id,recall.rules.revision)
         response_text = generate_guidance_llm(
             subject_name=subject,
             question=question,
@@ -577,6 +585,8 @@ def generate_guidance_response(
                 "Not enough relevant information yet."
             )
 
+    if recall is not None:
+        assert_current(owner_id,profile_id,recall.rules.revision)
     return {
         "timestamp_utc": datetime.now(
             timezone.utc
@@ -593,5 +603,5 @@ def generate_guidance_response(
         "document_evidence_count": len(
             document_evidence
         ),
-        "evidence": evidence,
+        "evidence": [],  # Avoid a second full raw copy of retrieved evidence in profiles.
     }

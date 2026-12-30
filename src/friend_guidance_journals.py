@@ -155,6 +155,9 @@ def retrieve_shared_journal_evidence(
             )
 
             journals = cursor.fetchall()
+            from recall_store import shared_masks
+            restrictions=shared_masks(cursor,friend_id)
+            journals=[j for j in journals if not any(j["journal_id"] in m.journals for m in restrictions)]
 
             if not journals:
                 return []
@@ -172,7 +175,7 @@ def retrieve_shared_journal_evidence(
                     content,
                     entry_date,
                     created_utc
-                FROM journal_entries
+                FROM legacy30_entries
                 WHERE journal_id = ANY(%s)
                   AND status = 'published'
                 ORDER BY created_utc DESC, id
@@ -184,6 +187,8 @@ def retrieve_shared_journal_evidence(
             entries = cursor.fetchall()
 
             for entry in entries:
+                if any(entry["id"] in m.entries for m in restrictions):
+                    continue
 
                 add_candidate(
                     journal_lookup[entry["journal_id"]],

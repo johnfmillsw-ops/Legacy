@@ -326,6 +326,8 @@ document.addEventListener("DOMContentLoaded", () => {
         clearTimeout(saveTimer);
 
         activeEntry = entry;
+        window.LegacyRecall?.bind(byId("entryRecall"),"entry",entry.id);
+        window.LegacyRecall?.bind(byId("editorBookRecall"),"journal",entry.journal_id);
         content.dataset.dictationContext = entry.id;
         updatePrivacyBadge("checking");
 
@@ -398,20 +400,23 @@ document.addEventListener("DOMContentLoaded", () => {
 
 
     async function createEntry() {
+        const next=[byId("nextEntryRecall"),byId("nextEditorRecall")].filter(Boolean);
+        const off=next.some(el=>el.checked);
 
         const data = await requestData(
             journalUrl(activeJournal.id) +
             "/entries",
             {
                 method: "POST",
-                body: postBody()
+                body: postBody({recall_off:off?"1":"0"})
             }
         );
 
         changed = true;
 
         entries.push(data.entry);
-
+        next.forEach(el=>{el.checked=false;});
+        await window.LegacyRecall?.refresh();
         displayEntry(data.entry);
     }
 
@@ -496,7 +501,8 @@ document.addEventListener("DOMContentLoaded", () => {
                 ) {
 
                     activeEntry = data.entry;
-        refreshPrivacyControls();
+                    if (publish || window.LegacyRecall?.hasTopics()) void window.LegacyRecall?.refresh();
+                    refreshPrivacyControls();
 
                     const index = currentIndex();
 
@@ -811,6 +817,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
         dialog.close();
 
+        byId("nextEditorRecall").checked=false;
         activeJournal = null;
         activeEntry = null;
         entries = [];
@@ -1049,7 +1056,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
         if (!included) {
             privacyMessage.textContent =
-                "Private — excluded from AI learning.";
+                "Excluded from personality learning.";
         } else if (activeEntry.status === "draft") {
             privacyMessage.textContent =
                 "Legacy will learn from this entry when finalized, if account AI consent is enabled.";
@@ -1077,6 +1084,10 @@ document.addEventListener("DOMContentLoaded", () => {
             return;
         }
 
+        if((value==="private"||(scope==="journal"&&!value))&&!window.confirm("Stop learning? This can remove existing personality evidence. To prevent recall only, cancel and use the recall switch.")){
+            refreshPrivacyControls();
+            return;
+        }
         privacySaving = true;
 
         const journalId = activeJournal.id;
@@ -1323,12 +1334,12 @@ document.addEventListener("DOMContentLoaded", () => {
                 ],
                 complete: [
                     "Integrated into Legacy",
-                    data.memory_count + " active memories. Your writing is searchable."
+                    data.memory_count + " active memories. Personality processing complete."
                 ],
                 retry_required: [
                     "Processing incomplete",
                     data.searchable
-                        ? "Your writing is searchable. Memory extraction can be retried."
+                        ? "Personality processing complete. Memory extraction can be retried."
                         : "Your writing is saved. AI processing can be retried."
                 ]
             };

@@ -82,11 +82,11 @@ def review_memories():
                     d.title AS document_title,
                     c.chunk_index + 1 AS passage_number,
                     c.chunk_text AS original_passage
-                FROM structured_memories m
-                LEFT JOIN knowledge_documents d
+                FROM legacy30_memories m
+                LEFT JOIN legacy30_documents d
                     ON d.id = m.source_document_id
                    AND d.profile_id = m.profile_id
-                LEFT JOIN knowledge_chunks c
+                LEFT JOIN legacy30_chunks c
                     ON c.id = m.source_chunk_id
                    AND c.document_id = d.id
                 WHERE m.profile_id = %s
@@ -107,7 +107,7 @@ def review_memories():
             cursor.execute(
                 """
                 SELECT status, COUNT(*) AS total
-                FROM structured_memories
+                FROM legacy30_memories
                 WHERE profile_id = %s
                 GROUP BY status
                 """,
@@ -175,10 +175,13 @@ def review_memory(memory_id):
 
     with database_connection() as connection:
         with connection.cursor() as cursor:
+            if action=="approve" and request.form.get("recall_off")=="1":
+                from recall_store import read
+                read(cursor,current_user.id,profile["id"],lock=True)
             cursor.execute(
                 """
                 SELECT m.id, m.status
-                FROM structured_memories m
+                FROM legacy30_memories m
                 JOIN profiles p
                     ON p.id = m.profile_id
                 WHERE m.id = %s
@@ -229,6 +232,9 @@ def review_memory(memory_id):
                     ),
                 )
 
+                if request.form.get("recall_off")=="1":
+                    from recall_store import change
+                    change(cursor,current_user.id,profile["id"],"memory",memory_id,True)
                 flash("Memory approved.")
 
             else:

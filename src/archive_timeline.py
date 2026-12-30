@@ -78,7 +78,7 @@ def timeline():
                 created_utc AS preserved_at,
                 NULL::text AS owner_name,
                 FALSE AS date_is_fallback
-            FROM structured_memories
+            FROM legacy30_memories
             WHERE profile_id = %s
               AND status <> 'rejected'
 
@@ -93,7 +93,7 @@ def timeline():
                 e.created_utc,
                 NULL::text,
                 FALSE
-            FROM journal_entries e
+            FROM legacy30_entries e
             JOIN journals j ON j.id = e.journal_id
             WHERE j.profile_id = %s
 
@@ -195,7 +195,7 @@ def timeline():
                 created_utc,
                 NULL::text,
                 FALSE
-            FROM knowledge_documents
+            FROM legacy30_documents
             WHERE profile_id = %s
 
         ),

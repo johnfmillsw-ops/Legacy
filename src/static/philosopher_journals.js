@@ -126,7 +126,7 @@
         const conversational=form.querySelector('[value="conversational"]');
         const locked=creating||loadingCatalog;
         guided.disabled=!selected||locked;
-        conversational.disabled=!paidEnabled||!selected?.conversational_ready||locked;
+        conversational.disabled=$("philosopher-new-recall").checked||!paidEnabled||!selected?.conversational_ready||locked;
         if (guided.checked&&guided.disabled&&!conversational.disabled) conversational.checked=true;
         if (conversational.checked&&conversational.disabled&&!guided.disabled) guided.checked=true;
         const ready=Boolean(selected?.guided_ready&&selected?.portrait_ready);
@@ -170,6 +170,7 @@
     function clearSelection() {
         selected=null;
         $("philosopher-title").value="";
+        $("philosopher-new-recall").checked=false;
         $("philosopher-cover-preview").replaceChildren();
         $("philosopher-create-status").textContent="";
         updateMode();
@@ -216,9 +217,10 @@
         creating=true;
         updateMode();
         try {
-            const data=await request(api+"/books",{philosopher_id:selected.id,mode:selectedMode(),language:"en",title:$("philosopher-title").value,request_token:createToken});
+            const data=await request(api+"/books",{philosopher_id:selected.id,mode:$("philosopher-new-recall").checked?"guided":selectedMode(),recall_off:$("philosopher-new-recall").checked?"1":"0",language:"en",title:$("philosopher-title").value,request_token:createToken});
             const book={...data.book,portrait_ready:selected.portrait_ready};
             books.set(book.id,book);
+            await window.LegacyRecall?.refresh();
             picker.close();
             // Start the dialogue first. Refresh the shelf and detail behind it.
             const shown=openThread(book,null,data.openings);
@@ -315,6 +317,9 @@
     function renderSession() {
         if (!activeBook) return;
         renderThreadControls();
+        const activeId=opening()&&entryStatus!=="draft"?null:snapshot?.session?.entry_id;
+        window.LegacyRecall?.bind($("philosopher-review-recall"),"entry",activeId);
+        $("philosopher-draft-switch").hidden=Boolean(activeId)||!canWrite;
         if (!snapshot&&!opening()) {
             renderTurns();
             $("philosopher-reply").hidden=true;
@@ -397,6 +402,8 @@
         portrait(small,book.philosopher_id,book.philosopher_name,book.portrait_ready);
         mob.append(small,createNode("span","",book.philosopher_name));
         portrait($("philosopher-guide-portrait"),book.philosopher_id,book.philosopher_name,book.portrait_ready);
+        $("philosopher-draft-switch").hidden=true;
+        $("philosopher-draft-recall").checked=false;
         $("philosopher-answer").value="";
         delete $("philosopher-answer").dataset.dictationContext;
         $("philosopher-turns").replaceChildren();
@@ -475,9 +482,18 @@
     }
     async function startThread(fields={}) {
         if(!entryTokens.has(activeBook.id))entryTokens.set(activeBook.id,token());
-        return request(api+"/books/"+enc(activeBook.id)+"/entries",{
-            thread:"true",mode:threadMode,request_token:entryTokens.get(activeBook.id),...fields
+        const off=!$("philosopher-draft-switch").hidden&&$("philosopher-draft-recall").checked;
+        if(off&&threadMode!=="guided")throw new Error("Choose Guided questions to write without AI recall. No credit spent.");
+        const result=await request(api+"/books/"+enc(activeBook.id)+"/entries",{
+            thread:"true",mode:threadMode,recall_off:off?"1":"0",request_token:entryTokens.get(activeBook.id),...fields
         });
+        await window.LegacyRecall?.refresh();
+        if(off){
+            const id=result.conversation?.session?.entry_id;
+            if(!window.LegacyRecall?.blocked("entry",id))throw new Error("Check recall on the existing draft before sending.");
+            $("philosopher-draft-recall").checked=false;
+        }
+        return result;
     }
     // Opening a book is read-only. Commit the displayed prompt only when the
     // writer submits, then use the original answer or confirmed reply endpoint.
@@ -627,6 +643,7 @@
                 const expected=original+"/entries/"+id+"/save";
                 if(result.save_url!==expected)throw new Error("Unexpected journal save path.");
                 const preference=$("philosopher-entry-privacy").value;
+                if(preference==="private"&&preference!==originalPreference&&!window.confirm("Exclude this entry from personality learning? Use Entry recall instead to retain the learning."))return;
                 if(preference!==originalPreference){
                     await request(original+"/entries/"+id+"/privacy",{ai_preference:preference});
                     originalPreference=preference;

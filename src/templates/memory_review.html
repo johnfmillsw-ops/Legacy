@@ -234,9 +234,11 @@
       }
     }
   </style>
+<link rel="stylesheet" href="{{ url_for('static', filename='recall.css') }}?v=30-1">
 </head>
 
 <body>
+{% include "components/recall.html" %}
   <div class="container">
 
     <header>
@@ -312,6 +314,7 @@
 
     {% for memory in memories %}
       <article class="memory">
+        <button type="button" data-recall-kind="memory" data-recall-id="{{ memory.id }}" disabled>Checking recall</button>
 
         <div class="meta">
           <span class="badge">
@@ -347,6 +350,9 @@
             maxlength="1000"
             {% if memory.status != 'pending' %}readonly{% endif %}
           >{{ memory.memory_text }}</textarea>
+          {% if memory.status == 'pending' %}
+          <label class="lr-check"><input type="checkbox" name="recall_off" value="1">Approve with recall off for this memory and its linked source</label>
+          {% endif %}
 
           <div class="source">
             Source:

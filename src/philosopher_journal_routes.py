@@ -205,7 +205,7 @@ def books():
                             AND a.state='ready' AND a.review_state='approved' AND a.portrait_data IS NOT NULL
                             AND p.review_state='approved'
                           ) AS portrait_ready,
-                          (SELECT COUNT(*) FROM journal_entries e WHERE e.journal_id=j.id) AS entry_count
+                          (SELECT COUNT(*) FROM legacy30_entries e WHERE e.journal_id=j.id) AS entry_count
                    FROM journals j JOIN journal_philosophy_guides g ON g.journal_id=j.id
                    JOIN profiles owner ON owner.id=j.profile_id
                    JOIN philosopher_catalog p ON p.id=g.philosopher_id
@@ -247,6 +247,9 @@ def create_book():
             )
             created = cur.fetchone() is not None
             if created:
+                if request.form.get("recall_off")=="1":
+                    from recall_store import change
+                    change(cur,owner_id,profile_id,"journal",journal_id,True)
                 configure_journal(conn, owner_id, profile_id, journal_id, philosopher_id, mode, language)
             book = _book(cur, owner_id, profile_id, journal_id)
             if not created and (
@@ -324,7 +327,7 @@ def book_detail(journal_id):
             cur.execute(
                 """SELECT e.id,e.title,e.entry_date,e.status,e.updated_utc,e.ai_preference,
                           c.state AS conversation_state
-                   FROM journal_entries e LEFT JOIN journal_philosophy_conversations c ON c.entry_id=e.id
+                   FROM legacy30_entries e LEFT JOIN journal_philosophy_conversations c ON c.entry_id=e.id
                    WHERE e.journal_id=%s ORDER BY e.updated_utc DESC,e.id""",
                 (journal_id,),
             )
@@ -427,6 +430,9 @@ def create_entry(journal_id):
             )
             created = cur.fetchone() is not None
             if created:
+                if request.form.get("recall_off")=="1":
+                    from recall_store import change
+                    change(cur,owner_id,profile_id,"entry",entry_id,True)
                 starter = start_guided if book["mode"]=="guided" else start_conversational
                 if thread_request and latest and book["mode"] == "conversational":
                     snapshot = starter(conn, owner_id, profile_id, entry_id, with_opening=bool(opening_id))

@@ -42,10 +42,10 @@ def load_authorized_sources(cur, profile_id, owner_id):
             m.id,
             m.source_excerpt,
             c.chunk_text AS original_passage
-        FROM structured_memories m
-        JOIN knowledge_chunks c
+        FROM legacy30_memories m
+        JOIN legacy30_chunks c
             ON c.id = m.source_chunk_id
-        JOIN knowledge_documents d
+        JOIN legacy30_documents d
             ON d.id = c.document_id
            AND d.id = m.source_document_id
            AND d.profile_id = m.profile_id
@@ -266,7 +266,7 @@ def synchronize_profile(profile_id, owner_id):
                        memory_id,
                        source_hash,
                        framework_version
-                FROM personality_memory_assessments
+                FROM legacy30_assessments
                 WHERE profile_id = %s
             """, (profile_id,))
 
@@ -439,7 +439,7 @@ def save_assessment(
 
     cur.execute("""
         SELECT id, source_hash
-        FROM personality_memory_assessments
+        FROM legacy30_assessments
         WHERE profile_id = %s
           AND memory_id = %s
           AND framework_version = %s
@@ -555,7 +555,7 @@ def load_psychological_evidence(
 
             cur.execute("""
                 SELECT *
-                FROM personality_memory_assessments
+                FROM legacy30_assessments
                 WHERE profile_id = %s
                   AND framework_version = %s
                 ORDER BY created_utc, id
@@ -611,7 +611,7 @@ def load_psychological_evidence(
 
             cur.execute("""
                 SELECT *
-                FROM personality_trait_evidence
+                FROM legacy30_traits
                 WHERE profile_id = %s
                   AND assessment_id = ANY(%s)
                 ORDER BY created_utc, id

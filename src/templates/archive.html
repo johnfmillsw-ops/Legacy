@@ -4,6 +4,7 @@
 {% block title %}Legacy — Archive{% endblock %}
 
 {% block head %}
+<link rel="stylesheet" href="{{ url_for('static', filename='recall.css') }}?v=30-1">
 <link rel="stylesheet"
       href="{{ url_for('static', filename='organized_collections.css') }}?v=1">
 
@@ -26,6 +27,7 @@
 {% endblock %}
 
 {% block content %}
+{% include "components/recall.html" %}
 
 <div class="archive-world">
 
@@ -510,7 +512,7 @@
 </script>
 
 <script defer
-        src="{{ url_for('static', filename='archive_collections.js') }}?v=archive-counts-1">
+        src="{{ url_for('static', filename='archive_collections.js') }}?v=recall-30">
 </script>
 
 <script defer

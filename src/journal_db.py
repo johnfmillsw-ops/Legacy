@@ -26,6 +26,7 @@ def create_journal(
     owner_id,
     title="My Journal",
     subtitle="",
+    *, recall_off=False,
 ):
 
     title = title.strip()
@@ -76,6 +77,9 @@ def create_journal(
             )
 
             journal = cursor.fetchone()
+            if journal and recall_off:
+                from recall_store import change
+                change(cursor,owner_id,profile_id,"journal",journal_id,True)
 
             if journal is None:
                 raise PermissionError(
@@ -101,7 +105,7 @@ def list_journals(profile_id, owner_id):
                     j.*,
                     (
                         SELECT COUNT(*)
-                        FROM journal_entries e
+                        FROM legacy30_entries e
                         WHERE e.journal_id = j.id
                     ) AS entry_count
                 FROM journals j
@@ -274,6 +278,7 @@ def create_journal_entry(
     journal_id,
     profile_id,
     owner_id,
+    *, recall_off=False,
 ):
 
     entry_id = uuid4().hex
@@ -323,7 +328,11 @@ def create_journal_entry(
                 (journal_id,),
             )
 
-            return entry
+            if recall_off:
+                from recall_store import change
+                change(cursor,owner_id,profile_id,"entry",entry_id,True)
+            cursor.execute("SELECT * FROM legacy30_entries WHERE id=%s",(entry_id,))
+            return cursor.fetchone()
 
 
 # --------------------------------------------------
@@ -352,7 +361,7 @@ def list_journal_entries(
                     e.created_utc,
                     e.updated_utc,
                     LEFT(e.content, 240) AS preview
-                FROM journal_entries e
+                FROM legacy30_entries e
                 JOIN journals j
                     ON j.id = e.journal_id
                 JOIN profiles p
@@ -391,7 +400,7 @@ def get_journal_entry(
             cursor.execute(
                 """
                 SELECT e.*
-                FROM journal_entries e
+                FROM legacy30_entries e
                 JOIN journals j
                     ON j.id = e.journal_id
                 JOIN profiles p
@@ -473,7 +482,7 @@ def save_journal_entry(
             cursor.execute(
                 """
                 SELECT *
-                FROM journal_entries
+                FROM legacy30_entries
                 WHERE id = %s
                 """,
                 (entry_id,),
@@ -586,7 +595,7 @@ def save_journal_entry(
             cursor.execute(
                 """
                 SELECT *
-                FROM journal_entries
+                FROM legacy30_entries
                 WHERE id = %s
                 """,
                 (entry_id,),
@@ -627,7 +636,7 @@ def delete_journal(journal_id, profile_id, owner_id):
 
                 cursor.execute("""
                     SELECT COUNT(*) AS total
-                    FROM journal_entries
+                    FROM legacy30_entries
                     WHERE journal_id = %s
                 """, (journal_id,))
 

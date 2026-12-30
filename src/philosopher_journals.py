@@ -18,7 +18,7 @@ class JournalStateError(ValueError):
 def _owned_entry(cur, owner_id, profile_id, entry_id, lock=False):
     cur.execute(
         """SELECT e.id,e.journal_id,e.status,e.content,e.document_id
-           FROM journal_entries e JOIN journals j ON j.id=e.journal_id
+           FROM legacy30_entries e JOIN journals j ON j.id=e.journal_id
            JOIN profiles p ON p.id=j.profile_id
            WHERE e.id=%s AND p.id=%s AND p.owner_id=%s"""
         + (" FOR UPDATE OF e" if lock else ""),
@@ -62,7 +62,7 @@ def configure_journal(conn, owner_id, profile_id, journal_id, philosopher_id, mo
             if existing != expected:
                 raise JournalStateError("Existing philosopher journal configuration cannot be overwritten.")
             return existing
-        cur.execute("SELECT 1 FROM journal_entries WHERE journal_id=%s LIMIT 1",(journal_id,))
+        cur.execute("SELECT 1 FROM legacy30_entries WHERE journal_id=%s LIMIT 1",(journal_id,))
         if cur.fetchone() is not None:
             raise JournalStateError("An existing written journal cannot be converted.")
         cur.execute(
@@ -88,7 +88,7 @@ def _session(cur, entry_id):
 def _turns(cur, entry_id):
     cur.execute(
         """SELECT sequence,role,source,mode,content,question_id,created_utc
-           FROM journal_philosophy_turns WHERE entry_id=%s ORDER BY sequence""",
+           FROM legacy30_turns WHERE entry_id=%s ORDER BY sequence""",
         (entry_id,),
     )
     return cur.fetchall()
@@ -110,8 +110,8 @@ def _next_question(cur, journal_id, session, *, lock=True):
         """SELECT q.id,q.question FROM philosopher_questions q
            WHERE q.philosopher_id=%s AND q.language=%s
              AND NOT EXISTS (
-                 SELECT 1 FROM journal_philosophy_turns t
-                 JOIN journal_entries e ON e.id=t.entry_id
+                 SELECT 1 FROM legacy30_turns t
+                 JOIN legacy30_entries e ON e.id=t.entry_id
                  WHERE e.journal_id=%s AND t.question_id=q.id
              )
            ORDER BY q.ordinal LIMIT 1""",
@@ -180,8 +180,8 @@ def start_guided(conn, owner_id, profile_id, entry_id, *, resume_question=False)
             cur.execute(
                 """SELECT t.role,t.source,t.question_id,t.content
                    FROM journal_philosophy_conversations c
-                   JOIN journal_entries e ON e.id=c.entry_id
-                   JOIN journal_philosophy_turns t ON t.entry_id=c.entry_id
+                   JOIN legacy30_entries e ON e.id=c.entry_id
+                   JOIN legacy30_turns t ON t.entry_id=c.entry_id
                    WHERE e.journal_id=%s AND c.entry_id<>%s AND c.state='sealed'
                    ORDER BY c.created_utc DESC,c.entry_id DESC,t.sequence DESC LIMIT 1""",
                 (entry["journal_id"],entry_id),
@@ -228,7 +228,7 @@ def answer_guided(conn, owner_id, profile_id, entry_id, question_sequence, text,
         if session["mode"]!="guided":
             raise JournalStateError("This is not a guided journal.")
         cur.execute(
-            """SELECT sequence,content,role FROM journal_philosophy_turns
+            """SELECT sequence,content,role FROM legacy30_turns
                WHERE entry_id=%s AND request_token=%s""",(entry_id,token),
         )
         prior = cur.fetchone()
@@ -240,7 +240,7 @@ def answer_guided(conn, owner_id, profile_id, entry_id, question_sequence, text,
         if session["state"]!="open":
             raise JournalStateError("Conversation is closed.")
         cur.execute(
-            """SELECT sequence,role,source FROM journal_philosophy_turns
+            """SELECT sequence,role,source FROM legacy30_turns
                WHERE entry_id=%s ORDER BY sequence DESC LIMIT 1""",(entry_id,),
         )
         last = cur.fetchone()
@@ -266,7 +266,7 @@ def human_journal_text(conn, owner_id, profile_id, entry_id):
         _owned_entry(cur,owner_id,profile_id,entry_id)
         _session(cur,entry_id)
         cur.execute(
-            """SELECT content FROM journal_philosophy_turns
+            """SELECT content FROM legacy30_turns
                WHERE entry_id=%s AND role='user' AND source='user' ORDER BY sequence""",
             (entry_id,),
         )

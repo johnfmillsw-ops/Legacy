@@ -143,7 +143,7 @@ def load_written_journals(cursor, request):
             e.created_utc,
             e.document_id,
             j.profile_id
-        FROM journal_entries e
+        FROM legacy30_entries e
         JOIN journals j
             ON j.id = e.journal_id
         JOIN profiles p
@@ -256,7 +256,7 @@ def load_documents_and_chunks(
             d.original_text,
             d.metadata,
             d.created_utc
-        FROM knowledge_documents d
+        FROM legacy30_documents d
         JOIN profiles p ON p.id = d.profile_id
         WHERE d.profile_id = %s
           AND p.owner_id = %s
@@ -342,8 +342,8 @@ def load_documents_and_chunks(
             c.id,
             c.document_id,
             c.chunk_text
-        FROM knowledge_chunks c
-        JOIN knowledge_documents d
+        FROM legacy30_chunks c
+        JOIN legacy30_documents d
             ON d.id = c.document_id
         JOIN profiles p ON p.id = d.profile_id
         WHERE d.profile_id = %s
@@ -521,6 +521,12 @@ def load_initial_candidates(cursor, request):
         load_archive_assets(cursor, request)
     )
 
+    from recall_store import load
+    mask=load(cursor,request.owner_id,request.profile_id)
+    if mask:
+        candidates=[item for item in candidates if not mask.reject(
+            item.reference.source_type,item.reference.source_id,item.parent_document_id)
+            and not mask.rules.hit(item.title,item.text)]
     return enforce_source_authorization(
         candidates,
         request.profile_id,

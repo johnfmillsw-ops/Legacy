@@ -34,8 +34,8 @@ class JournalSourceResolver:
                     c.id,
                     c.document_id,
                     c.chunk_text AS content
-                FROM knowledge_chunks c
-                JOIN knowledge_documents d
+                FROM legacy30_chunks c
+                JOIN legacy30_documents d
                   ON d.id = c.document_id
                 JOIN profiles p
                   ON p.id = d.profile_id

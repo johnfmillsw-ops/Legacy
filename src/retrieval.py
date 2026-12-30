@@ -106,6 +106,8 @@ def search_knowledge(
         register_vector(connection)
 
         with connection.cursor() as cursor:
+            from recall_store import load
+            block=load(cursor,owner_id,profile_id)
             cursor.execute(
                 """
                 WITH authorized AS (
@@ -117,8 +119,8 @@ def search_knowledge(
                         c.embedding,
                         d.title,
                         d.source_type
-                    FROM knowledge_chunks c
-                    JOIN knowledge_documents d
+                    FROM legacy30_chunks c
+                    JOIN legacy30_documents d
                         ON d.id = c.document_id
                     WHERE d.profile_id = %s
                       AND EXISTS (
@@ -128,6 +130,7 @@ def search_knowledge(
                             AND p.owner_id = %s
                       )
                       AND c.embedding IS NOT NULL
+                      AND NOT (d.id=ANY(%s::text[]))
 
                       -- Existing non-journal documents
                       -- retain their current behavior.
@@ -144,7 +147,7 @@ def search_knowledge(
 
                           OR EXISTS (
                               SELECT 1
-                              FROM journal_entries e
+                              FROM legacy30_entries e
 
                               JOIN journals j
                                   ON j.id = e.journal_id
@@ -307,6 +310,7 @@ def search_knowledge(
                 (
                     profile_id,
                     owner_id,
+                    list(block.documents),
                     query_vector,
                     query_vector,
                     query_vector,

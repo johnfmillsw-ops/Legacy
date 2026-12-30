@@ -26,7 +26,7 @@ def switch_mode(conn, owner_id, profile_id, entry_id, mode, expected_sequence):
         if session["state"] != "open":
             raise JournalStateError("This reflection is already sealed.")
         cur.execute(
-            """SELECT sequence,role,source FROM journal_philosophy_turns
+            """SELECT sequence,role,source FROM legacy30_turns
                WHERE entry_id=%s ORDER BY sequence DESC LIMIT 1""", (entry_id,)
         )
         last = cur.fetchone()
@@ -57,7 +57,7 @@ def latest_entry(cur, journal_id):
     # Authorized caller has already verified book ownership.
     cur.execute(
         """SELECT c.entry_id,e.status,c.state
-           FROM journal_philosophy_conversations c JOIN journal_entries e ON e.id=c.entry_id
+           FROM journal_philosophy_conversations c JOIN legacy30_entries e ON e.id=c.entry_id
            WHERE e.journal_id=%s ORDER BY c.created_utc DESC,c.entry_id DESC LIMIT 1""",
         (journal_id,),
     )
@@ -132,9 +132,9 @@ def older_turns(cur, journal_id, focus, before_entry=None, before_sequence=None)
     if before_entry is not None:
         cur.execute(
             """SELECT c.created_utc,c.entry_id,t.sequence
-               FROM journal_philosophy_turns t
+               FROM legacy30_turns t
                JOIN journal_philosophy_conversations c ON c.entry_id=t.entry_id
-               JOIN journal_entries e ON e.id=c.entry_id
+               JOIN legacy30_entries e ON e.id=c.entry_id
                WHERE e.journal_id=%s AND c.entry_id=%s AND t.sequence=%s AND c.entry_id<>%s""",
             (journal_id,before_entry,before_sequence,focus),
         )
@@ -146,9 +146,9 @@ def older_turns(cur, journal_id, focus, before_entry=None, before_sequence=None)
     params.append(PAGE + 1)
     cur.execute(
         """SELECT t.entry_id,t.sequence,t.role,t.source,t.mode,t.question_id,t.content,t.created_utc
-           FROM journal_philosophy_turns t
+           FROM legacy30_turns t
            JOIN journal_philosophy_conversations c ON c.entry_id=t.entry_id
-           JOIN journal_entries e ON e.id=c.entry_id
+           JOIN legacy30_entries e ON e.id=c.entry_id
            WHERE e.journal_id=%s AND c.entry_id<>%s""" + boundary +
         " ORDER BY c.created_utc DESC,c.entry_id DESC,t.sequence DESC LIMIT %s", tuple(params)
     )

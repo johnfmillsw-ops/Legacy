@@ -45,7 +45,7 @@ def get_candidates(cursor, profile_id):
                 memory_text,
                 source_excerpt
             ) AS text
-        FROM structured_memories
+        FROM legacy30_memories
         WHERE profile_id = %s
           AND status <> 'rejected'
 
@@ -57,7 +57,7 @@ def get_candidates(cursor, profile_id):
             e.title,
             e.entry_date::text AS event_date,
             e.content AS text
-        FROM journal_entries e
+        FROM legacy30_entries e
         JOIN journals j ON j.id = e.journal_id
         WHERE j.profile_id = %s
 
@@ -88,7 +88,7 @@ def get_candidates(cursor, profile_id):
             title,
             NULL::text AS event_date,
             original_text AS text
-        FROM knowledge_documents
+        FROM legacy30_documents
         WHERE profile_id = %s
         """,
         (

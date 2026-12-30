@@ -58,7 +58,7 @@ def get_record(cursor, profile_id, target_type, target_id):
                 memory_text AS content,
                 event_date,
                 source_excerpt
-            FROM structured_memories
+            FROM legacy30_memories
             WHERE profile_id = %s
               AND id = %s
               AND status <> 'rejected'
@@ -73,7 +73,7 @@ def get_record(cursor, profile_id, target_type, target_id):
                 e.content,
                 e.entry_date::text AS event_date,
                 NULL::text AS source_excerpt
-            FROM journal_entries e
+            FROM legacy30_entries e
             JOIN journals j ON j.id = e.journal_id
             WHERE j.profile_id = %s
               AND e.id = %s
@@ -109,7 +109,7 @@ def get_record(cursor, profile_id, target_type, target_id):
                 original_text AS content,
                 NULL::text AS event_date,
                 NULL::text AS source_excerpt
-            FROM knowledge_documents
+            FROM legacy30_documents
             WHERE profile_id = %s
               AND id = %s
         """
@@ -293,7 +293,7 @@ def search():
                 category AS title,
                 event_date,
                 LEFT(memory_text, 280) AS preview
-            FROM structured_memories
+            FROM legacy30_memories
             WHERE profile_id = %s
               AND status <> 'rejected'
               AND (
@@ -312,7 +312,7 @@ def search():
                 e.title,
                 e.entry_date::text AS event_date,
                 LEFT(e.content, 280) AS preview
-            FROM journal_entries e
+            FROM legacy30_entries e
             JOIN journals j ON j.id = e.journal_id
             WHERE j.profile_id = %s
               AND (
@@ -360,7 +360,7 @@ def search():
                 title,
                 NULL::text AS event_date,
                 LEFT(original_text, 280) AS preview
-            FROM knowledge_documents
+            FROM legacy30_documents
             WHERE profile_id = %s
               AND (
                   title ILIKE %s

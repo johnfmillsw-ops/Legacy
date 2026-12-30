@@ -5,6 +5,7 @@
 {% block title %}Legacy — Journal{% endblock %}
 
 {% block head %}
+<link rel="stylesheet" href="{{ url_for('static', filename='recall.css') }}?v=journal-controls-1">
 <link rel="stylesheet"
       href="{{ url_for('static', filename='organized_collections.css') }}?v=1">
 
@@ -46,6 +47,7 @@
 
 
 {% block content %}
+{% include "components/recall.html" %}
 
 <style>
 .journal-detail-navigation {
@@ -224,6 +226,8 @@
     </nav>
 
     <h2 id="openedJournalTitle"></h2>
+    <div class="lr-row"><button type="button" id="bookRecall" hidden></button></div>
+    <p class="lr-help">Recall controls what Legacy can bring up. Your learning preferences are separate.</p>
 
     <div class="journal-social-actions">
 <button
@@ -288,6 +292,7 @@
         >
             + Write new entry
         </button>
+        <label class="lr-check" id="nextEntryRecallControl"><input type="checkbox" id="nextEntryRecall">Turn off recall for the next entry</label>
     </div>
     {% endif %}
 
@@ -341,6 +346,8 @@
             >
         </div>
 
+        <label class="lr-check"><input type="checkbox" name="recall_off" value="1">Turn off recall for this journal, including future entries</label>
+        <p class="lr-help">Personality learning follows your consent settings.</p>
         <p
             id="createJournalError"
             class="journal-status"
@@ -468,11 +475,11 @@
 
 
 
-<script src="{{ url_for('static', filename='journal_editor.js', v='journal-dictation-v1') }}"></script>
+<script src="{{ url_for('static', filename='journal_editor.js', v='recall-30') }}"></script>
 
 <script src="{{ url_for('static', filename='journal_designer.js') }}?v=journal-artwork-credits-v1"></script>
 {% if philosopher_journals_enabled %}
-<script src="{{ url_for('static', filename='philosopher_journals.js', v='collection-2') }}"></script>
+<script src="{{ url_for('static', filename='philosopher_journals.js', v='journal-controls-1') }}"></script>
 {% endif %}
 
 <script>
@@ -585,6 +592,7 @@ document.addEventListener("DOMContentLoaded", () => {
         document.getElementById("journalLearningButton");
 
     function updateJournalLearningButton() {
+        window.LegacyRecall?.bind(document.getElementById("bookRecall"),"journal",activeJournal?.id);
         if (!journalLearningButton) return;
 
         const enabled =
@@ -610,7 +618,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
         const message = enabled
             ? "Enable AI learning for this journal? Eligible published entries may be indexed and analyzed."
-            : "Disable AI learning for entries inheriting this journal setting? Explicit entry overrides and original memories in other journals remain unchanged.";
+            : "Stopping personality learning removes linked memories and can change your profile. To keep what Legacy learned, cancel and turn off Journal recall instead. Continue?";
 
         if (!window.confirm(message)) return;
 
@@ -1124,6 +1132,7 @@ document.addEventListener("DOMContentLoaded", () => {
                     }
 
 
+                    if(window.LegacyRecall)entryActions.appendChild(window.LegacyRecall.button("entry",entry.id));
                     if (entry.status === "published") {
 
                         const shareButton = createElement(
@@ -1158,7 +1167,11 @@ document.addEventListener("DOMContentLoaded", () => {
                 activeJournal?.id !== data.journal.id;
 
             activeJournal = data.journal;
+            const nextSwitch=document.getElementById("nextEntryRecall");
+            if (nextSwitch && changedJournal) nextSwitch.checked=false;
+            if (nextSwitch) nextSwitch.parentElement.hidden=Boolean(philosopherBook);
             updateJournalLearningButton();
+            void window.LegacyRecall?.refresh();
             if (philosopherRenameButton) {
                 philosopherRenameButton.hidden = !philosophers?.getBook(activeJournal.id);
             }
@@ -1285,6 +1298,7 @@ document.addEventListener("DOMContentLoaded", () => {
                 body: new FormData(form)
             });
 
+            await window.LegacyRecall?.refresh();
             dialog.close();
 
             detailRequest++;

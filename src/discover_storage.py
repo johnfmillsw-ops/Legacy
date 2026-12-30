@@ -13,11 +13,14 @@ load_dotenv()
 
 @contextmanager
 def discover_connection():
+    from database import DATABASE_URL
+    from recall_trial import configure_trial_connection
     with psycopg.connect(
-        os.environ["DATABASE_URL"],
+        DATABASE_URL,
         connect_timeout=5,
         row_factory=dict_row,
     ) as connection:
+        configure_trial_connection(connection)
         with connection.cursor() as cursor:
             cursor.execute(
                 "SET LOCAL statement_timeout = '5s'"

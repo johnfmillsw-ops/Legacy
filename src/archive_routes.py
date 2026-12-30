@@ -54,7 +54,7 @@ def collections():
                     d.source_type,
                     d.created_utc,
                     LEFT(d.original_text, 220) AS preview
-                FROM knowledge_documents d
+                FROM legacy30_documents d
                 JOIN profiles p ON p.id = d.profile_id
                 WHERE d.profile_id = %s
                   AND p.owner_id = %s
@@ -78,7 +78,7 @@ def collections():
                     m.created_utc,
                     m.source_document_id,
                     LEFT(m.memory_text, 220) AS preview
-                FROM structured_memories m
+                FROM legacy30_memories m
                 JOIN profiles p ON p.id = m.profile_id
                 WHERE m.profile_id = %s
                   AND p.owner_id = %s
@@ -142,7 +142,7 @@ def document_detail(document_id):
                     d.source_type,
                     d.original_text,
                     d.created_utc
-                FROM knowledge_documents d
+                FROM legacy30_documents d
                 JOIN profiles p ON p.id = d.profile_id
                 WHERE d.id = %s
                   AND d.profile_id = %s
@@ -164,7 +164,7 @@ def document_detail(document_id):
                     m.status,
                     m.event_date,
                     LEFT(m.memory_text, 220) AS preview
-                FROM structured_memories m
+                FROM legacy30_memories m
                 JOIN profiles p ON p.id = m.profile_id
                 WHERE m.source_document_id = %s
                   AND m.profile_id = %s
@@ -208,9 +208,9 @@ def memory_detail(memory_id):
                     m.created_utc,
                     d.id AS document_id,
                     d.title AS document_title
-                FROM structured_memories m
+                FROM legacy30_memories m
                 JOIN profiles p ON p.id = m.profile_id
-                LEFT JOIN knowledge_documents d
+                LEFT JOIN legacy30_documents d
                     ON d.id = m.source_document_id
                    AND d.profile_id = m.profile_id
                 WHERE m.id = %s

@@ -95,6 +95,10 @@ app.register_blueprint(voice_journal_bp)
 from journal_routes import journal_bp
 
 app.register_blueprint(journal_bp)
+from recall_routes import recall_bp
+app.register_blueprint(recall_bp)
+app.config["SESSION_COOKIE_NAME"]="legacy30_local_test"
+app.config["REMEMBER_COOKIE_NAME"]="legacy30_local_remember"
 
 from philosopher_journal_routes import philosopher_journal_bp
 app.register_blueprint(philosopher_journal_bp)
@@ -1950,10 +1954,9 @@ def guidance():
 
         try:
 
-            profile = update_core_summary(
-                profile,
-                force=False,
-            )
+            from recall_store import current as current_recall
+            if not current_recall(current_user.id,record["id"]):
+                profile = update_core_summary(profile,force=False)
 
             generated = generate_guidance_response(
                 profile=profile,
@@ -2307,6 +2310,6 @@ if __name__ == "__main__":
 
     app.run(
         host="127.0.0.1",
-        port=5000,
+        port=5030,
         debug=False,
     )

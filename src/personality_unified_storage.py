@@ -223,11 +223,11 @@ def load_unified_personality(
                 a.memory_id,
                 a.source_hash,
                 m.source_chunk_id
-            FROM personality_trait_evidence e
-            JOIN personality_memory_assessments a
+            FROM legacy30_traits e
+            JOIN legacy30_assessments a
                 ON a.id = e.assessment_id
                AND a.profile_id = e.profile_id
-            JOIN structured_memories m
+            JOIN legacy30_memories m
                 ON m.id = a.memory_id
                AND m.profile_id = a.profile_id
             WHERE e.profile_id = %s

@@ -86,8 +86,8 @@ def load_document_chunks(
                     c.chunk_text,
                     d.title,
                     d.id AS document_id
-                FROM knowledge_chunks c
-                JOIN knowledge_documents d
+                FROM legacy30_chunks c
+                JOIN legacy30_documents d
                     ON d.id = c.document_id
                 WHERE d.id = %s
                   AND d.profile_id = %s
@@ -110,7 +110,7 @@ def find_document(profile_id, title):
             cursor.execute(
                 """
                 SELECT id, title
-                FROM knowledge_documents
+                FROM legacy30_documents
                 WHERE profile_id = %s
                   AND title = %s
                 ORDER BY created_utc DESC
@@ -330,8 +330,8 @@ def verify_extraction_source(
                 SELECT 1 FROM journal_philosophy_guides g
                 WHERE g.journal_id = d.metadata->>'journal_id'
             ) ELSE FALSE END AS philosopher_journal
-        FROM knowledge_documents d
-        JOIN knowledge_chunks c
+        FROM legacy30_documents d
+        JOIN legacy30_chunks c
             ON c.document_id = d.id
         WHERE d.id = %s
           AND d.profile_id = %s
@@ -406,8 +406,8 @@ def extract_written_journal_memories(
             cursor.execute(
                 """
                 SELECT COUNT(*) AS total
-                FROM knowledge_chunks c
-                JOIN knowledge_documents d
+                FROM legacy30_chunks c
+                JOIN legacy30_documents d
                     ON d.id = c.document_id
                 WHERE d.id = %s
                   AND d.profile_id = %s
@@ -499,7 +499,7 @@ def save_proposals(
             cursor.execute(
                 """
                 SELECT memory_text
-                FROM structured_memories
+                FROM legacy30_memories
                 WHERE profile_id = %s
                   AND source_chunk_id = %s
                 """,

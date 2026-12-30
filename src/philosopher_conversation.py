@@ -59,13 +59,16 @@ def _remote_allowed(cur, owner_id, profile_id, entry_id):
     """
     cur.execute(
         """SELECT p.profile_data->'consent' AS consent,e.ai_preference,j.ai_default_enabled
-           FROM journal_entries e JOIN journals j ON j.id=e.journal_id
+           FROM legacy30_entries e JOIN journals j ON j.id=e.journal_id
            JOIN profiles p ON p.id=j.profile_id
            WHERE e.id=%s AND p.id=%s AND p.owner_id=%s""",
         (entry_id, profile_id, owner_id),
     )
     row = cur.fetchone()
     if not row:
+        return False
+    from recall_store import load
+    if entry_id in load(cur,owner_id,profile_id).entries:
         return False
     consent = row["consent"]
     return (
@@ -167,7 +170,7 @@ def reserve_turn(conn, owner_id, profile_id, entry_id, expected_sequence, text,
         prior = cur.fetchone()
         if prior is not None:
             cur.execute(
-                """SELECT content FROM journal_philosophy_turns
+                """SELECT content FROM legacy30_turns
                    WHERE entry_id=%s AND sequence=%s AND role='user'""",
                 (entry_id, prior["answer_sequence"]),
             )
@@ -178,6 +181,10 @@ def reserve_turn(conn, owner_id, profile_id, entry_id, expected_sequence, text,
         _require_draft(entry)
         if session["state"] != "open":
             raise JournalStateError("Conversation is closed.")
+        from recall_store import load as recall_load
+        policy=recall_load(cur,owner_id,profile_id)
+        if entry_id in policy.entries or policy.rules.hit(text):
+            raise PermissionError("AI recall is off for this entry or topic. Use guided writing instead. No credit spent.")
         if not _remote_allowed(cur, owner_id, profile_id, entry_id):
             raise PermissionError("Remote AI processing is not authorized for this journal.")
         if not _approved(cur, session["philosopher_id"], lock=True)["framework"].strip():
@@ -190,7 +197,7 @@ def reserve_turn(conn, owner_id, profile_id, entry_id, expected_sequence, text,
         if cur.fetchone() is not None:
             raise JournalStateError("Another reply is already pending.")
         cur.execute(
-            """SELECT sequence,role,mode,content FROM journal_philosophy_turns
+            """SELECT sequence,role,mode,content FROM legacy30_turns
                WHERE entry_id=%s ORDER BY sequence DESC LIMIT 1""",
             (entry_id,),
         )
@@ -861,11 +868,11 @@ def _conversation_scope(messages):
 _MEMORY_SQL = """
         SELECT m.id, m.memory_text, m.event_date, m.source_document_id,
                m.source_chunk_id, m.interpretation_type
-          FROM structured_memories m
+          FROM legacy30_memories m
           JOIN profiles p ON p.id=m.profile_id
-          JOIN knowledge_documents d ON d.id=m.source_document_id AND d.profile_id=p.id
-          JOIN knowledge_chunks c ON c.id=m.source_chunk_id AND c.document_id=d.id
-          LEFT JOIN journal_entries e ON e.document_id=d.id
+          JOIN legacy30_documents d ON d.id=m.source_document_id AND d.profile_id=p.id
+          JOIN legacy30_chunks c ON c.id=m.source_chunk_id AND c.document_id=d.id
+          LEFT JOIN legacy30_entries e ON e.document_id=d.id
           LEFT JOIN journals j ON j.id=e.journal_id AND j.profile_id=p.id
           LEFT JOIN voice_journals v ON v.document_id=d.id
          WHERE p.id=%s AND p.owner_id=%s AND m.status = 'approved'
@@ -895,15 +902,19 @@ def _memory_rows(connection_factory, owner_id, profile_id, ids=None):
         from database import database_connection as connection_factory
     with connection_factory() as conn:
         with conn.cursor(row_factory=dict_row) as cur:
+            from recall_store import load
+            deny=load(cur,owner_id,profile_id)
+            allowed_sql=_MEMORY_SQL+" AND NOT (m.id=ANY(%s::text[])) AND NOT (d.id=ANY(%s::text[]))"
+            args=(profile_id,owner_id,list(deny.memories),list(deny.documents))
             if ids is None:
-                cur.execute(_MEMORY_SQL + " ORDER BY m.created_utc, m.id", (profile_id, owner_id))
+                cur.execute(allowed_sql + " ORDER BY m.created_utc, m.id", args)
                 return cur.fetchall()
             # Batch SQL bind parameters only. Every used source is rechecked.
             rows = []
             for offset in range(0, len(ids), 500):
                 part = ids[offset:offset + 500]
-                sql = _MEMORY_SQL + " AND m.id IN (" + ",".join(["%s"] * len(part)) + ")"
-                cur.execute(sql, (profile_id, owner_id, *part))
+                sql = allowed_sql + " AND m.id IN (" + ",".join(["%s"] * len(part)) + ")"
+                cur.execute(sql, (*args, *part))
                 rows.extend(cur.fetchall())
             return rows
 
@@ -1401,7 +1412,7 @@ def claim_turn(conn, owner_id, profile_id, entry_id, job_id):
             if not figure["framework"].strip():
                 raise CatalogUnavailable("Reviewed framework is unavailable.")
             cur.execute(
-                """SELECT sequence,role,content FROM journal_philosophy_turns
+                """SELECT sequence,role,content FROM legacy30_turns
                    WHERE entry_id=%s ORDER BY sequence DESC LIMIT %s""",
                 (entry_id, MAX_HISTORY_TURNS),
             )
@@ -1410,12 +1421,19 @@ def claim_turn(conn, owner_id, profile_id, entry_id, job_id):
                 raise JournalStateError("Conversation changed.")
             entry_size = len(recent)
             remaining = MAX_HISTORY_TURNS - entry_size
-            if remaining > 0:
+            from recall_store import load
+            scope_mask=load(cur,owner_id,profile_id)
+            if scope_mask:
+                # Older guide messages can contain quotations from a newly
+                # withheld source, even within the same ongoing conversation.
+                recent = recent[-1:]
+                entry_size = len(recent)
+            if remaining > 0 and not scope_mask:
                 cur.execute(
                     """SELECT t.sequence,t.role,t.content
-                       FROM journal_philosophy_turns t
+                       FROM legacy30_turns t
                        JOIN journal_philosophy_conversations c ON c.entry_id=t.entry_id
-                       JOIN journal_entries e ON e.id=c.entry_id
+                       JOIN legacy30_entries e ON e.id=c.entry_id
                        JOIN journals j ON j.id=e.journal_id
                        JOIN journal_philosophy_conversations current_conversation ON current_conversation.entry_id=%s
                        WHERE e.journal_id=%s AND c.entry_id<>%s
@@ -1438,11 +1456,11 @@ def claim_turn(conn, owner_id, profile_id, entry_id, job_id):
             (job["id"],),
         )
         return {"job": _public_job(cur.fetchone()), "messages": messages,
-                "entry_size": entry_size,
+                "entry_size": entry_size,"recall_revision":scope_mask.rules.revision,
                 "figure": (figure["id"], figure["display_name"]), "language": session["language"]}
 
 
-def finish_turn(conn, owner_id, profile_id, entry_id, job_id, reply=None):
+def finish_turn(conn, owner_id, profile_id, entry_id, job_id, reply=None, *, recall_revision=None):
     """Accept only a claimed response. Never save a reply after revoked access."""
     valid = isinstance(reply, str) and 1 <= len(reply.strip()) <= MAX_REPLY_CHARS
     with conn.transaction(), conn.cursor(row_factory=dict_row) as cur:
@@ -1451,6 +1469,9 @@ def finish_turn(conn, owner_id, profile_id, entry_id, job_id, reply=None):
         # its accounting record is retained for later reconciliation.
         try:
             _lock_owner_profile(cur, owner_id, profile_id)
+            if recall_revision is not None:
+                from recall_store import read
+                valid = valid and read(cur,owner_id,profile_id).revision == recall_revision
             entry = _owned_entry(cur, owner_id, profile_id, entry_id, lock=True)
         except PermissionError:
             cur.execute(
@@ -1475,7 +1496,7 @@ def finish_turn(conn, owner_id, profile_id, entry_id, job_id, reply=None):
         except (JournalStateError, CatalogUnavailable):
             pass
         cur.execute(
-            """SELECT sequence,role FROM journal_philosophy_turns
+            """SELECT sequence,role FROM legacy30_turns
                WHERE entry_id=%s ORDER BY sequence DESC LIMIT 1""",
             (entry_id,),
         )
@@ -1798,6 +1819,8 @@ def execute_turn(connection_factory, owner_id, profile_id, entry_id, job_id, *,
         sources_used = {}
 
         def check_sources():
+            from recall_store import assert_current
+            assert_current(owner_id,profile_id,claim["recall_revision"])
             if sources_used:
                 rows = _memory_rows(connection_factory, owner_id, profile_id, tuple(sources_used))
                 if {row["id"]: _memory_source(row) for row in rows} != sources_used:
@@ -1836,7 +1859,7 @@ def execute_turn(connection_factory, owner_id, profile_id, entry_id, job_id, *,
                        type(error).__name__, reason, line)
         reply = None
     with connection_factory() as conn:
-        return finish_turn(conn, owner_id, profile_id, entry_id, job_id, reply)
+        return finish_turn(conn, owner_id, profile_id, entry_id, job_id, reply, recall_revision=claim["recall_revision"])
 
 
 def send_paid_turn(connection_factory, owner_id, profile_id, entry_id,

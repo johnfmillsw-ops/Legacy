@@ -245,6 +245,7 @@ document.addEventListener("DOMContentLoaded", () => {
             if (version !== requestVersion) return;
 
             const memory = result.memory;
+            if(window.LegacyRecall) dialogRelated.append(window.LegacyRecall.button("memory",id));
 
             dialogTitle.textContent =
                 humanize(memory.category);
@@ -425,6 +426,7 @@ document.addEventListener("DOMContentLoaded", () => {
                 )
             );
 
+            if(window.LegacyRecall)card.append(window.LegacyRecall.button("memory",record.id));
             memoriesContainer.append(card);
         }
     }

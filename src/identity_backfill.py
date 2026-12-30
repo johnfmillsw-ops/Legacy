@@ -36,8 +36,8 @@ def pending_documents(profile_id, owner_id):
                     d.id,
                     d.title,
                     COUNT(c.id) AS pending_chunks
-                FROM knowledge_documents d
-                JOIN knowledge_chunks c
+                FROM legacy30_documents d
+                JOIN legacy30_chunks c
                     ON c.document_id = d.id
                 LEFT JOIN memory_extraction_progress p
                     ON p.chunk_id = c.id
@@ -58,7 +58,7 @@ def pending_documents(profile_id, owner_id):
                       ) <> 'written_journal'
                       OR EXISTS (
                           SELECT 1
-                          FROM journal_entries e
+                          FROM legacy30_entries e
                           JOIN journals j
                               ON j.id = e.journal_id
                           WHERE e.document_id = d.id

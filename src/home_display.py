@@ -69,7 +69,7 @@ def _read_home_journal(profile_id, owner_id, include_philosopher):
                 FROM latest_journal j
                 LEFT JOIN LATERAL (
                     SELECT title, status
-                    FROM journal_entries
+                    FROM legacy30_entries
                     WHERE journal_id = j.id
                     ORDER BY updated_utc DESC
                     LIMIT 1

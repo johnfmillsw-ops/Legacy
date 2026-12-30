@@ -73,7 +73,7 @@ def load_transcripts(cur, profile_id, owner_id, entry_ids):
     cur.execute("""
         SELECT e.id, e.content, e.status, e.allow_ai_processing,
                g.journal_id AS philosopher_journal, c.state, c.mode
-        FROM journal_entries e
+        FROM legacy30_entries e
         JOIN journals j ON j.id = e.journal_id
         JOIN profiles p ON p.id = j.profile_id
         LEFT JOIN journal_philosophy_guides g ON g.journal_id = j.id
@@ -95,7 +95,7 @@ def load_transcripts(cur, profile_id, owner_id, entry_ids):
     if contextual:
         cur.execute("""
             SELECT entry_id, sequence, role, source, mode, content
-            FROM journal_philosophy_turns
+            FROM legacy30_turns
             WHERE entry_id = ANY(%s)
             ORDER BY entry_id, sequence
         """, (list(contextual),))
@@ -271,7 +271,7 @@ def attach_memory_contexts(cur, profile_id, owner_id, memories):
     ids = sorted({m["source_chunk_id"] for m in eligible})
     cur.execute("""
         SELECT c.id, c.document_id, c.chunk_index, c.chunk_text
-        FROM knowledge_chunks c JOIN knowledge_documents d ON d.id = c.document_id
+        FROM legacy30_chunks c JOIN legacy30_documents d ON d.id = c.document_id
         WHERE d.profile_id = %s AND c.id = ANY(%s)
     """, (profile_id, ids))
     chunks = {r["id"]: r for r in cur.fetchall()}

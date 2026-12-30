@@ -181,6 +181,11 @@ def build_discover_intelligence(profile_id, owner_id):
         ),
     }
 
+    from recall_store import current
+    if current(owner_id,profile_id):
+        # Previously generated narrative inputs may mention a blocked event.
+        context["unavailable"]["recall"]="Access restricted"
+        return context
     for name, loader in loaders.items():
 
         try:

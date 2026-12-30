@@ -63,7 +63,7 @@ def load_indexing_source(
             e.document_id,
             e.updated_utc,
             j.title AS journal_title
-        FROM journal_entries e
+        FROM legacy30_entries e
         JOIN journals j
             ON j.id = e.journal_id
         JOIN profiles p
@@ -110,7 +110,7 @@ def verify_indexed_document(
             id,
             metadata,
             original_text
-        FROM knowledge_documents
+        FROM legacy30_documents
         WHERE id = %s
           AND profile_id = %s
         """,
@@ -547,7 +547,7 @@ def list_pending_journal_entries(
                 SELECT
                     e.id,
                     e.journal_id
-                FROM journal_entries e
+                FROM legacy30_entries e
                 JOIN journals j
                     ON j.id = e.journal_id
                 JOIN profiles p

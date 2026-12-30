@@ -92,8 +92,8 @@ def build_identity_portrait(profile_id, owner_id):
                         m.interpretation_type,
                         m.source_document_id,
                         d.title AS source_title
-                    FROM structured_memories m
-                    LEFT JOIN knowledge_documents d
+                    FROM legacy30_memories m
+                    LEFT JOIN legacy30_documents d
                         ON d.id = m.source_document_id
                         AND d.profile_id = m.profile_id
                     WHERE m.profile_id = %s
@@ -105,7 +105,7 @@ def build_identity_portrait(profile_id, owner_id):
                           ) <> 'written_journal'
                           OR EXISTS (
                               SELECT 1
-                              FROM journal_entries e
+                              FROM legacy30_entries e
                               JOIN journals j
                                 ON j.id = e.journal_id
                               WHERE e.document_id = d.id

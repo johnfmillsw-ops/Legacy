@@ -204,10 +204,13 @@ def prepare_friend_guidance_context(
 
     accounts = authorized_accounts()
 
-    personality = load_friend_personality_context(
-        viewer_id,
-        friend_id,
-    )
+    from recall_store import current as recall_current, trait_context
+    mask=recall_current(friend_id,accounts["owner_profile_id"])
+    if mask:
+        conversation_history=None
+        personality=trait_context(accounts["owner_profile_id"],friend_id)
+    else:
+        personality=load_friend_personality_context(viewer_id,friend_id)
 
     # Cognitive and personality models remain independent
     # architectural inputs to the same Guidance intelligence.
@@ -255,6 +258,7 @@ def prepare_friend_guidance_context(
     identity_context = personality
 
     return {
+        "_profile": accounts["owner_profile_id"], "_revision":mask.rules.revision, "_restricted":bool(mask),
         "subject_name": accounts["author"],
         "question": question,
         "baseline_principles": [],
@@ -291,6 +295,8 @@ def generate_friend_guidance_response(
         conversation_history=conversation_history,
     )
 
+    if context["_restricted"]:
+        conversation_history=None
     conversation_parts = []
 
     for exchange in (conversation_history or [])[-6:]:
@@ -322,6 +328,8 @@ def generate_friend_guidance_response(
         conversation_parts
     )
 
+    from recall_store import assert_current
+    assert_current(friend_id,context["_profile"],context["_revision"])
     answer = generate_guidance_llm(
         subject_name=context["subject_name"],
         question=context["question"],
@@ -335,6 +343,7 @@ def generate_friend_guidance_response(
         communication_perspective="first_person",
     )
 
+    assert_current(friend_id,context["_profile"],context["_revision"])
     if not isinstance(answer, str) or not answer.strip():
         raise RuntimeError(
             "Guidance returned an empty response."

@@ -79,10 +79,10 @@ def filter_saved_duplicates(cursor, profile_id, owner_id, document_id,
         SELECT m.memory_text, m.source_excerpt, m.category,
                m.interpretation_type, m.event_date, m.source_chunk_id,
                c.chunk_index, c.chunk_text, d.metadata
-        FROM structured_memories m
-        JOIN knowledge_chunks c
+        FROM legacy30_memories m
+        JOIN legacy30_chunks c
           ON c.id = m.source_chunk_id AND c.document_id = m.source_document_id
-        JOIN knowledge_documents d
+        JOIN legacy30_documents d
           ON d.id = m.source_document_id AND d.profile_id = m.profile_id
         WHERE m.profile_id = %s AND m.source_document_id = %s
     """, (profile_id, document_id))

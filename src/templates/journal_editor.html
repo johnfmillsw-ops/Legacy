@@ -185,21 +185,21 @@
         </main>
 
         <section class="editor-privacy">
+            <div class="lr-row"><button type="button" id="entryRecall" hidden></button>
+                <button type="button" id="editorBookRecall" hidden></button></div>
+            <label class="lr-check"><input type="checkbox" id="nextEditorRecall">Turn off recall for the next new entry</label>
+            <p class="lr-help">Off keeps the writing out of recall. Approved personality learning continues.</p>
 
             <div class="editor-privacy-heading">
 
                 <div>
-                    <h3>AI participation</h3>
+                    <h3>Personality learning</h3>
 
                     <p>
-                        Your writing is currently private
-                        and excluded from AI retrieval.
+                        Changes here can remove evidence from your personality profile.
                     </p>
                 </div>
 
-                <span class="editor-private-label">
-                    Private
-                </span>
 
             </div>
 
@@ -215,7 +215,7 @@
                         id="editorJournalPrivacy"
                     >
                         <option value="private">
-                            Private — exclude from AI
+                            Exclude from learning
                         </option>
 
                         <option value="include">
@@ -239,7 +239,7 @@
                         </option>
 
                         <option value="private">
-                            Keep this entry private
+                            Exclude this entry from learning
                         </option>
 
                         <option value="include">
@@ -252,9 +252,7 @@
             </div>
 
             <p class="editor-privacy-note">
-                AI participation controls will become
-                available once secure memory processing
-                is enabled.
+                Account consent still applies.
             </p>
 
         </section>

@@ -17,11 +17,8 @@ from dotenv import load_dotenv
 
 load_dotenv()
 
-DATABASE_URL = os.getenv(
-    "DATABASE_URL",
-    "dbname=legacy",
-)
-
+from recall_trial import connect_options, configure_trial_connection
+DATABASE_URL = connect_options()
 
 # --------------------------------------------------
 # Database connection
@@ -33,6 +30,7 @@ _pool = ConnectionPool(
         "row_factory": dict_row,
         "connect_timeout": 10,
     },
+    configure=configure_trial_connection,
     min_size=1,
     max_size=6,
     timeout=10,

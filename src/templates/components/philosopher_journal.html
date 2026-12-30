@@ -18,6 +18,7 @@
             <input id="philosopher-title" maxlength="200" required>
             <label class="philosopher-mode"><input type="radio" name="philosopher-mode" value="guided" checked><span><strong>Guided questions</strong><small>Reviewed questions · no credits</small></span></label>
             <label class="philosopher-mode"><input type="radio" name="philosopher-mode" value="conversational"><span><strong>Conversational journal</strong><small>One credit per generated reply</small></span></label>
+            <label class="lr-check"><input type="checkbox" id="philosopher-new-recall">Turn off recall and use free guided questions</label>
             <p id="philosopher-create-status" role="status"></p>
             <button type="submit" class="legacy-button legacy-button-primary" id="philosopher-create-submit" disabled>Create journal</button>
         </form>
@@ -39,6 +40,7 @@
                 <button type="button" id="philosopher-mode-conversational" class="legacy-button" aria-pressed="false">Conversation · 1 credit/reply</button>
             </div>
             <div id="philosopher-turns" aria-live="polite" class="philosopher-turns"></div>
+            <label class="lr-check" id="philosopher-draft-switch" hidden><input type="checkbox" id="philosopher-draft-recall">No recall for this entry</label>
             <div id="philosopher-thread-continue-wrap" class="philosopher-actions" style="padding:0 12px 12px" hidden>
                 <button type="button" id="philosopher-thread-continue" class="legacy-button legacy-button-primary">Continue conversation</button>
             </div>
@@ -70,7 +72,8 @@
         <div class="philosopher-human-text" id="philosopher-human-text"></div>
         <label class="philosopher-label" for="philosopher-entry-privacy">AI learning</label>
         <select id="philosopher-entry-privacy"><option value="inherit">Use journal setting</option><option value="private">Keep out of my AI model</option><option value="include">Include in my AI model</option></select>
-        <p class="legacy-muted">Only your writing is saved as the journal entry.</p>
+        <button type="button" id="philosopher-review-recall" hidden></button>
+        <p class="legacy-muted">Only your writing feeds the personality model. Recall settings are separate.</p>
         <div class="philosopher-actions"><button type="button" id="philosopher-review-back" class="legacy-button">Back</button><button type="submit" id="philosopher-publish" class="legacy-button legacy-button-primary">Save entry</button></div>
     </form>
 </dialog>

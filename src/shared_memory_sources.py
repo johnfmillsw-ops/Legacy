@@ -11,7 +11,7 @@ SOURCE_QUERIES = {
             m.created_utc AS recorded_date,
             m.source_document_id,
             m.source_chunk_id
-        FROM structured_memories m
+        FROM legacy30_memories m
         JOIN profiles p ON p.id = m.profile_id
         WHERE m.id = %s
           AND m.profile_id = %s
@@ -48,7 +48,7 @@ SOURCE_QUERIES = {
             NULL::text AS event_date,
             d.created_utc AS recorded_date,
             d.metadata
-        FROM knowledge_documents d
+        FROM legacy30_documents d
         JOIN profiles p ON p.id = d.profile_id
         WHERE d.id = %s
           AND d.profile_id = %s
@@ -64,7 +64,7 @@ SOURCE_QUERIES = {
             e.created_utc AS recorded_date,
             e.document_id,
             e.journal_id
-        FROM journal_entries e
+        FROM legacy30_entries e
         JOIN journals j ON j.id = e.journal_id
         JOIN profiles p ON p.id = j.profile_id
         WHERE e.id = %s
@@ -130,6 +130,10 @@ def resolve_memory_source(
         return None
 
     row = dict(row)
+    from recall_store import load
+    mask=load(cursor,owner_id,profile_id)
+    if mask.reject(source_type,source_id,row.get("source_document_id")) or mask.rules.hit(row.get("title"),row.get("content")):
+        return None
 
     # Derived documents must still have valid original sources.
     if source_type == "knowledge_document":
@@ -199,7 +203,7 @@ def resolve_memory_source(
 
             cursor.execute("""
                 SELECT id
-                FROM knowledge_chunks
+                FROM legacy30_chunks
                 WHERE id = %s
                   AND document_id = %s
             """, (chunk_id, document_id))
