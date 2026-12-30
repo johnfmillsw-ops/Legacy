@@ -162,16 +162,30 @@ when from this that why his how was were their give also are there can has did w
 could does for most more them they her into had him she its then than will whom""".split())
 
 
+@lru_cache(maxsize=16)
+def _public_index(article, titles):
+    # Only public article paragraphs and public link titles enter this cache.
+    # Build an inverted index once for repeated searches of the same text.
+    positions = {}
+    for i, paragraph in enumerate(article):
+        for word in set(_words(paragraph)):
+            positions.setdefault(word, []).append(i)
+    linked = frozenset(word for title in titles for word in _words(title))
+    return positions, linked
+
+
 def _match(article, name, focus, titles=()):
     """Private text selects public words and extracts locally. It never supplies them."""
     wanted = set(_words(focus)) - _STOP - set(_words(name))
-    scored = []
-    public = {word for title in titles for word in _words(title) if word in wanted}
-    for i, paragraph in enumerate(article):
-        matches = {word for word in _words(paragraph) if word in wanted}
-        public.update(matches)
-        if matches:
-            scored.append((len(matches), -i, paragraph))
+    positions, linked = _public_index(tuple(article), tuple(titles))
+    public = wanted.intersection(linked)
+    counts = {}
+    for word in wanted:
+        if word in positions:
+            public.add(word)
+            for i in positions[word]:
+                counts[i] = counts.get(i, 0) + 1
+    scored = [(count, -i, article[i]) for i, count in counts.items()]
     # Stable public order, no private word order, identifiers, URLs or phrases.
     terms = tuple(sorted(public, key=lambda w: (-len(w), w))[:10])
     passages = []

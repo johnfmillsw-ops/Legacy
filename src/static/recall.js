@@ -124,6 +124,11 @@
                 still?"Manual block removed. A broader restriction still applies.":"Manual block removed. Other restrictions still apply.";
             announce(msg);
             if(still&&!block&&!panel.open)window.alert(msg);
+            try {
+                const channel = new BroadcastChannel("legacy-discover-refresh");
+                channel.postMessage("recall");
+                channel.close();
+            } catch (_) { /* Background tabs also recheck when restored. */ }
             document.dispatchEvent(new CustomEvent("legacy:recall-changed"));
             return true;
         }catch(error){

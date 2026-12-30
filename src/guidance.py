@@ -8,6 +8,7 @@ from datetime import datetime, timezone
 from typing import Any, Dict, List, Tuple
 
 from database import database_connection
+from page_performance import ai_turn, timed_call
 from llm import generate_guidance_llm
 from retrieval import search_knowledge
 
@@ -145,6 +146,36 @@ def retrieve_document_evidence(
     return evidence
 
 
+def _rank_memories(rows, query_tokens):
+    scored = []
+
+    for memory in rows:
+        memory_tokens = set(
+            tokenize(memory["memory_text"])
+        )
+
+        category_tokens = set(
+            tokenize(
+                memory["category"].replace("_", " ")
+            )
+        )
+
+        score = (
+            2 * len(query_tokens & memory_tokens)
+            + len(query_tokens & category_tokens)
+        )
+
+        if score > 0:
+            scored.append((score, memory))
+
+    scored.sort(
+        key=lambda item: item[0],
+        reverse=True,
+    )
+
+    return scored
+
+
 def retrieve_approved_memories(
     profile_id: str,
     owner_id: str,
@@ -172,23 +203,29 @@ def retrieve_approved_memories(
 
     with database_connection() as connection:
         with connection.cursor() as cursor:
+            # Rank and hydrate within a single read-only snapshot. The final
+            # recall revision guard still runs before calling the provider.
+            cursor.execute("SET TRANSACTION ISOLATION LEVEL REPEATABLE READ, READ ONLY")
             from recall_store import load
             block = load(cursor,owner_id,profile_id)
             cursor.execute(
                 """
+                WITH owned AS MATERIALIZED (
+                    SELECT id, profile_data @>
+                        '{"consent":{"has_consent":true,"allow_remote_processing":true}}'::jsonb AS journal_ok
+                    FROM profiles WHERE id=%s AND owner_id=%s
+                )
                 SELECT
                     m.id,
                     m.category,
                     m.memory_text,
-                    m.source_excerpt,
                     m.interpretation_type,
                     m.event_date,
                     m.source_document_id,
                     m.source_chunk_id,
-                    d.title AS document_title,
                     c.chunk_index AS chunk_index
                 FROM legacy30_memories m
-                JOIN profiles p
+                JOIN owned p
                     ON p.id = m.profile_id
                 LEFT JOIN legacy30_documents d
                     ON d.id = m.source_document_id
@@ -196,9 +233,7 @@ def retrieve_approved_memories(
                 LEFT JOIN legacy30_chunks c
                     ON c.id = m.source_chunk_id
                    AND c.document_id = d.id
-                WHERE m.profile_id = %s
-                  AND p.owner_id = %s
-                  AND m.status = 'approved'
+                WHERE m.status = 'approved'
                   AND NOT (m.id=ANY(%s::text[]))
                   AND (m.source_document_id IS NULL OR NOT (m.source_document_id=ANY(%s::text[])))
 
@@ -239,11 +274,7 @@ def retrieve_approved_memories(
                                 )
                             )
 
-                            AND p.profile_data @>
-                                '{"consent":{
-                                    "has_consent":true,
-                                    "allow_remote_processing":true
-                                }}'::jsonb
+                            AND p.journal_ok
                       )
                   )
                 ORDER BY m.updated_utc DESC, m.id
@@ -258,35 +289,25 @@ def retrieve_approved_memories(
 
             rows = cursor.fetchall()
 
-    scored = []
-
-    for memory in rows:
-        memory_tokens = set(
-            tokenize(memory["memory_text"])
-        )
-
-        category_tokens = set(
-            tokenize(
-                memory["category"].replace("_", " ")
-            )
-        )
-
-        score = (
-            2 * len(query_tokens & memory_tokens)
-            + len(query_tokens & category_tokens)
-        )
-
-        if score > 0:
-            scored.append((score, memory))
-
-    scored.sort(
-        key=lambda item: item[0],
-        reverse=True,
-    )
+            scored = _rank_memories(rows, query_tokens)[:limit]
+            if scored:
+                # Only final matches need the encrypted quotation and title.
+                cursor.execute("""
+                    SELECT m.id, m.source_excerpt, d.title AS document_title
+                    FROM legacy30_memories m
+                    JOIN profiles p ON p.id=m.profile_id
+                    LEFT JOIN legacy30_documents d
+                        ON d.id=m.source_document_id AND d.profile_id=m.profile_id
+                    WHERE m.profile_id=%s AND p.owner_id=%s
+                      AND m.status='approved' AND m.id=ANY(%s::text[])
+                """, (profile_id, owner_id, [row["id"] for _, row in scored]))
+                details = {row["id"]: row for row in cursor.fetchall()}
+                for _, memory in scored:
+                    memory.update(details[memory["id"]])
 
     evidence = []
 
-    for score, memory in scored[:limit]:
+    for score, memory in scored:
         document_title = (
             memory["document_title"]
             or "Original source"
@@ -359,6 +380,7 @@ def retrieve_approved_memories(
     return evidence
 
 
+@ai_turn("guidance")
 def generate_guidance_response(
     profile: Dict[str, Any],
     question: str,
@@ -407,14 +429,16 @@ def generate_guidance_response(
     approved_memories = []
 
     if profile_id and owner_id:
-        document_evidence = retrieve_document_evidence(
+        document_evidence = timed_call(
+            "documents", retrieve_document_evidence,
             profile_id=profile_id,
             owner_id=owner_id,
             question=retrieval_question,
             limit=5,
         )
 
-        approved_memories = retrieve_approved_memories(
+        approved_memories = timed_call(
+            "memories", retrieve_approved_memories,
             profile_id=profile_id,
             owner_id=owner_id,
             question=retrieval_question,
@@ -474,9 +498,11 @@ def generate_guidance_response(
             )
 
             if recall:
-                personality_text = trait_context(profile_id,owner_id)
+                personality_text = timed_call("personality", trait_context, profile_id, owner_id)
             else:
-                personality_text = format_personality_context(build_personality_view(profile_id,owner_id))
+                personality_text = format_personality_context(
+                    timed_call("personality", build_personality_view, profile_id, owner_id)
+                )
 
         action_handler = None
 
@@ -553,7 +579,8 @@ def generate_guidance_response(
 
         if recall is not None:
             assert_current(owner_id,profile_id,recall.rules.revision)
-        response_text = generate_guidance_llm(
+        response_text = timed_call(
+            "model", generate_guidance_llm,
             subject_name=subject,
             question=question,
             baseline_principles=principles,

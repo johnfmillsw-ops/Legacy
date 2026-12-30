@@ -14,6 +14,7 @@ from uuid import uuid4
 from psycopg.rows import dict_row
 from psycopg.pq import TransactionStatus
 
+from page_performance import ai_turn, timed_call
 from philosopher_catalog import CatalogUnavailable, _approved
 from philosopher_research import HISTORY_TOOL, HistoryRequest, historical_context
 from philosopher_journals import (
@@ -866,19 +867,24 @@ def _conversation_scope(messages):
 # Read only approved facts with a live source, including written and voice
 # journals. The database returns the full eligible set regardless of age.
 _MEMORY_SQL = """
-        SELECT m.id, m.memory_text, m.event_date, m.source_document_id,
-               m.source_chunk_id, m.interpretation_type
-          FROM legacy30_memories m
-          JOIN profiles p ON p.id=m.profile_id
+        WITH owned AS MATERIALIZED (
+            SELECT id, profile_data->'consent' AS consent
+            FROM profiles WHERE id=%s AND owner_id=%s
+        )
+        SELECT m.id, m.event_date, m.source_document_id, m.source_chunk_id,
+               m.interpretation_type,
+               {version} AS source_version{text_field}
+          FROM {memories} m
+          JOIN owned p ON p.id=m.profile_id
           JOIN legacy30_documents d ON d.id=m.source_document_id AND d.profile_id=p.id
           JOIN legacy30_chunks c ON c.id=m.source_chunk_id AND c.document_id=d.id
           LEFT JOIN legacy30_entries e ON e.document_id=d.id
           LEFT JOIN journals j ON j.id=e.journal_id AND j.profile_id=p.id
           LEFT JOIN voice_journals v ON v.document_id=d.id
-         WHERE p.id=%s AND p.owner_id=%s AND m.status = 'approved'
+         WHERE m.status = 'approved'
            AND m.interpretation_type IN ('explicit', 'inferred') AND d.source_type <> 'ai_generated'
-           AND p.profile_data->'consent'->'has_consent' = 'true'::jsonb
-           AND p.profile_data->'consent'->'allow_remote_processing' = 'true'::jsonb
+           AND p.consent->'has_consent' = 'true'::jsonb
+           AND p.consent->'allow_remote_processing' = 'true'::jsonb
            AND CASE WHEN e.id IS NOT NULL OR d.metadata->>'origin'='written_journal'
                          OR d.metadata->>'ingestion_method'='written_journal'
                          OR d.metadata->>'journal_entry_id' IS NOT NULL
@@ -897,14 +903,23 @@ _MEMORY_SQL = """
 """
 
 
-def _memory_rows(connection_factory, owner_id, profile_id, ids=None):
+def _memory_rows(connection_factory, owner_id, profile_id, ids=None, *, versions_only=False):
     if connection_factory is None:
         from database import database_connection as connection_factory
     with connection_factory() as conn:
         with conn.cursor(row_factory=dict_row) as cur:
             from recall_store import load
             deny=load(cur,owner_id,profile_id)
-            allowed_sql=_MEMORY_SQL+" AND NOT (m.id=ANY(%s::text[])) AND NOT (d.id=ANY(%s::text[]))"
+            # Both paths use the same authorization predicates and current
+            # recall rules. The normal text always comes from the encrypted view.
+            allowed_sql = _MEMORY_SQL.format(
+                memories="structured_memories" if versions_only else "legacy30_memories",
+                version="m.xmin::text || ':' || m.ctid::text" if versions_only else (
+                    "(SELECT b.xmin::text || ':' || b.ctid::text FROM structured_memories b "
+                    "WHERE b.id=m.id AND b.profile_id=m.profile_id)"
+                ),
+                text_field="" if versions_only else ", m.memory_text",
+            ) + " AND NOT (m.id=ANY(%s::text[])) AND NOT (d.id=ANY(%s::text[]))"
             args=(profile_id,owner_id,list(deny.memories),list(deny.documents))
             if ids is None:
                 cur.execute(allowed_sql + " ORDER BY m.created_utc, m.id", args)
@@ -922,6 +937,25 @@ def _memory_rows(connection_factory, owner_id, profile_id, ids=None):
 def _memory_source(row):
     return (row["source_document_id"], row["source_chunk_id"], row["memory_text"],
             row["event_date"], row["interpretation_type"])
+
+
+def _check_memory_sources(connection_factory, owner_id, profile_id, used):
+    """Keep checks live across every model call without repeatedly unsealing text."""
+    rows = _memory_rows(connection_factory, owner_id, profile_id, tuple(used), versions_only=True)
+    versions = {row["id"]: row["source_version"] for row in rows}
+    if versions.keys() != used.keys():
+        raise PermissionError("Personal context changed.")
+    # A rewrite or maintenance operation may change PostgreSQL row versions
+    # without changing content. Re-read just those rows and perform the original
+    # exact comparison, including provenance, dates and interpretation type.
+    changed = tuple(key for key, version in versions.items()
+                    if not version or version != used[key][0])
+    if changed:
+        reread = _memory_rows(connection_factory, owner_id, profile_id, changed)
+        if {row["id"]: _memory_source(row) for row in reread} != {
+            key: used[key][1] for key in changed
+        }:
+            raise PermissionError("Personal context changed.")
 
 
 def _safe_memory_text(value):
@@ -973,7 +1007,7 @@ def _collect_memories(pairs, sources_used, *, incidental=False):
         items.append(item)
         seen.add(key)
         if row is not None and sources_used is not None:
-            sources_used[row["id"]] = _memory_source(row)
+            sources_used[row["id"]] = (row.get("source_version"), _memory_source(row))
     return items
 
 
@@ -1029,7 +1063,7 @@ def _review_memories(items, question, recheck):
             {"role": "user", "content": _memory_json(task)},
         ]
         try:
-            order = json.loads(_provider_reply(prompt, planning=False))
+            order = json.loads(timed_call("review", _provider_reply, prompt, planning=False))
         except _ReplyError as error:
             if error.reason not in _ReplyError.CORRECTABLE:
                 raise
@@ -1278,12 +1312,12 @@ def _prepare_reply_messages(connection_factory, owner_id, profile_id, entry_id, 
         if portrait or all_memories:
             if not portrait:
                 window = _conversation_window(messages)
-            context = _portrait_memories(connection_factory, owner_id, profile_id, sources_used,
-                                         question=latest)
+            context = timed_call("retrieval", _portrait_memories, connection_factory,
+                                 owner_id, profile_id, sources_used, question=latest)
         else:
             window = _conversation_window(messages)
-            context = [] if history_only or local_only else _personal_context(
-                owner_id, profile_id, window, connection_factory=connection_factory,
+            context = [] if history_only or local_only else timed_call(
+                "retrieval", _personal_context, owner_id, profile_id, window, connection_factory=connection_factory,
                 sources_used=sources_used,
             )
     except PermissionError:
@@ -1705,7 +1739,8 @@ def _dialogue_reply(messages, figure, language, recheck, *, mode=None):
     if comparison:
         # A public life overview is independent of the writer. Only the catalog
         # identity and fixed subjects go to research, never the private dialogue.
-        history = historical_context(figure, HistoryRequest(("life", "change", "achievements"), ""))
+        history = timed_call("history", historical_context, figure,
+                             HistoryRequest(("life", "change", "achievements"), ""))
         recheck()
         messages = _with_history(messages, history)
 
@@ -1713,13 +1748,13 @@ def _dialogue_reply(messages, figure, language, recheck, *, mode=None):
         # Only an unanswered planning request can still ask for history.
         # A revision after research reuses the same notes, with tools off.
         nonlocal messages, planning
-        draft = _provider_reply(messages, planning=planning, **options)
+        draft = timed_call("model", _provider_reply, messages, planning=planning, **options)
         planning = False
         if isinstance(draft, HistoryRequest):
             recheck()
-            messages = _with_history(messages, historical_context(figure, draft))
+            messages = _with_history(messages, timed_call("history", historical_context, figure, draft))
             recheck()
-            draft = _provider_reply(messages)
+            draft = timed_call("model", _provider_reply, messages)
         return draft
 
     def advice_fallback(draft):
@@ -1796,6 +1831,7 @@ def _dialogue_reply(messages, figure, language, recheck, *, mode=None):
     return second
 
 
+@ai_turn("philosopher")
 def execute_turn(connection_factory, owner_id, profile_id, entry_id, job_id, *,
                  test_provider=None):
     """Require a fresh, transaction-committing connection context each time.
@@ -1822,9 +1858,8 @@ def execute_turn(connection_factory, owner_id, profile_id, entry_id, job_id, *,
             from recall_store import assert_current
             assert_current(owner_id,profile_id,claim["recall_revision"])
             if sources_used:
-                rows = _memory_rows(connection_factory, owner_id, profile_id, tuple(sources_used))
-                if {row["id"]: _memory_source(row) for row in rows} != sources_used:
-                    raise PermissionError("Personal context changed.")
+                timed_call("source_check", _check_memory_sources, connection_factory,
+                           owner_id, profile_id, sources_used)
 
         def recheck():
             check_sources()

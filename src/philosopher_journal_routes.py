@@ -102,9 +102,16 @@ def _identity():
     return owner_id, profile_id
 
 
+def _check_owner(cur, owner_id, profile_id):
+    # Read-only catalog, shelf and image requests only consume ownership.
+    # Avoid unpacking the large profile JSON for each visible portrait.
+    cur.execute("SELECT 1 FROM profiles WHERE id=%s AND owner_id=%s", (profile_id, owner_id))
+    if cur.fetchone() is None:
+        raise PermissionError("Profile access denied.")
+
+
 def _profile(cur, owner_id, profile_id, writing=False, lock=False):
-    # Same authenticated profile ownership and master journal consent, without
-    # retrieving the entire personality/profile document for navigation.
+    # The thread opener and all writing operations need current consent.
     cur.execute(
         """SELECT id, display_name, profile_data->'consent'->'has_consent' AS has_consent
            FROM profiles WHERE id=%s AND owner_id=%s"""
@@ -183,7 +190,7 @@ def catalog():
     asset_key("questions", language)
     with database_connection() as conn:
         with conn.cursor(row_factory=dict_row) as cur:
-            _profile(cur, owner_id, profile_id)
+            _check_owner(cur, owner_id, profile_id)
             figures = selectable_figures(cur, language)
     return _ok(figures=figures, language=language,
                paid_enabled=os.environ.get("LEGACY_PHILOSOPHER_PAID_ENABLED", "").lower()=="true")
@@ -195,7 +202,7 @@ def books():
     owner_id, profile_id = _identity()
     with database_connection() as conn:
         with conn.cursor(row_factory=dict_row) as cur:
-            _profile(cur, owner_id, profile_id)
+            _check_owner(cur, owner_id, profile_id)
             cur.execute(
                 """SELECT j.id,j.title,j.subtitle,j.created_utc,j.updated_utc,
                           g.philosopher_id,g.mode,g.language,p.display_name AS philosopher_name,
@@ -275,7 +282,7 @@ def portrait(philosopher_id):
         return _error("Portrait unavailable.", 404)
     with database_connection() as conn:
         with conn.cursor(row_factory=dict_row) as cur:
-            _profile(cur, owner_id, profile_id)
+            _check_owner(cur, owner_id, profile_id)
             cur.execute(
                 """SELECT a.portrait_data, a.mime_type, a.sha256, a.byte_size
                    FROM philosopher_assets a JOIN philosopher_catalog p ON p.id=a.philosopher_id
@@ -294,6 +301,7 @@ def portrait(philosopher_id):
         return _error("Portrait unavailable.", 404)
     response = send_file(BytesIO(data), mimetype=row["mime_type"],
                          as_attachment=False, max_age=0, conditional=False, etag=False)
+    response.set_etag(row["sha256"])
     response.headers["X-Content-Type-Options"] = "nosniff"
     return response
 

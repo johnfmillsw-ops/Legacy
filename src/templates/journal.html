@@ -475,11 +475,11 @@
 
 
 
-<script src="{{ url_for('static', filename='journal_editor.js', v='recall-30') }}"></script>
+<script src="{{ url_for('static', filename='journal_editor.js', v='speed-3') }}"></script>
 
 <script src="{{ url_for('static', filename='journal_designer.js') }}?v=journal-artwork-credits-v1"></script>
 {% if philosopher_journals_enabled %}
-<script src="{{ url_for('static', filename='philosopher_journals.js', v='journal-controls-1') }}"></script>
+<script src="{{ url_for('static', filename='philosopher_journals.js', v='speed-3') }}"></script>
 {% endif %}
 
 <script>
@@ -532,13 +532,13 @@ document.addEventListener("DOMContentLoaded", () => {
 
     const philosophers = window.LegacyPhilosopherJournals || null;
 
-    function openJournalEntry(journal, entryId = null) {
+    function openJournalEntry(journal, entryId = null, freshDetail = null) {
         const book = philosophers?.getBook(journal.id);
         if (book) {
             return philosophers.openThread({...book, title: journal.title}, entryId);
         }
         if (window.LegacyJournalEditor) {
-            return window.LegacyJournalEditor.open(journal, entryId);
+            return window.LegacyJournalEditor.open(journal, entryId, freshDetail);
         }
     }
 
@@ -890,27 +890,35 @@ document.addEventListener("DOMContentLoaded", () => {
     }
 
 
-    async function loadJournals() {
-
+    let shelfRequest = 0;
+    let currentShelf = null;
+    function loadJournals() {
+        currentShelf = readShelf(++shelfRequest);
+        return currentShelf;
+    }
+    async function readShelf(requestId) {
         loading.hidden = false;
         status.hidden = true;
-
         try {
-
-            const data = await requestData(apiUrl);
-            if (philosophers) await philosophers.loadBooks();
-
+            // Publish a matched pair, including when an edit overtakes a slow load.
+            const [data, books] = await Promise.all([
+                requestData(apiUrl),
+                philosophers ? philosophers.fetchBooks() : null
+            ]);
+            // A completion alert may refresh the shelf while following a journal link.
+            // Wait for that latest read so the original navigation can still finish.
+            if (requestId !== shelfRequest) return currentShelf;
+            if (philosophers) philosophers.setBooks(books);
             availableJournals = data.journals;
             updateJournalSwitcher();
             renderJournalLibrary();
-
+            return true;
         } catch (error) {
-
+            if (requestId !== shelfRequest) return currentShelf;
             showError(status, error.message);
-
+            return false;
         } finally {
-
-            loading.hidden = true;
+            if (requestId === shelfRequest) loading.hidden = true;
         }
     }
 
@@ -927,9 +935,13 @@ document.addEventListener("DOMContentLoaded", () => {
 
         try {
 
-            const data = await requestData(
-                apiUrl + "/" + encodeURIComponent(journalId)
-            );
+            const id = encodeURIComponent(journalId);
+            const organizedUrl = "/api/archive/organized/journal/" + id;
+            const detailRead = requestData(apiUrl + "/" + id);
+            const organizedRead = availableJournals.some(item => item.id === journalId)
+                ? requestData(organizedUrl).then(collection => ({collection}), error => ({error}))
+                : null;
+            const data = await detailRead;
 
             if (requestId !== detailRequest) {
                 return;
@@ -964,12 +976,11 @@ document.addEventListener("DOMContentLoaded", () => {
 
             organizedSection.hidden = true;
 
-            const organizedUrl =
-                "/api/archive/organized/journal/" +
-                encodeURIComponent(journalId);
-
-            requestData(organizedUrl)
-                .then(collection => {
+            const collected = organizedRead ? organizedRead.then(result => {
+                if (result.error) throw result.error;
+                return result.collection;
+            }) : requestData(organizedUrl);
+            collected.then(collection => {
 
                     if (requestId !== detailRequest) {
                         return;
@@ -1199,8 +1210,9 @@ document.addEventListener("DOMContentLoaded", () => {
                 const latest = data.entries.reduce((best, entry) =>
                     new Date(entry.updated_utc || entry.created_utc || 0) >
                     new Date(best.updated_utc || best.created_utc || 0) ? entry : best);
-                if (latest.id) await openJournalEntry(activeJournal, latest.id);
+                if (latest.id) await openJournalEntry(activeJournal, latest.id, data);
             }
+            if (requestId === detailRequest) return data;
 
         } catch (error) {
 
@@ -1480,6 +1492,8 @@ document.addEventListener("DOMContentLoaded", () => {
 
                 if (
                     job.status === "completed" &&
+                    job.action_result?.status === "completed" &&
+                    job.action_result.collections?.some(collection => collection.type === "journal") &&
                     !guidanceCompletedJobs.has(job.id)
                 ) {
                     guidanceCompletedJobs.add(job.id);
@@ -1498,7 +1512,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
     async function initializeJournalWorkspace() {
 
-        await loadJournals();
+        if (!await loadJournals()) return;
 
         const params = new URLSearchParams(
             window.location.search
@@ -1512,15 +1526,15 @@ document.addEventListener("DOMContentLoaded", () => {
             return;
         }
 
-        await openJournal(journalId, !resume && !entryId);
+        const fresh = await openJournal(journalId, !resume && !entryId);
 
         if (
-            resume &&
+            fresh && resume &&
             activeJournal &&
             activeJournal.id === journalId &&
             document.getElementById("openJournalEditor")
         ) {
-            await openJournalEntry(activeJournal, entryId);
+            await openJournalEntry(activeJournal, entryId, fresh);
         }
 
         // Prevent the editor from reopening unexpectedly

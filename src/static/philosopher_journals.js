@@ -66,7 +66,7 @@
         img.loading = "lazy";
         img.addEventListener("load",()=>{if (img.parentElement===container) placeholder.remove();},{once:true});
         img.addEventListener("error",()=>img.remove(),{once:true});
-        img.src=api+"/portraits/"+enc(id)+"?v=collection-2";
+        img.src=api+"/portraits/"+enc(id);
         container.append(img);
         // The placeholder must not compete for space while an image is loading.
         img.style.gridArea="1 / 1";
@@ -81,8 +81,8 @@
         face.append(frame,createNode("div","philosopher-cover-name",title));
         cover.append(face);
     }
-    async function loadBooks() {
-        const result = await request(api+"/books");
+    function fetchBooks() { return request(api+"/books"); }
+    function setBooks(result) {
         books = new Map(result.books.map(book=>[book.id,book]));
         paidEnabled=result.paid_enabled===true;
     }
@@ -698,5 +698,5 @@
         if(activeBook)changed(activeBook.id,false);
     });
     // Only the existing Journal page uses this adapter. No global polling.
-    window.LegacyPhilosopherJournals={loadBooks,getBook,renderCover,showPicker,openThread,openRename};
+    window.LegacyPhilosopherJournals={fetchBooks,setBooks,getBook,renderCover,showPicker,openThread,openRename};
 })();

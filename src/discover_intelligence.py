@@ -97,7 +97,6 @@ def load_guidance(profile_id, owner_id):
                 """
                 SELECT
                     LEFT(j.question, 2000) AS question,
-                    LEFT(j.answer, 4000) AS answer,
                     j.completed_utc
                 FROM guidance_jobs j
                 JOIN profiles p
@@ -125,75 +124,106 @@ def load_guidance(profile_id, owner_id):
             ]
 
 
-def load_knowledge(profile_id, owner_id):
+def _history_sample(ordered_ids):
+    """Keep a recent half plus an even sample back to the earliest eligible memory."""
+    limit = MAX_KNOWLEDGE_RECORDS
+    if len(ordered_ids) <= limit:
+        return ordered_ids
+    recent = limit // 2
+    older = ordered_ids[recent:]
+    slots = limit - recent
+    return ordered_ids[:recent] + [
+        older[i * (len(older) - 1) // (slots - 1)] for i in range(slots)
+    ]
 
-    from psychological_processing import (
-        authorized_memories,
-    )
 
-    with discover_connection() as conn:
-        with conn.cursor() as cur:
+def load_knowledge(profile_id, owner_id, mask):
+    """Collect up to 100 eligible sources. Never embed a withheld sibling."""
+    from discover_feed_cache import verify_viewer
+    from journal_privacy import resolve_ai_permission
 
-            rows = authorized_memories(
-                cur,
-                profile_id,
-                owner_id,
-                pending_only=False,
-            )
+    with discover_connection() as conn, conn.cursor() as cur:
+        # Use one consistent snapshot for permission checks and text selection.
+        cur.execute("SET TRANSACTION ISOLATION LEVEL REPEATABLE READ, READ ONLY")
+        viewer = verify_viewer(cur, owner_id, profile_id, mask.rules.revision)
+        cur.execute("""
+            SELECT m.id, m.source_document_id, d.metadata->>'origin' AS origin,
+                   e.id AS entry_id, e.journal_id, e.ai_preference, e.status,
+                   e.allow_ai_processing, j.ai_default_enabled
+            FROM structured_memories m
+            JOIN profiles p ON p.id=m.profile_id AND p.owner_id=%s
+            JOIN knowledge_documents d ON d.id=m.source_document_id AND d.profile_id=p.id
+            JOIN knowledge_chunks c ON c.id=m.source_chunk_id AND c.document_id=d.id
+            LEFT JOIN journal_entries e ON e.id=d.metadata->>'journal_entry_id'
+                                       AND e.document_id=d.id
+            LEFT JOIN journals j ON j.id=e.journal_id AND j.profile_id=p.id
+            WHERE p.id=%s AND m.status='approved'
+            ORDER BY m.created_utc DESC, m.id DESC
+        """, (owner_id, profile_id))
+        allowed = []
+        consent = viewer["consent"]
+        for row in cur:
+            if mask.reject("memory", row["id"], row["source_document_id"]):
+                continue
+            if row["origin"] == "written_journal":
+                if (not row["entry_id"] or row["ai_default_enabled"] is None
+                        or mask.reject("entry", row["entry_id"])
+                        or mask.reject("journal", row["journal_id"])
+                        or row["allow_ai_processing"] is not True
+                        or not resolve_ai_permission(row["ai_default_enabled"],
+                                                     row["ai_preference"], row["status"], consent)):
+                    continue
+            allowed.append(row["id"])
+        allowed = _history_sample(allowed)
+        if not allowed:
+            return []
+        cur.execute("""
+            SELECT m.category, LEFT(m.memory_text, 2000) AS memory_text, m.interpretation_type
+            FROM legacy30_memories m
+            JOIN profiles p ON p.id=m.profile_id
+            WHERE p.owner_id=%s AND p.id=%s AND m.id=ANY(%s) AND m.status='approved'
+            ORDER BY m.created_utc, m.id
+        """, (owner_id, profile_id, allowed))
+        return cur.fetchall()
 
-            return [
-                {
-                    "category": row["category"],
-                    "memory_text": (
-                        row["memory_text"] or ""
-                    )[:2000],
-                    "interpretation_type": (
-                        row["interpretation_type"]
-                    ),
-                }
-                for row in rows[-MAX_KNOWLEDGE_RECORDS:]
-            ]
+
+def _general_traits(cur, profile_id, owner_id):
+    """Use only scored trait definitions, never quotations or profile prose."""
+    from personality_framework import FRAMEWORK_VERSION, TRAITS
+    cur.execute("""
+        SELECT t.trait_key, t.expression_score FROM personality_trait_profiles t
+        JOIN profiles p ON p.id=t.profile_id
+        JOIN personality_models pm ON pm.profile_id=t.profile_id
+            AND pm.revision=t.model_revision AND pm.status='ready'
+        WHERE p.id=%s AND p.owner_id=%s AND t.evidence_confidence > 0
+          AND t.framework_version=%s AND t.expression_score BETWEEN 0 AND 100
+        ORDER BY t.trait_key
+    """, (profile_id, owner_id, FRAMEWORK_VERSION))
+    traits = []
+    for row in cur:
+        definition = TRAITS.get(row["trait_key"])
+        score = row["expression_score"]
+        if definition and score != 50:
+            anchor = "high_expression" if score > 50 else "low_expression"
+            traits.append({"score": score, "interpretation": definition[anchor]})
+    return {"groups": [{"traits": traits}]}
 
 
 def build_discover_intelligence(profile_id, owner_id):
-
-    profile = load_profile(profile_id, owner_id)
-
-    context = {
-        "personality": None,
-        "cognition": None,
-        "guidance": None,
-        "knowledge": None,
-        "unavailable": {},
-    }
-
-    loaders = {
-        "personality": lambda: load_personality(
-            profile_id, owner_id
-        ),
-        # Cognition reserved for future integration.
-        # Enable after the cognitive system is completed.
-        "guidance": lambda: load_guidance(
-            profile_id, owner_id
-        ),
-        "knowledge": lambda: load_knowledge(
-            profile_id, owner_id
-        ),
-    }
-
+    from discover_feed_cache import verify_viewer
     from recall_store import current
-    if current(owner_id,profile_id):
-        # Previously generated narrative inputs may mention a blocked event.
-        context["unavailable"]["recall"]="Access restricted"
-        return context
-    for name, loader in loaders.items():
-
-        try:
-            context[name] = loader()
-
-        except Exception as exc:
-            context["unavailable"][name] = (
-                type(exc).__name__
-            )
-
-    return context
+    mask = current(owner_id, profile_id)
+    revision = mask.rules.revision
+    result = dict(personality=None, cognition=None, guidance=[], knowledge=[],
+                  unavailable={}, recall_revision=revision)
+    with discover_connection() as conn, conn.cursor() as cur:
+        verify_viewer(cur, owner_id, profile_id, revision)
+        if mask:
+            # Old Guidance and narrative summaries can repeat withheld sources.
+            # Keep general traits and independently authorized memories.
+            result["personality"] = _general_traits(cur, profile_id, owner_id)
+    if not mask:
+        result["personality"] = load_personality(profile_id, owner_id)
+        result["guidance"] = load_guidance(profile_id, owner_id)
+    result["knowledge"] = load_knowledge(profile_id, owner_id, mask)
+    return result

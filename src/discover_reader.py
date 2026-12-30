@@ -2,7 +2,8 @@
 
 import time
 
-from discover_storage import discover_connection
+from database import database_connection
+from discover_feed_cache import VIEWER_SQL
 from discover_quality import prepare_content
 
 CATEGORIES = {
@@ -52,51 +53,36 @@ def _eligible_items(rows, personalized):
     return result
 
 
-def read_recommendations(owner_id, category=None, after=0, rotation=None):
+def read_recommendations(owner_id, category=None, after=0, rotation=None, *, previews=False):
     if category is not None and category not in CATEGORIES:
         raise ValueError("Unknown category.")
     if not isinstance(after, int) or not 0 <= after <= MAX_FEED_ITEMS:
         raise ValueError("Invalid position.")
 
-    categories = [category] if category else list(CATEGORIES)
+    categories = [category] if category else list(PUBLIC_TYPES if previews else CATEGORIES)
     bucket = rotation_bucket(rotation)
 
-    with discover_connection() as conn:
+    with database_connection() as conn:
         with conn.cursor() as cur:
             cur.execute("SET TRANSACTION READ ONLY")
+            cur.execute("SET LOCAL statement_timeout = '5s'")
+            cur.execute("SET LOCAL lock_timeout = '2s'")
             # Keep all existing hard expiration and content validity checks.
             # No expired personalized results are exposed as a fallback.
-            cur.execute("""
+            cur.execute("WITH viewer AS (" + VIEWER_SQL + """)
                 SELECT c.id, c.title, c.description, c.content_type,
-                       c.canonical_url, c.thumbnail_url, f.category_id,
-                       f.position
+                       c.canonical_url, c.thumbnail_url, f.category_id, f.position
                 FROM discover_feed_cache f
-                JOIN discover_content c ON c.id = f.content_id
-                JOIN discover_categories dc ON dc.id = f.category_id
-                WHERE f.owner_id = %s
-                  AND f.expires_utc > NOW()
-                  AND c.status = 'active'
-                  AND dc.enabled = TRUE
+                JOIN viewer v ON v.owner_id=f.owner_id AND f.generated_utc > v.cutoff
+                JOIN discover_content c ON c.id=f.content_id
+                JOIN discover_categories dc ON dc.id=f.category_id
+                WHERE f.expires_utc > NOW()
+                  AND c.status='active' AND dc.enabled
                   AND (c.expires_utc IS NULL OR c.expires_utc > NOW())
                   AND f.category_id = ANY(%s)
-                  AND EXISTS (
-                      SELECT 1 FROM profiles p
-                      WHERE p.owner_id = f.owner_id
-                        AND p.profile_data->'consent'->'has_consent' = 'true'::jsonb
-                        AND p.profile_data->'consent'->'allow_remote_processing' = 'true'::jsonb
-                        AND NOT EXISTS (
-                            SELECT 1 FROM profiles other
-                            WHERE other.owner_id = p.owner_id AND other.id <> p.id
-                        )
-                  )
-                  AND NOT EXISTS (
-                      SELECT 1 FROM discover_settings ds
-                      WHERE ds.owner_id = f.owner_id
-                        AND ds.personalization_enabled IS FALSE
-                  )
                 ORDER BY dc.display_order, f.position
-                LIMIT 400
-            """, (owner_id, categories))
+                LIMIT %s
+            """, (owner_id, categories, MAX_FEED_ITEMS * len(categories)))
             personalized = _eligible_items(cur.fetchall(), True)
             groups = {
                 key: [item for item in personalized if item["category_id"] == key]
@@ -157,7 +143,7 @@ def _select_previews(rows):
 
 def load_home_carousels(owner_id):
     """Prioritize visual content within rotating Discover selections."""
-    rows = read_recommendations(owner_id)
+    rows = read_recommendations(owner_id, previews=True)
     carousels = {}
 
     for category in ("videos", "articles"):

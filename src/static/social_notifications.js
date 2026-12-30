@@ -2,6 +2,37 @@
     "use strict";
     const roots = [...document.querySelectorAll("[data-social-alerts]")];
     if (!roots.length) return;
+
+    // The three deferred scripts share one initial read in this document.
+    // Keep foreground journal reads ahead of the background status check.
+    // No storage, session-to-session cache or change to interactive requests.
+    if (!document.hidden) {
+        const guidance = location.pathname.replace(/\/+$/, "") !== "/guidance";
+        const start = async () => {
+            if (document.hidden) return null;
+            const control = new AbortController();
+            const timeout = setTimeout(() => control.abort(), 7000);
+            try {
+                const url = "/api/notifications/summary" + (guidance ? "?guidance=1" : "");
+                const response = await fetch(url, {
+                    credentials: "same-origin", cache: "no-store", priority: "low",
+                    signal: control.signal, headers: {Accept: "application/json"}
+                });
+                if (response.redirected || response.status === 401 || response.status === 403)
+                    return {denied: true};
+                return response.ok ? await response.json() : null;
+            } catch (_) {
+                return null;
+            } finally {
+                clearTimeout(timeout);
+            }
+        };
+        window.LegacyNavigationStart = new Promise(resolve => {
+            if (document.readyState === "complete") resolve(start());
+            else document.addEventListener("DOMContentLoaded", () => setTimeout(() => resolve(start()), 0), {once: true});
+        });
+        window.addEventListener("load", () => { delete window.LegacyNavigationStart; }, {once: true});
+    }
     const entries = [...document.querySelectorAll("[data-message-entry]")];
     const panels = roots.map(root => ({
         root,
@@ -125,8 +156,24 @@
         if (!document.hidden && !paused && authorized) timer = setTimeout(() => refresh(true), delay);
     }
 
-    async function refresh(force = false) {
-        if (document.hidden || paused || !authorized) return;
+    let starting = false;
+    async function refresh(force = false, initial = false) {
+        if (document.hidden || paused || !authorized || (starting && !force)) return;
+        if (initial && window.LegacyNavigationStart) {
+            starting = true;
+            const summary = await window.LegacyNavigationStart;
+            starting = false;
+            // A bell click, a message change or a resumed tab takes precedence.
+            if (lastCheck || paused || document.hidden || !authorized) return;
+            if (summary?.denied) { authorized = false; return; }
+            const counts = summary?.social;
+            if (validCount(counts?.unread_threads) && validCount(counts?.friend_requests)) {
+                lastCheck = Date.now();
+                renderSummary(counts);
+                schedule();
+                return;
+            }
+        }
         if (controller) { queued ||= force; return; }
         if (!force && Date.now() - lastCheck < 3000) {
             if (timer === null) schedule();
@@ -215,5 +262,5 @@
     window.addEventListener("pageshow", event => {
         if (event.persisted) { paused = false; refresh(true); }
     });
-    refresh(true);
+    refresh(true, true);
 })();

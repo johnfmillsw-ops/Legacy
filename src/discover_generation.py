@@ -127,6 +127,9 @@ def generate_feeds(
             "stored": 0,
         }
 
+    revision = intelligence["recall_revision"]
+    from recall_store import assert_current
+    assert_current(owner_id, profile_id, revision)
     context = build_matching_context(intelligence)
 
     from embeddings import embed_texts
@@ -138,7 +141,13 @@ def generate_feeds(
         texts = context.get(name) or []
 
         if texts:
-            intelligence_vectors[name] = embed_texts(texts)
+            # Bound the time any one background batch holds the shared encoder.
+            vectors = []
+            for i in range(0, len(texts), 8):
+                vectors.extend(embed_texts(texts[i:i + 8]))
+                if i + 8 < len(texts):
+                    time.sleep(0.01)
+            intelligence_vectors[name] = vectors
 
     if not intelligence_vectors:
         return {
@@ -162,19 +171,21 @@ def generate_feeds(
         classified,
     )
 
+    assert_current(owner_id, profile_id, revision)
     stored = 0
 
     if persist:
 
         result = store_feeds(
             owner_id,
-            feeds,
+            feeds, profile_id=profile_id, recall_revision=revision,
         )
 
         stored = result["stored"]
 
     return {
         "status": "completed",
+        "recall_revision": revision,
         "catalog_items": len(items),
         "intelligence_sources": list(intelligence_vectors),
         "feed_counts": {

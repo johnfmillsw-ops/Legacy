@@ -228,6 +228,20 @@ def security_headers(response):
             "public, max-age=3600, must-revalidate"
         )
 
+    elif (
+        request.endpoint in ("philosopher_journals.portrait", "journal_artwork.image")
+        and request.method in ("GET", "HEAD") and response.status_code == 200
+        and response.mimetype in ("image/png", "image/jpeg", "image/webp")
+        and not response.cache_control.no_store
+    ):
+        # Only reusable catalog artwork. The original authenticated route
+        # verifies visibility and ownership on every conditional request.
+        response.headers["Cache-Control"] = "private, no-cache, must-revalidate"
+        response.vary.add("Cookie")
+        if not response.get_etag()[0]:
+            response.add_etag()
+        response.make_conditional(request)
+
     else:
 
         if not response.cache_control.no_store:
@@ -794,25 +808,10 @@ def dashboard():
         app.logger,
     )
 
-    discover_carousels = {}
-
-    with page_timing("home_discover"):
-
-        try:
-            from discover_reader import load_home_carousels
-
-            discover_carousels = load_home_carousels(
-                current_user.id
-            )
-
-        except Exception:
-            app.logger.warning("Discover previews unavailable")
-
     with page_timing("home_render"):
 
         return render_template(
             "dashboard.html",
-            discover_carousels=discover_carousels,
             home_identity=home_identity,
             journal=home_journal,
             subject=record["display_name"],
@@ -823,6 +822,29 @@ def dashboard():
             ),
             categories=list(QUESTIONS.keys()),
         )
+
+
+@app.get("/api/discover/home")
+@login_required
+def home_discover():
+    from flask import jsonify
+    record = active_display_profile()
+    if record is None:
+        abort(403)
+    try:
+        from discover_reader import load_home_carousels
+        with page_timing("home_discover"):
+            feeds = load_home_carousels(current_user.id)
+            # Never return private matching inputs, profile text or scores.
+            cards = {category: [
+                {"title": item["title"], "thumbnail_url": item.get("thumbnail_url"),
+                 "personalized": item["personalized"]}
+                for item in feeds.get(category, ())[:8]
+            ] for category in ("videos", "articles")}
+    except Exception as exc:
+        app.logger.warning("Discover previews unavailable: %s", type(exc).__name__)
+        return jsonify(available=False), 503
+    return jsonify(available=True, profile=record["id"], feeds=cards)
 
 
 @app.route("/discover/<category>")
@@ -1326,6 +1348,36 @@ def submit_guidance_job():
     }), 202
 
 
+@app.get("/api/notifications/summary")
+@login_required
+def navigation_summary():
+    """One authenticated initial request. Each section keeps its own permissions."""
+    from flask import jsonify
+    from psycopg import Error as DatabaseError
+    from social_notifications import read_social_notifications
+    from memory_tags_db import get_incoming_tag_counts
+    from guidance_jobs import list_guidance_jobs
+
+    owner = current_user.id
+    sections = {}
+    try:
+        sections["social"] = read_social_notifications(owner)
+    except DatabaseError:
+        pass  # Only a missing section falls back to its existing endpoint.
+    try:
+        sections["tags"] = get_incoming_tag_counts(owner)
+    except DatabaseError:
+        pass
+    if request.args.get("guidance") == "1":
+        try:
+            record = active_display_profile()
+            if record:
+                sections["jobs"] = list_guidance_jobs(owner, record["id"], summary_only=True)
+        except DatabaseError:
+            pass
+    return jsonify(sections)
+
+
 @app.get("/api/guidance/jobs")
 @login_required
 def guidance_job_status():
@@ -1343,6 +1395,7 @@ def guidance_job_status():
     jobs = list_guidance_jobs(
         current_user.id,
         record["id"],
+        summary_only=request.args.get("summary") == "1",
     )
 
     response = jsonify({
@@ -2307,6 +2360,8 @@ start_display_score_publisher()
 
 
 if __name__ == "__main__":
+    from discover_refresh import start_local_refresh
+    start_local_refresh()
 
     app.run(
         host="127.0.0.1",

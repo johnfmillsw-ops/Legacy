@@ -238,7 +238,26 @@
         timer = null;
     }
 
-    async function refresh() {
+    const ownerPage = location.pathname.replace(/\/+$/, "") === "/guidance";
+
+    async function jobStatus(initial) {
+        if (initial && !ownerPage && window.LegacyNavigationStart) {
+            const summary = await window.LegacyNavigationStart;
+            if (summary?.denied) return null;
+            if (Array.isArray(summary?.jobs)) return summary.jobs;
+        }
+        const response = await fetch(
+            "/api/guidance/jobs" + (ownerPage ? "" : "?summary=1"),
+            {credentials: "same-origin", cache: "no-store"}
+        );
+        if (response.status === 401 || response.status === 403 || response.redirected) return null;
+        if (!response.ok) throw new Error("Status unavailable");
+        const data = await response.json();
+        if (!data.success || !Array.isArray(data.jobs)) throw new Error("Invalid Guidance status");
+        return data.jobs;
+    }
+
+    async function refresh(initial = false) {
         stopTimer();
 
         if (document.hidden || !authorized) return;
@@ -254,37 +273,16 @@
         let delay = IDLE_INTERVAL;
 
         try {
-            const response = await fetch(
-                "/api/guidance/jobs",
-                {
-                    credentials: "same-origin",
-                    cache: "no-store"
-                }
-            );
-
-            if (
-                response.status === 401 ||
-                response.status === 403 ||
-                response.redirected
-            ) {
+            const rows = await jobStatus(initial);
+            if (!rows) {
                 authorized = false;
                 panel.hidden = true;
                 return;
             }
+            if (document.hidden) return;
+            render(rows);
 
-            if (!response.ok) {
-                throw new Error("Status unavailable");
-            }
-
-            const data = await response.json();
-
-            if (!data.success || !Array.isArray(data.jobs)) {
-                throw new Error("Invalid Guidance status");
-            }
-
-            render(data.jobs);
-
-            if (data.jobs.some(job =>
+            if (rows.some(job =>
                 job.status === "queued" ||
                 job.status === "running"
             )) {
@@ -327,6 +325,6 @@
         }
     );
 
-    refresh();
+    refresh(true);
 
 })();

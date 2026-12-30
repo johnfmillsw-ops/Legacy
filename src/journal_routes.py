@@ -215,6 +215,7 @@ def detail(journal_id):
         journal_id,
         record["id"],
         current_user.id,
+        navigation=request.args.get("navigation") == "1",
     )
 
     return jsonify({
@@ -957,15 +958,14 @@ def entry_learning_status(entry_id):
 @journal_bp.get("/ai-consent")
 @login_required
 def journal_master_ai_consent():
+    from display_profile import get_display_profile
 
-    record = authorized_profile()
-
+    profile_id = session.get("profile_id")
+    record = get_display_profile(profile_id, current_user.id, validated=True) if profile_id else None
     if record is None:
         return error_response("Profile access denied.", 403)
 
-    profile = record.get("profile_data") or {}
-    consent = profile.get("consent") or {}
-
+    consent = record.get("consent") or {}
     enabled = (
         consent.get("has_consent") is True
         and consent.get("allow_remote_processing") is True

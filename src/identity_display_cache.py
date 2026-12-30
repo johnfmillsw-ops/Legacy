@@ -11,6 +11,7 @@ from time import perf_counter
 from weakref import WeakValueDictionary
 
 from database import database_connection
+from display_profile import consent_hint
 from personality_view import build_personality_view
 
 _LOG = logging.getLogger(__name__)
@@ -28,7 +29,9 @@ _PROFILE_LOCKS = WeakValueDictionary()
 # view checks assessment counts and source validity, not just model revision.
 _VERSION_SQL = """
 WITH p AS (
-    SELECT id, profile_data -> 'consent' AS consent,
+    SELECT id,
+           CASE WHEN (xmin::text || ':' || ctid::text) = %s::text
+                THEN %s::jsonb ELSE profile_data -> 'consent' END AS consent,
            xmin::text || ':' || ctid::text AS ver
     FROM profiles
     WHERE id = %s AND owner_id = %s
@@ -98,8 +101,8 @@ WITH p AS (
     FROM personality_formulations f JOIN p ON p.id = f.profile_id
 ), signature AS (
     SELECT COALESCE(
-        jsonb_agg(jsonb_build_array(kind, ident, ver) ORDER BY kind, ident, ver),
-        '[]'::jsonb
+        array_agg(ROW(kind, ident, ver)::text ORDER BY kind, ident, ver)::text,
+        '{}'
     ) AS inputs FROM versions
 )
 SELECT COALESCE(p.consent -> 'has_consent' = 'true'::jsonb, FALSE) AS cache_allowed,
@@ -118,7 +121,8 @@ def _read_version(profile_id, owner_id):
             with connection.cursor() as cursor:
                 cursor.execute("SET TRANSACTION READ ONLY")
                 cursor.execute("SET LOCAL statement_timeout = '2s'")
-                cursor.execute(_VERSION_SQL, (profile_id, owner_id))
+                hint = consent_hint(profile_id, owner_id)
+                cursor.execute(_VERSION_SQL, hint + (profile_id, owner_id))
                 row = cursor.fetchone()
         if row is None or row["cache_allowed"] is not True:
             return None

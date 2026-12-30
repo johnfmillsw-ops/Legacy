@@ -6,6 +6,7 @@ import time
 from math import isfinite
 
 from database import database_connection
+from display_profile import consent_hint
 
 log = logging.getLogger(__name__)
 INTERVAL_SECONDS = 30
@@ -18,7 +19,9 @@ MIRRORS = {}
 # getters are fingerprinted without transferring memory or journal text.
 STATE_SQL = """
 WITH p AS (
-    SELECT id, owner_id, profile_data -> 'consent' AS consent
+    SELECT id, owner_id,
+           CASE WHEN (xmin::text || ':' || ctid::text) = %s::text
+                THEN %s::jsonb ELSE profile_data -> 'consent' END AS consent
     FROM profiles
     __PROFILE_SCOPE__
 ), approved AS (
@@ -29,6 +32,12 @@ WITH p AS (
     WHERE m.status = 'approved'
       AND p.consent->'has_consent' = 'true'::jsonb
       AND p.consent->'allow_remote_processing' = 'true'::jsonb
+), assessments AS MATERIALIZED (
+    -- Resolve each approved memory's assessments once. Joining evidence
+    -- by profile first can otherwise pair every memory with every row.
+    SELECT a.id, a.profile_id, a.xmin::text AS ver
+    FROM personality_memory_assessments a
+    JOIN approved m ON m.id = a.memory_id AND m.profile_id = a.profile_id
 ), docs AS (
     SELECT DISTINCT m.profile_id, d.id, d.xmin::text AS ver,
            d.metadata->>'origin' AS origin,
@@ -43,16 +52,14 @@ WITH p AS (
     WHERE b.status = 'completed'
 
     UNION ALL
-    SELECT m.profile_id, 'evidence', e.id, e.xmin::text
+    SELECT a.profile_id, 'evidence', e.id, e.xmin::text
     FROM personality_trait_evidence e
-    JOIN personality_memory_assessments a
+    JOIN assessments a
       ON a.id = e.assessment_id AND a.profile_id = e.profile_id
-    JOIN approved m ON m.id = a.memory_id AND m.profile_id = a.profile_id
 
     UNION ALL
-    SELECT m.profile_id, 'assessment', a.id, a.xmin::text
-    FROM personality_memory_assessments a
-    JOIN approved m ON m.id = a.memory_id AND m.profile_id = a.profile_id
+    SELECT a.profile_id, 'assessment', a.id, a.ver
+    FROM assessments a
 
     UNION ALL
     SELECT m.profile_id, 'memory', m.id, m.ver FROM approved m
@@ -95,14 +102,14 @@ WITH p AS (
       AND r.reporting_status = 'experimental_raw' AND r.scoring_version = 2
 
 ), trait_hashes AS (
-    SELECT profile_id, md5(jsonb_agg(
-        jsonb_build_array(source, ident, ver) ORDER BY source, ident, ver
+    SELECT profile_id, md5(array_agg(
+        ROW(source, ident, ver)::text ORDER BY source, ident, ver
     )::text) AS version
     FROM trait_versions GROUP BY profile_id
 
 ), iq_hashes AS (
-    SELECT profile_id, md5(jsonb_agg(
-        jsonb_build_array(source, ident, ver) ORDER BY source, ident, ver
+    SELECT profile_id, md5(array_agg(
+        ROW(source, ident, ver)::text ORDER BY source, ident, ver
     )::text) AS version
     FROM iq_versions GROUP BY profile_id
 )
@@ -131,7 +138,7 @@ def _read_states(profile_id=None, owner_id=None):
             with conn.cursor() as cur:
                 cur.execute("SET TRANSACTION READ ONLY")
                 cur.execute("SET LOCAL statement_timeout = '2s'")
-                cur.execute(sql, params)
+                cur.execute(sql, consent_hint(profile_id, owner_id) + params)
                 return cur.fetchall()
     except Exception as error:
         log.warning("Display mirror state unavailable: %s", type(error).__name__)

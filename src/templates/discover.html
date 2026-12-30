@@ -96,3 +96,7 @@
 
 </main>
 {% endblock %}
+
+{% block scripts %}
+<script defer src="{{ url_for('static', filename='home_dashboard.js') }}?v=phase2-1"></script>
+{% endblock %}

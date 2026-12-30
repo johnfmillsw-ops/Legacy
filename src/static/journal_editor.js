@@ -351,11 +351,10 @@ document.addEventListener("DOMContentLoaded", () => {
     }
 
 
-    async function refreshEntries() {
-
-        const data = await requestData(
-            journalUrl(activeJournal.id)
-        );
+    function applyEntries(data) {
+        if (data.journal.id !== activeJournal.id) {
+            throw new Error("Journal changed. Please reopen it.");
+        }
 
         activeJournal = data.journal;
 
@@ -381,18 +380,13 @@ document.addEventListener("DOMContentLoaded", () => {
 
 
     async function loadEntry(entryId) {
+        const data = await requestData(entryUrl(entryId));
+        applyEntry(data, entryId);
+    }
 
-        const data = await requestData(
-            entryUrl(entryId)
-        );
-
-        if (
-            data.entry.journal_id !== activeJournal.id
-        ) {
-
-            throw new Error(
-                "Entry does not belong to this journal."
-            );
+    function applyEntry(data, entryId) {
+        if (data.entry.id !== entryId || data.entry.journal_id !== activeJournal.id) {
+            throw new Error("Entry does not belong to this journal.");
         }
 
         displayEntry(data.entry);
@@ -618,7 +612,8 @@ document.addEventListener("DOMContentLoaded", () => {
 
     async function openEditor(
         journal,
-        entryId = null
+        entryId = null,
+        freshDetail = null
     ) {
 
         if (
@@ -656,18 +651,24 @@ document.addEventListener("DOMContentLoaded", () => {
         setStatus("Opening journal...", "pending");
 
         dialog.showModal();
-        await refreshMasterAIConsent();
+        masterAIEnabled = null;
+        refreshPrivacyControls();
 
         try {
-
-            await refreshEntries();
-
+            // Only an immediate resume can supply the detail just returned by
+            // this navigation. Later clicks always ask for the latest order.
+            const [index, entry, enabled] = await Promise.all([
+                freshDetail || requestData(journalUrl(journal.id) + "?navigation=1"),
+                entryId ? requestData(entryUrl(entryId)) : null,
+                readMasterAIConsent()
+            ]);
+            applyEntries(index);
+            masterAIEnabled = enabled;
+            refreshPrivacyControls();
             if (entryId) {
-
-                await loadEntry(entryId);
-
+                applyEntry(entry, entryId);
             } else {
-
+                // Writes still wait for the authenticated journal lookup.
                 await createEntry();
             }
 
@@ -976,28 +977,14 @@ document.addEventListener("DOMContentLoaded", () => {
 
     let masterAIEnabled = null;
 
-    async function refreshMasterAIConsent() {
-
-        masterAIEnabled = null;
-        refreshPrivacyControls();
-
+    async function readMasterAIConsent() {
         try {
-
-            const result = await requestData(
-                apiUrl + "/ai-consent"
-            );
-
-            masterAIEnabled = result.ai_enabled === true;
-
+            const result = await requestData(apiUrl + "/ai-consent");
+            return result.ai_enabled === true;
         } catch (error) {
-
-            masterAIEnabled = null;
-
+            return null;
         }
-
-        refreshPrivacyControls();
     }
-
 
 
     function refreshPrivacyControls() {

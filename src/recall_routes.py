@@ -68,4 +68,10 @@ def modify():
         aliases=[a.strip() for a in request.form["aliases"].split(",") if a.strip()]
     with database_connection() as conn,conn.cursor() as cur:
         result=edit(cur,owner,profile,kind,target,status=="1",aliases)
+    # Only notify after commit. A missing worker must never break recall.
+    try:
+        from discover_refresh import request_refresh
+        request_refresh()
+    except ImportError:
+        pass
     return jsonify(success=True,profile=profile,**result)

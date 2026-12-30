@@ -159,11 +159,29 @@ def finish_guidance_job(
                 return cursor.rowcount == 1
 
 
-def list_guidance_jobs(owner_id, profile_id):
+def _notification_job(row):
+    # Only the owner conversation needs questions, answers and internal fields.
+    job = {"id": row["id"], "status": row["status"]}
+    action = row.get("action_result")
+    if isinstance(action, dict):
+        collections = action.get("collections")
+        job["action_result"] = {
+            "status": action.get("status"),
+            "collections": [
+                {k: item.get(k) for k in ("type", "title", "native_journal_id")}
+                for item in (collections if isinstance(collections, list) else [])
+                if isinstance(item, dict)
+            ],
+        }
+    return job
+
+
+def list_guidance_jobs(owner_id, profile_id, *, summary_only=False):
+    columns = "j.id, j.status, j.action_result" if summary_only else "j.*"
     with database_connection() as connection:
         with connection.cursor() as cursor:
-            cursor.execute("""
-                SELECT j.*
+            cursor.execute(f"""
+                SELECT {columns}
                 FROM guidance_jobs j
                 JOIN profiles p ON p.id = j.profile_id
                 WHERE j.owner_id = %s
@@ -182,7 +200,8 @@ def list_guidance_jobs(owner_id, profile_id):
             ))
 
             return [
-                dict(row) for row in cursor.fetchall()
+                _notification_job(row) if summary_only else dict(row)
+                for row in cursor.fetchall()
             ]
 
 

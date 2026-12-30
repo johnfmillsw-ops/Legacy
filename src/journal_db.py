@@ -343,24 +343,21 @@ def list_journal_entries(
     journal_id,
     profile_id,
     owner_id,
+    *,
+    navigation=False,
 ):
-
+    # The editor needs IDs and sort keys to move between entries. Only
+    # the journal detail view needs to decrypt every title and preview.
+    fields = "e.id, e.journal_id, e.entry_date, e.created_utc" if navigation else """
+        e.id, e.journal_id, e.title, e.entry_date, e.status,
+        e.allow_ai_processing, e.created_utc, e.updated_utc,
+        LEFT(e.content, 240) AS preview
+    """
     with database_connection() as connection:
-
         with connection.cursor() as cursor:
-
             cursor.execute(
-                """
-                SELECT
-                    e.id,
-                    e.journal_id,
-                    e.title,
-                    e.entry_date,
-                    e.status,
-                    e.allow_ai_processing,
-                    e.created_utc,
-                    e.updated_utc,
-                    LEFT(e.content, 240) AS preview
+                f"""
+                SELECT {fields}
                 FROM legacy30_entries e
                 JOIN journals j
                     ON j.id = e.journal_id

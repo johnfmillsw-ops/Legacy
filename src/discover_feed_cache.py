@@ -3,7 +3,7 @@
 Stores prepared content selections. Does not invoke AI models.
 """
 
-from datetime import datetime, timedelta, timezone
+from datetime import timedelta
 
 from discover_storage import discover_connection
 from discover_feed_selection import (
@@ -13,6 +13,35 @@ from discover_feed_selection import (
 
 
 CACHE_LIFETIME_HOURS = 24
+
+
+# A prepared selection belongs to one eligible owner. The database clock
+# and the recall row written by the switches are shared by web and worker.
+# A restriction OR a restoration invalidates previously generated content.
+VIEWER_SQL = """
+    WITH owned AS MATERIALIZED (
+        SELECT id, owner_id, profile_data -> 'consent' AS consent
+        FROM profiles WHERE owner_id = %s
+    )
+    SELECT p.id, p.owner_id, p.consent, COALESCE(r.revision, 0) AS revision,
+           GREATEST(r.changed_utc, ds.updated_utc, 'epoch'::timestamptz) AS cutoff
+    FROM owned p
+    LEFT JOIN legacy30_recall r ON r.profile_id = p.id
+    LEFT JOIN discover_settings ds ON ds.owner_id = p.owner_id
+    WHERE p.consent->'has_consent' = 'true'::jsonb
+      AND p.consent->'allow_remote_processing' = 'true'::jsonb
+      AND ds.personalization_enabled IS NOT FALSE
+      AND NOT EXISTS (SELECT 1 FROM owned o WHERE o.id <> p.id)
+"""
+
+
+def verify_viewer(cur, owner_id, profile_id, revision):
+    cur.execute(VIEWER_SQL, (owner_id,))
+    viewer = cur.fetchone()
+    if (not viewer or (profile_id is not None and profile_id != viewer["id"])
+            or viewer["revision"] != revision):
+        raise PermissionError("Discover permissions changed.")
+    return viewer
 
 
 def validate_feeds(feeds):
@@ -41,7 +70,7 @@ def validate_feeds(feeds):
             raise ValueError("Duplicate content in feed.")
 
 
-def store_feeds(owner_id, feeds, *, profile_id=None):
+def store_feeds(owner_id, feeds, *, profile_id=None, recall_revision=0):
 
     validate_feeds(feeds)
 
@@ -50,41 +79,18 @@ def store_feeds(owner_id, feeds, *, profile_id=None):
     if not populated:
         return {"owner_id": owner_id, "stored": 0, "expires_utc": None}
 
-    generated = datetime.now(timezone.utc)
-    expires = generated + timedelta(
-        hours=CACHE_LIFETIME_HOURS
-    )
-
     with discover_connection() as conn:
         with conn.cursor() as cur:
-
-            cur.execute("""
-                SELECT id
-                FROM users
-                WHERE id = %s
-            """, (owner_id,))
-
-            if cur.fetchone() is None:
-                raise ValueError("Unknown owner.")
-
-            if profile_id is not None:
-                # Recheck consent at publication; keep the owner/profile
-                # lock short and never modify the profile or its scores.
-                cur.execute("""
-                    SELECT p.id
-                    FROM profiles p
-                    WHERE p.id = %s AND p.owner_id = %s
-                      AND p.profile_data->'consent'->'has_consent' = 'true'::jsonb
-                      AND p.profile_data->'consent'->'allow_remote_processing' = 'true'::jsonb
-                      AND NOT EXISTS (
-                          SELECT 1 FROM discover_settings ds
-                          WHERE ds.owner_id = p.owner_id
-                            AND ds.personalization_enabled IS FALSE
-                      )
-                    FOR SHARE OF p
-                """, (profile_id, owner_id))
-                if cur.fetchone() is None:
-                    raise PermissionError("Discover personalization unavailable.")
+            # Recall writes lock the profile too. Read the revision in a new
+            # statement after acquiring this lock, including for manual runs.
+            cur.execute("SELECT id FROM profiles WHERE owner_id=%s FOR SHARE", (owner_id,))
+            locked = cur.fetchall()
+            if len(locked) != 1:
+                raise PermissionError("A single owned profile is required.")
+            verify_viewer(cur, owner_id, profile_id or locked[0]["id"], recall_revision)
+            cur.execute("SELECT clock_timestamp() AS generated")
+            generated = cur.fetchone()["generated"]
+            expires = generated + timedelta(hours=CACHE_LIFETIME_HOURS)
 
             cur.execute("""
                 SELECT id
@@ -184,7 +190,7 @@ def load_feed(owner_id, category, limit=15, offset=0):
 
             cur.execute("SET TRANSACTION READ ONLY")
 
-            cur.execute("""
+            cur.execute("WITH viewer AS (" + VIEWER_SQL + """)
                 SELECT
                     c.id,
                     c.title,
@@ -196,9 +202,11 @@ def load_feed(owner_id, category, limit=15, offset=0):
                     f.generated_utc,
                     f.expires_utc
                 FROM discover_feed_cache f
+                JOIN viewer v ON v.owner_id=f.owner_id AND f.generated_utc > v.cutoff
+                JOIN discover_categories dc ON dc.id=f.category_id AND dc.enabled
                 JOIN discover_content c
                     ON c.id = f.content_id
-                WHERE f.owner_id = %s
+                WHERE (c.expires_utc IS NULL OR c.expires_utc > NOW())
                   AND f.category_id = %s
                   AND f.expires_utc > NOW()
                   AND c.status = 'active'

@@ -45,7 +45,7 @@
         });
     }
 
-    async function refresh(force = false) {
+    async function refresh(force = false, initial = false) {
         if (document.hidden) return;
 
         if (loading) {
@@ -61,6 +61,15 @@
         lastRefresh = Date.now();
 
         try {
+            if (initial && window.LegacyNavigationStart) {
+                const summary = await window.LegacyNavigationStart;
+                if (summary?.denied || document.hidden) return;
+                const total = summary?.tags?.total;
+                if (Number.isSafeInteger(total) && total >= 0) {
+                    render(total);
+                    return;
+                }
+            }
             const response = await fetch(
                 "/api/memory-tags/notifications",
                 {
@@ -119,5 +128,5 @@
         () => refresh(true)
     );
 
-    refresh(true);
+    refresh(true, true);
 })();

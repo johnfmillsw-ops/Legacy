@@ -210,7 +210,9 @@
 
     <!-- Personalized Discover -->
 
-    <section class="home-discover" id="discover">
+    <section class="home-discover" id="discover"
+             data-preview-url="{{ url_for('home_discover') }}"
+             data-profile="{{ session.get('profile_id', '') }}">
 
         <header class="home-section-header">
             <h2>Discover</h2>
@@ -224,14 +226,13 @@
                 ('articles', 'Articles', 'book')
             ] %}
 
-            {% set slides = discover_carousels.get(category) or [none] %}
             {% set discover_url = url_for(
                 'discover_page',
                 category=category
             ) %}
 
             <section class="home-card home-discover-card"
-                     data-discover-feed
+                     data-discover-feed="{{ category }}"
                      data-feed-url="{{ discover_url }}">
 
                 <header class="home-card-header">
@@ -252,7 +253,7 @@
                         <button type="button"
                                 data-carousel-next
                                 aria-label="Next {{ label | lower }}"
-                                {% if slides | length < 2 %}disabled{% endif %}>
+                                disabled>
                             &rsaquo;
                         </button>
 
@@ -263,30 +264,10 @@
                 <div class="home-carousel"
                      data-carousel-track>
 
-                    {% for preview in slides %}
                     <a href="{{ discover_url }}"
-                       class="home-discover-slide"
-                       {% if preview %}
-                       data-title="{{ preview.title }}"
-                       {% else %}
-                       data-placeholder
-                       {% endif %}>
-
+                       class="home-discover-slide" data-placeholder>
                         <div class="home-discover-image">
-
-                            {% if preview and preview.thumbnail_url %}
-
-                            <img src="{{ preview.thumbnail_url }}"
-                                 loading="lazy"
-                                 decoding="async"
-                                 referrerpolicy="no-referrer"
-                                 alt="">
-
-                            {% else %}
-
                             {{ nav_icon(icon) }}
-
-                            {% endif %}
 
                             {% if category == 'videos' %}
                             <span class="home-play-icon"
@@ -299,19 +280,9 @@
 
                         <div class="home-discover-copy">
 
-                            <strong>
-                                {% if preview %}
-                                    {{ preview.title }}
-                                {% else %}
-                                    Explore {{ label | lower }}
-                                {% endif %}
-                            </strong>
-
+                            <strong>Explore {{ label | lower }}</strong>
                         </div>
-
                     </a>
-                    {% endfor %}
-
                 </div>
 
             </section>
@@ -351,7 +322,7 @@
 </script>
 
 <script defer
-        src="{{ url_for('static', filename='home_dashboard.js') }}?v=4">
+        src="{{ url_for('static', filename='home_dashboard.js') }}?v=phase2-1">
 </script>
 
 {% endblock %}
