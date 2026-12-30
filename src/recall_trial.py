@@ -119,6 +119,7 @@ _target=None
 
 # Hosted startup never creates tables or generates a key. Both the application
 # pool and Discover call configure_trial_connection for each physical session.
+HOSTED_DATABASE = "legacy_30"
 _hosted_target = None
 _schema_checked = False
 
@@ -164,6 +165,9 @@ def connect_options():
         return _conninfo
     if os.getenv("RENDER_SERVICE_ID") or os.getenv("RENDER", "").lower() == "true":
         opts, key = _render_options(os.environ)
+        # Keep the service's original DATABASE_URL as a rollback reference.
+        # Only this branch connects to the prepared copy. No fallback or DDL.
+        opts["dbname"] = HOSTED_DATABASE
         _hosted_target = (opts["host"], int(opts["port"]))
     else:
         if "LEGACY_30_KEY" in os.environ:
@@ -176,8 +180,7 @@ def connect_options():
     _target = opts["dbname"]
     _key = key
     _conninfo = make_conninfo(**opts)
-    if _hosted_target is None:
-        os.environ["DATABASE_URL"] = _conninfo
+    os.environ["DATABASE_URL"] = _conninfo
     return _conninfo
 
 
@@ -233,7 +236,12 @@ def configure_trial_connection(conn):
                 verify_local(conn, _target)
             else:
                 _check_hosted_session(conn, cur)
+                if _target != HOSTED_DATABASE:
+                    raise Stop("Unprepared hosted database.")
                 if not _schema_checked:
+                    cur.execute("SELECT to_regclass('public.legacy30_release') IS NOT NULL")
+                    if cur.fetchone() != (True,):
+                        raise Stop("The 3.0 copy has not been prepared.")
                     _check_schema(cur)
             attach(conn, _key)
             cur.execute("SELECT public.legacy30_read(v,'check') FROM public.legacy30_check LIMIT 2")
