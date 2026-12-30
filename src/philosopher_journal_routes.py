@@ -18,7 +18,7 @@ from psycopg.types.json import Jsonb
 
 from database import database_connection
 from journal_db import DEFAULT_DESIGN
-from philosopher_catalog import CatalogUnavailable, _approved, asset_key
+from philosopher_catalog import CatalogUnavailable, asset_key, selectable_figures
 from philosopher_journals import (
     JournalStateError, configure_journal, start_guided, answer_guided,
     read_conversation, human_journal_text, _owned_entry, _require_draft, _session,
@@ -184,25 +184,7 @@ def catalog():
     with database_connection() as conn:
         with conn.cursor(row_factory=dict_row) as cur:
             _profile(cur, owner_id, profile_id)
-            cur.execute(
-                """SELECT p.id,p.display_name,p.death_year,
-                          (btrim(p.framework)<>'') AS conversational_ready,
-                          EXISTS (
-                            SELECT 1 FROM philosopher_assets a
-                            WHERE a.philosopher_id=p.id AND a.kind='questions'
-                              AND a.language=%s AND a.state='ready' AND a.review_state='approved'
-                          ) AS guided_ready,
-                          EXISTS (
-                            SELECT 1 FROM philosopher_assets a
-                            WHERE a.philosopher_id=p.id AND a.kind='portrait'
-                              AND a.language='und' AND a.state='ready' AND a.review_state='approved'
-                              AND a.portrait_data IS NOT NULL
-                          ) AS portrait_ready
-                   FROM philosopher_catalog p WHERE p.review_state='approved'
-                   ORDER BY p.display_name,p.id""",
-                (language,),
-            )
-            figures = cur.fetchall()
+            figures = selectable_figures(cur, language)
     return _ok(figures=figures, language=language,
                paid_enabled=os.environ.get("LEGACY_PHILOSOPHER_PAID_ENABLED", "").lower()=="true")
 
@@ -249,24 +231,13 @@ def create_book():
     with database_connection() as conn:
         with conn.transaction(), conn.cursor(row_factory=dict_row) as cur:
             profile = _profile(cur, owner_id, profile_id, writing=True, lock=True)
-            figure = _approved(cur, philosopher_id, lock=True)
+            figure, = selectable_figures(cur, language, figure_id=philosopher_id)
             title = request.form.get("title", "").strip() or default_book_title(
                 profile["display_name"], philosopher_id, figure["display_name"]
             )
             subtitle = request.form.get("subtitle", "").strip()
             if len(title)>200 or len(subtitle)>500:
                 raise ValueError("Journal title or subtitle is too long.")
-            if mode=="guided":
-                cur.execute(
-                    """SELECT 1 FROM philosopher_assets a WHERE a.philosopher_id=%s
-                       AND a.kind='questions' AND a.language=%s
-                       AND a.state='ready' AND a.review_state='approved' FOR SHARE""",
-                    (philosopher_id,language),
-                )
-                if cur.fetchone() is None:
-                    raise CatalogUnavailable("Reviewed questions are not available.")
-            elif not figure["framework"].strip():
-                raise CatalogUnavailable("Reviewed philosophical framework is not available.")
             # One atomic create+configure operation. The ordinary journal table
             # and its default design are reused; no separate journal copy.
             cur.execute(
@@ -282,7 +253,15 @@ def create_book():
                 book["philosopher_id"],book["mode"],book["language"],book["title"],book["subtitle"]
             ) != (philosopher_id,mode,language,title,subtitle):
                 raise JournalStateError("Request token already used for a different book.")
-    return _ok(201 if created else 200, book=book)
+            # Include the reviewed first question in this response. A new book
+            # never has to wait for history, credits or a provider to show it.
+            # Replays must read the current thread in case the writer has replied.
+            openings = {}
+            if created:
+                openings = opening_questions(cur, book, None, None, {"turns": []})
+                if not openings.get(mode, {}).get("content"):
+                    raise CatalogUnavailable("No opening question is available for this selection.")
+    return _ok(201 if created else 200, book=book, openings=openings)
 
 
 @philosopher_journal_bp.get("/portraits/<philosopher_id>")
@@ -597,41 +576,3 @@ def finish(entry_id):
                            entry_id=entry_id, save_url=url_for("written_journal.save_entry",entry_id=entry_id))
             return _ok(already_published=False,existing_draft=False,content=content,
                        entry_id=entry_id,save_url=url_for("written_journal.save_entry",entry_id=entry_id))
-
-
-@philosopher_journal_bp.post("/resolve")
-@login_required
-def resolve_historical_philosopher():
-    """Explicit public-name lookup: no paid calls, no account content sent."""
-    from philosopher_catalog_preparation import resolve_figure, NameSuggestions
-    owner_id, profile_id = _identity()
-
-    def authorize(conn):
-        with conn.cursor(row_factory=dict_row) as cur:
-            _profile(cur, owner_id, profile_id, writing=True)
-
-    try:
-        figure = resolve_figure(database_connection, request.form.get("name", ""), authorize)
-    except NameSuggestions as exc:
-        return _ok(figure=None, suggestions=exc.names)
-    return _ok(figure=figure, suggestions=[])
-
-
-@philosopher_journal_bp.post("/prepare")
-@login_required
-def prepare_historical_philosopher():
-    """One explicit preparation step per missing shared asset."""
-    from philosopher_catalog_preparation import prepare_asset
-    owner_id, profile_id = _identity()
-
-    def authorize(conn):
-        with conn.cursor(row_factory=dict_row) as cur:
-            _profile(cur, owner_id, profile_id, writing=True)
-
-    result = prepare_asset(
-        database_connection, request.form.get("philosopher_id", ""),
-        request.form.get("kind", ""), authorize,
-        confirmed=request.form.get("confirmed") == "true",
-    )
-    # Asset state is application data, never an HTTP status line.
-    return jsonify(success=True, **_json_value(result)), 200

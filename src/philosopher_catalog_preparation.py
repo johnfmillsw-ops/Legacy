@@ -1,9 +1,7 @@
-"""On-demand historical catalog and shared assets. No user memories enter this module's providers.
+"""Shared assets for selected catalog entries. No public registration or lookup.
 
-The catalog is resolved by verified public metadata, not a model's guess.
-Existing single-writer leases remain the sole generation entitlement. Requests
-are committed before dispatch; ambiguous/failed attempts are never retried.
-The daily limit conservatively includes all asset changes, even manual seeds.
+Only trusted server-side tools can request preparation. The web picker only
+reads released records. Existing leases and provider spending limits apply.
 """
 import base64
 import json
@@ -11,200 +9,30 @@ import logging
 import unicodedata
 import os
 import re
-from difflib import SequenceMatcher
-from datetime import datetime, timezone
 from hashlib import sha256
 from io import BytesIO
 from pathlib import Path
-from urllib.parse import urlencode
-from urllib.request import Request, urlopen
 
 from psycopg.rows import dict_row
 from philosopher_catalog import (
-    CatalogUnavailable, _approved, normalize_alias, find_philosopher, asset_key,
+    CatalogUnavailable, _approved, asset_key,
     claim_asset, fail_asset, finish_questions, finish_portrait, review_asset,
     validate_question_bank,
 )
 
-NAME_LIMIT = 160
 MAX_BANK = 100
 MIN_AUTO_APPROVED_BANK = 50
 LOGGER = logging.getLogger(__name__)
-PACKAGED_BANKS = {"wd-q859": "plato_questions.txt", "wd-q1430": "marcus_aurelius_questions.txt"}
+PACKAGED_BANKS = {
+    "wd-q859": "plato_questions.txt",
+    "wd-q1430": "marcus_aurelius_questions.txt",
+    "wd-q9358": "nietzsche_questions.txt",
+    "wd-q9215": "freud_questions.txt",
+    "wd-q991": "dostoevsky_questions.txt",
+    "wd-q1399": "machiavelli_questions.txt",
+}
 IMAGE_MODEL = "grok-imagine-image"
 AUTO_REVIEWER = "Automated initial format checks; quality audit pending"
-SOURCE = "https://www.wikidata.org/w/api.php"
-# Common spelling hints only. Eligibility is still checked independently.
-NAME_HINTS=("Plato","Aristotle","Socrates","Marcus Aurelius","Seneca","Epictetus",
-            "Miyamoto Musashi","Confucius","Laozi","Zhuangzi","Mencius","Epicurus",
-            "Diogenes","Heraclitus","Pythagoras","Cicero","Plotinus","Hypatia",
-            "Immanuel Kant","René Descartes","David Hume","John Locke","Baruch Spinoza",
-            "Friedrich Nietzsche","Arthur Schopenhauer","Søren Kierkegaard",
-            "Mary Wollstonecraft","Thomas Aquinas","Augustine of Hippo",
-            "Ibn Sina","Al-Farabi","Ibn Rushd","Al-Ghazali","Nagarjuna","Adi Shankara")
-PLATO_REF = "https://plato.stanford.edu/entries/plato/ ; https://www.wikidata.org/wiki/Q859"
-PLATO = {
-    "id": "wd-q859", "display_name": "Plato", "death_year": -347,
-    "aliases": ("plato", "platon", "plátōn", "plato of athens"),
-    "historical_reference": PLATO_REF,
-    "framework": (
-        "Plato-inspired reflective dialogue: examine the distinction between appearance "
-        "and reality, belief and knowledge, justice, the good, and the relationship "
-        "between reason, desire, and character. Ask the writer to examine assumptions "
-        "through specific experiences and alternative explanations. Do not claim to "
-        "be the historical person, quote invented texts, diagnose, or assert the "
-        "writer's beliefs. Respect their agency and uncertainty."
-    ),
-}
-
-
-def clean_name(value):
-    value = " ".join(value.split()) if isinstance(value, str) else ""
-    if not 1 <= len(value) <= NAME_LIMIT or not any(c.isalpha() for c in value):
-        raise ValueError("Enter a historical philosopher's name.")
-    # Names only: no URLs, markup, free-form instructions or arbitrary prompts.
-    if not all(c.isalpha() or c.isdigit() or c in " -.'’·" for c in value):
-        raise ValueError("Enter a philosopher's name using letters and ordinary name punctuation.")
-    return value
-
-
-def _wikidata(**params):
-    request = Request(
-        SOURCE + "?" + urlencode({"format":"json", "formatversion":2, **params}),
-        headers={"User-Agent":"LegacyPhilosophers/1.0 (historical philosopher catalog; https://legacy-4hsm.onrender.com)"},
-    )
-    try:
-        with urlopen(request, timeout=8) as response:
-            raw = response.read(2_000_001)
-        if len(raw) > 2_000_000:
-            raise ValueError("Oversized response")
-        data = json.loads(raw)
-        if not isinstance(data, dict) or data.get("error"):
-            raise ValueError("Invalid metadata response")
-        return data
-    except (OSError, ValueError, TypeError) as exc:
-        raise CatalogUnavailable("Historical catalog lookup is unavailable. No AI request was made.") from exc
-
-
-def _claims(entity, key, referenced=False):
-    result = []
-    for claim in entity.get("claims", {}).get(key, []):
-        if claim.get("rank") == "deprecated" or (referenced and not claim.get("references")):
-            continue
-        snak = claim.get("mainsnak", {})
-        if snak.get("snaktype") == "value":
-            result.append(snak.get("datavalue", {}).get("value"))
-    return result
-
-
-def _entity_id(value):
-    return value.get("id") if isinstance(value, dict) else None
-
-
-def historical_figure(entity, requested):
-    """Require exact public name/alias, human, philosopher occupation, referenced
-    historical death date and an English encyclopedia entry. Fail closed."""
-    qid = entity.get("id", "")
-    if not re.fullmatch(r"Q[1-9][0-9]{0,12}", qid):
-        return None
-    label = entity.get("labels", {}).get("en", {}).get("value", "")
-    aliases = [x.get("value","") for x in entity.get("aliases", {}).get("en", [])]
-    try:
-        label = clean_name(label)
-    except ValueError:
-        return None
-    names = {normalize_alias(label)}
-    for candidate in aliases:
-        try:
-            names.add(normalize_alias(clean_name(candidate)))
-        except ValueError:
-            continue
-    if normalize_alias(requested) not in names:
-        return None
-    if "Q5" not in {_entity_id(v) for v in _claims(entity,"P31")}:
-        return None
-    if "Q4964182" not in {_entity_id(v) for v in _claims(entity,"P106")}:
-        return None
-    if not entity.get("sitelinks",{}).get("enwiki",{}).get("title"):
-        return None
-    years = []
-    # All known precise dates must be safely old; at least one must carry a reference.
-    for value in _claims(entity,"P570"):
-        if not isinstance(value,dict) or value.get("precision",0)<9:
-            continue
-        m = re.fullmatch(r"([+-])([0-9]+)-[0-9]{2}-[0-9]{2}T00:00:00Z",value.get("time",""))
-        if m:
-            year=int(m[2])*(-1 if m[1]=="-" else 1)
-            if year: years.append(year)
-    if not years or not _claims(entity,"P570",referenced=True):
-        return None
-    year=max(years)
-    if not -10000<=year<=datetime.now(timezone.utc).year-101:
-        return None
-    return {
-        "id":"wd-"+qid.lower(), "display_name":label, "death_year":year,
-        "aliases":tuple(sorted(names)), "historical_reference":"https://www.wikidata.org/wiki/"+qid,
-        "framework":(
-            "Reflective dialogue inspired by the publicly documented philosophy of "+label+
-            ". Emphasize its established philosophical methods and themes, but do not invent "
-            "teachings, historical quotations, diagnoses or claims about the writer. Ask specific "
-            "open questions grounded in the writer's own experiences, values and choices. "
-            "Distinguish historical inspiration from the voice of the actual person. "
-            "Maintain the writer's agency, privacy and uncertainty."
-        ),
-    }
-
-
-class NameSuggestions(CatalogUnavailable):
-    def __init__(self, names):
-        super().__init__("Did you mean one of these historical philosophers?")
-        self.names=list(dict.fromkeys(names))[:5]
-
-
-def nearby_names(name, pairs):
-    key=normalize_alias(name)
-    scored={}
-    for candidate,label in pairs:
-        ratio=SequenceMatcher(None,key,normalize_alias(candidate),autojunk=False).ratio()
-        if ratio>=0.62:
-            scored[label]=max(ratio,scored.get(label,0))
-    return sorted(scored,key=lambda value:(-scored[value],value.casefold()))[:5]
-
-
-def resolve_public(name, lookup=_wikidata):
-    name=clean_name(name)
-    if normalize_alias(name) in PLATO["aliases"]:
-        return dict(PLATO)
-    data=lookup(action="wbsearchentities", search=name, language="en", type="item", limit=8)
-    hits=[x for x in data.get("search",[])
-          if re.fullmatch(r"Q[1-9][0-9]{0,12}",x.get("id",""))]
-    key=normalize_alias(name)
-    def exact_hit(hit):
-        for value in (hit.get("label"),(hit.get("match") or {}).get("text")):
-            if isinstance(value,str) and value.strip() and len(value)<=200:
-                if normalize_alias(value)==key:
-                    return True
-        return False
-    exact=[hit for hit in hits if exact_hit(hit)]
-    ids=list(dict.fromkeys(hit["id"] for hit in (exact or hits[:4])))
-    if not ids:
-        raise CatalogUnavailable("No verified eligible historical philosopher matches that name. Try the full name.")
-    details=lookup(action="wbgetentities", ids="|".join(ids), props="labels|aliases|claims|sitelinks", languages="en", sitefilter="enwiki")
-    matches=[f for entity in details.get("entities",{}).values()
-             if (f:=historical_figure(entity,name)) is not None]
-    if len(matches)==1:
-        return matches[0]
-    candidates=[]
-    for entity in details.get("entities",{}).values():
-        label=entity.get("labels",{}).get("en",{}).get("value","")
-        if label:
-            verified=historical_figure(entity,label)
-            if verified:
-                candidates.append(verified["display_name"])
-    if candidates:
-        raise NameSuggestions(candidates)
-    raise CatalogUnavailable("No unique verified historical philosopher matches that name. Try an exact full name.")
-
 
 FIGURE_SQL = """SELECT p.id,p.display_name,p.death_year,
     (btrim(p.framework)<>'') AS conversational_ready,
@@ -224,80 +52,6 @@ def figure_status(conn, figure_id):
         if not row:
             raise CatalogUnavailable("Philosopher is not available.")
         return row
-
-
-def register_verified(conn, figure, requested):
-    """Serialize canonical aliases so variants cannot generate duplicate assets.
-    Only server-verified metadata reaches this function, never client JSON."""
-    with conn.transaction(), conn.cursor(row_factory=dict_row) as cur:
-        cur.execute("SELECT pg_advisory_xact_lock(hashtext(%s))",("legacy-philosopher-catalog-registration",))
-        # The seed predates the external IDs. Match its canonical name and its
-        # registered aliases, as well as new figures' stable external IDs.
-        canonical=normalize_alias(figure["display_name"])
-        aliases={canonical,normalize_alias(requested)}
-        cur.execute(
-            """SELECT DISTINCT p.id,p.review_state,p.death_year FROM philosopher_catalog p
-               LEFT JOIN philosopher_aliases a ON a.philosopher_id=p.id
-               WHERE p.id=%s OR lower(p.display_name)=%s
-                  OR a.alias_key=ANY(%s)""",
-            (figure["id"],canonical,list(aliases)),
-        )
-        matches=cur.fetchall()
-        if len(matches)>1 or (matches and matches[0]["review_state"]!="approved"):
-            raise CatalogUnavailable("Historical identity requires manual review.")
-        if matches:
-            identifier=matches[0]["id"]
-            if (identifier.startswith("wd-") and identifier!=figure["id"]) or abs(matches[0]["death_year"]-figure["death_year"])>2:
-                raise CatalogUnavailable("Similar names refer to different historical people. Manual verification required.")
-        else:
-            identifier=figure["id"]
-            cur.execute(
-                """INSERT INTO philosopher_catalog
-                   (id,display_name,death_year,historical_reference,review_state,reviewed_utc,reviewed_by,framework)
-                   VALUES (%s,%s,%s,%s,'approved',NOW(),%s,%s)""",
-                (identifier,figure["display_name"],figure["death_year"],figure["historical_reference"],
-                 "Historical metadata verification",figure["framework"]),
-            )
-        for alias in sorted(aliases):
-            cur.execute("INSERT INTO philosopher_aliases(alias_key,philosopher_id) VALUES (%s,%s) ON CONFLICT DO NOTHING",(alias,identifier))
-            cur.execute("SELECT philosopher_id FROM philosopher_aliases WHERE alias_key=%s",(alias,))
-            if cur.fetchone()["philosopher_id"]!=identifier:
-                raise CatalogUnavailable("Historical name conflicts with another philosopher.")
-    return figure_status(conn,identifier)
-
-
-def resolve_figure(factory, name, authorize):
-    """Exact catalog hit is free and does not contact external APIs."""
-    name=clean_name(name)
-    with factory() as conn:
-        authorize(conn)
-        existing=find_philosopher(conn,name)
-        if existing:
-            return figure_status(conn,existing["id"])
-        with conn.cursor(row_factory=dict_row) as cur:
-            cur.execute("""SELECT p.display_name,COALESCE(a.alias_key,p.display_name) AS alias
-                           FROM philosopher_catalog p LEFT JOIN philosopher_aliases a ON a.philosopher_id=p.id
-                           WHERE p.review_state='approved' ORDER BY p.id LIMIT 5000""")
-            pairs=[(r["alias"],r["display_name"]) for r in cur.fetchall()]
-        pairs.extend((alias,PLATO["display_name"]) for alias in PLATO["aliases"])
-        pairs.extend((hint,hint) for hint in NAME_HINTS if normalize_alias(hint)!=normalize_alias(name))
-        # Exact known catalog name has priority over fuzzy suggestions.
-        if normalize_alias(name) not in PLATO["aliases"]:
-            suggestions=nearby_names(name,pairs)
-        else:
-            suggestions=[]
-    # No database connection held during public lookup.
-    try:
-        figure=resolve_public(name)
-    except NameSuggestions as exc:
-        raise NameSuggestions(suggestions+exc.names) from exc
-    except CatalogUnavailable:
-        if suggestions:
-            raise NameSuggestions(suggestions)
-        raise
-    with factory() as conn:
-        authorize(conn)
-        return register_verified(conn,figure,name)
 
 
 def generation_enabled():
@@ -409,7 +163,7 @@ def _provider(kind, figure):
             model=DEFAULT_MODEL,
             messages=[
                 {"role":"system","content":"Write original philosophical reflection questions. Output only a JSON object with key questions containing 100 distinct, concise questions. Aim for 100; prioritize complete questions over count if the response limit approaches. No quotations, fabricated history, diagnoses, intrusive requests for identifying information, instructions for harm or leading claims about the reader. Ask about concrete decisions, experiences, assumptions, relationships, values and personal growth. Each question must be one line, end in a question mark, and be at most 220 characters. Aim for 8 to 18 words each."},
-                {"role":"user","content":"Historical philosopher: "+name+"\nReflective approach: "+figure["framework"]+"\nCreate an English question bank."},
+                {"role":"user","content":"Selected thinker: "+name+"\nReflective approach: "+figure["framework"]+"\nCreate an English question bank."},
             ],
             response_format={"type":"json_schema","json_schema":{
                 "name":"reflection_bank","strict":True,
@@ -430,7 +184,7 @@ def _provider(kind, figure):
     result=client.images.generate(
         model=IMAGE_MODEL,n=1,response_format="b64_json",
         prompt=("Original fine-art portrait inspired by historical representations of "+name+
-                ". One mature historical philosopher, period-appropriate attire, dignified expression, "
+                ". One person, period-appropriate attire, dignified expression, "
                 "classical chiaroscuro, subdued parchment brown and charcoal, square crop centered head and shoulders. "
                 "An artistic interpretation, not a modern photograph. No typography, frame, border, signature, "
                 "logos, watermarks or extra figures."),

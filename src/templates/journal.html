@@ -472,7 +472,7 @@
 
 <script src="{{ url_for('static', filename='journal_designer.js') }}?v=journal-artwork-credits-v1"></script>
 {% if philosopher_journals_enabled %}
-<script src="{{ url_for('static', filename='philosopher_journals.js', v='dialogue-v2') }}"></script>
+<script src="{{ url_for('static', filename='philosopher_journals.js', v='collection-2') }}"></script>
 {% endif %}
 
 <script>
@@ -910,6 +910,10 @@ document.addEventListener("DOMContentLoaded", () => {
     async function openJournal(journalId, showConversation = false, resumeExisting = false) {
 
         const requestId = ++detailRequest;
+        // Request the free question alongside journal details for an empty book.
+        // The thread endpoint still checks ownership, consent and any new turns.
+        const candidate = showConversation ? philosophers?.getBook(journalId) : null;
+        const emptyThread = candidate?.entry_count === 0 ? philosophers.openThread(candidate) : null;
 
         status.hidden = true;
 
@@ -1173,7 +1177,9 @@ document.addEventListener("DOMContentLoaded", () => {
 
             // One continuous book thread, not a separate modal per entry.
             // Opening a book reads history only; creating a draft is explicit.
-            if (showConversation && philosopherBook) {
+            if (emptyThread) {
+                await emptyThread;
+            } else if (showConversation && philosopherBook) {
                 await openJournalEntry(activeJournal);
             } else if (resumeExisting && writer && data.entries.length) {
                 // Resume an existing entry. Never create a draft from the library card.
@@ -1413,7 +1419,7 @@ document.addEventListener("DOMContentLoaded", () => {
     document.addEventListener("legacy:philosopher-book-changed", async event => {
         await loadJournals();
         if (event.detail.open && event.detail.journalId) {
-            await openJournal(event.detail.journalId, event.detail.created === true);
+            await openJournal(event.detail.journalId);
         } else if (activeJournal?.id === event.detail.journalId && !detail.hidden) {
             await openJournal(activeJournal.id);
         }

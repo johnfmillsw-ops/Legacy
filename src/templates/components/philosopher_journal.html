@@ -6,9 +6,8 @@
     <header class="philosopher-header"><h2>Reflect with a philosopher</h2><button type="button" class="legacy-button" data-close="picker">Close</button></header>
     <div class="philosopher-picker-grid">
         <div>
-            <label class="philosopher-label" for="philosopher-search">Search philosophers</label>
+            <label class="philosopher-label" for="philosopher-search">Search the collection</label>
             <input id="philosopher-search" type="search" autocomplete="off" maxlength="160" placeholder="Search by name">
-            <button type="button" id="philosopher-find" class="legacy-button" disabled>Find philosopher</button>
             <div id="philosopher-catalog" class="philosopher-catalog" aria-live="polite"></div>
         </div>
         <form id="philosopher-create">
@@ -20,7 +19,6 @@
             <label class="philosopher-mode"><input type="radio" name="philosopher-mode" value="guided" checked><span><strong>Guided questions</strong><small>Reviewed questions · no credits</small></span></label>
             <label class="philosopher-mode"><input type="radio" name="philosopher-mode" value="conversational"><span><strong>Conversational journal</strong><small>One credit per generated reply</small></span></label>
             <p id="philosopher-create-status" role="status"></p>
-            <button type="button" class="legacy-button" id="philosopher-prepare" hidden>Prepare philosopher</button>
             <button type="submit" class="legacy-button legacy-button-primary" id="philosopher-create-submit" disabled>Create journal</button>
         </form>
     </div>

@@ -31,10 +31,10 @@
     }
     const modeName = mode => mode==="guided" ? "Guided questions" : "Conversational journal";
     const picker = $("philosopher-picker"), session = $("philosopher-session"), rename = $("philosopher-rename");
-    const changed = (id, open=false, created=false) => document.dispatchEvent(new CustomEvent("legacy:philosopher-book-changed",{detail:{journalId:id,open,created}}));
+    const changed = (id, open=false) => document.dispatchEvent(new CustomEvent("legacy:philosopher-book-changed",{detail:{journalId:id,open}}));
     let books = new Map(), figures=[], selected=null, paidEnabled=false, createToken=null;
     let activeBook=null, snapshot=null, entryStatus=null, jobs=[], balance=null, pendingReply=null, busy=false;
-    let renameBook=null, creating=false, lookingUp=false, preparing=false, suggestions=[];
+    let renameBook=null, creating=false, loadingCatalog=false;
     const entryTokens = new Map();
     let threadReady=false, threadMode=null, threadHistory=[], threadBefore=null;
     let openings={},askOnOpen=false;
@@ -66,7 +66,7 @@
         img.loading = "lazy";
         img.addEventListener("load",()=>{if (img.parentElement===container) placeholder.remove();},{once:true});
         img.addEventListener("error",()=>img.remove(),{once:true});
-        img.src=api+"/portraits/"+enc(id);
+        img.src=api+"/portraits/"+enc(id)+"?v=collection-2";
         container.append(img);
         // The placeholder must not compete for space while an image is loading.
         img.style.gridArea="1 / 1";
@@ -90,10 +90,13 @@
     function catalogRender() {
         const grid=$("philosopher-catalog");
         grid.replaceChildren();
-        const query=$("philosopher-search").value.trim().toLowerCase();
-        const matches=figures.filter(f=>f.display_name.toLowerCase().includes(query));
+        // Search only the approved names and aliases returned when the picker opened.
+        const key = value => value.normalize("NFKD").replace(/[\u0300-\u036f]/g,"")
+            .toLowerCase().trim().replace(/\s+/g," ");
+        const query=key($("philosopher-search").value);
+        const matches=figures.filter(f=>[f.display_name,...(f.aliases||[])].some(name=>key(name).includes(query)));
         if (!matches.length) {
-            grid.append(createNode("p","legacy-muted",query ? "No matching saved philosopher. Select Find philosopher to check historical names." : "Find a historical philosopher by name."));
+            grid.append(createNode("p","legacy-muted",query ? "No matches in this collection." : "No philosophers available yet."));
         }
         for (const figure of matches) {
             const card=createNode("button","philosopher-choice");
@@ -106,15 +109,6 @@
             card.append(image,createNode("strong","",figure.display_name));
             card.addEventListener("click",()=>selectFigure(figure));
             grid.append(card);
-        }
-        if(suggestions.length) {
-            grid.append(createNode("p","legacy-muted","Did you mean…"));
-            for(const name of suggestions) {
-                const button=createNode("button","legacy-button",name);
-                button.type="button";
-                button.addEventListener("click",()=>lookupName(name));
-                grid.append(button);
-            }
         }
     }
     function updateCoverPreview() {
@@ -130,38 +124,29 @@
         const form=$("philosopher-create");
         const guided=form.querySelector('[value="guided"]');
         const conversational=form.querySelector('[value="conversational"]');
-        // Selecting the journal mode and choosing the historical figure are
-        // separate actions. Missing shared assets must be prepared first.
-        const locked=creating||lookingUp||preparing;
+        const locked=creating||loadingCatalog;
         guided.disabled=!selected||locked;
         conversational.disabled=!paidEnabled||!selected?.conversational_ready||locked;
         if (guided.checked&&guided.disabled&&!conversational.disabled) conversational.checked=true;
         if (conversational.checked&&conversational.disabled&&!guided.disabled) guided.checked=true;
         const ready=Boolean(selected?.guided_ready&&selected?.portrait_ready);
-        const prepare=$("philosopher-prepare");
-        prepare.hidden=!selected||ready;
-        prepare.disabled=locked||!canWrite||!selected;
-        prepare.textContent=selected?"Prepare "+selected.display_name:"Prepare philosopher";
         $("philosopher-selected").textContent=selected?"Selected philosopher: "+selected.display_name:"Select a philosopher";
         $("philosopher-create-submit").disabled=locked||!canWrite||!ready||form.querySelector('input[name="philosopher-mode"]:checked')?.disabled!==false;
-        $("philosopher-find").disabled=locked||!$("philosopher-search").value.trim();
         $("philosopher-search").disabled=locked;
         $("philosopher-change").hidden=!selected||!mobilePicker?.matches;
         $("philosopher-change").disabled=locked;
     }
     function selectFigure(figure) {
-        if(creating||lookingUp||preparing)return;
+        if(creating||loadingCatalog)return;
         const title=$("philosopher-title");
         // New explicit choice, new suggested title. Custom names remain
         // editable after selection and never determine the philosopher.
         if(selected?.id!==figure.id||!title.value)title.value=suggestedTitle(figure);
         const previousScrollTop=picker.scrollTop;
         const changedFigure=selected?.id!==figure.id;
-        suggestions=[];selected=figure;
+        selected=figure;
         $("philosopher-create-status").textContent="";
         const grid=$("philosopher-catalog");
-        grid.querySelectorAll(":scope > .legacy-muted, :scope > .legacy-button")
-            .forEach(node=>node.remove());
         for(const card of grid.querySelectorAll(".philosopher-choice")) {
             const match=card.dataset.figure===selected.id;
             card.classList.toggle("selected",match);
@@ -183,70 +168,14 @@
         }
     }
     function clearSelection() {
-        selected=null;suggestions=[];
+        selected=null;
         $("philosopher-title").value="";
         $("philosopher-cover-preview").replaceChildren();
         $("philosopher-create-status").textContent="";
         updateMode();
     }
-    async function lookupName(name) {
-        if(creating||lookingUp||preparing||!name.trim())return;
-        clearSelection();lookingUp=true;
-        $("philosopher-search").value=name;
-        updateMode();catalogRender();
-        $("philosopher-create-status").textContent="Checking historical catalog…";
-        try {
-            const result=await request(api+"/resolve",{name});
-            if(result.figure) {
-                const figure=result.figure;
-                figures=figures.filter(f=>f.id!==figure.id);
-                figures.push(figure);
-                $("philosopher-search").value=figure.display_name;
-                $("philosopher-create-status").textContent="Select the verified philosopher to continue.";
-            } else {
-                suggestions=result.suggestions||[];
-                $("philosopher-create-status").textContent="Select the intended name. No AI generation has started.";
-            }
-        } catch(error) {
-            $("philosopher-create-status").textContent=error.message;
-        } finally {
-            lookingUp=false;catalogRender();updateMode();
-        }
-    }
-    async function prepareSelected() {
-        if(creating||lookingUp||preparing||!selected||$("philosopher-prepare").disabled)return;
-        const id=selected.id;
-        const needed=[];
-        if(!selected.guided_ready)needed.push("questions");
-        if(!selected.portrait_ready)needed.push("portrait");
-        if(!needed.length)return;
-        if(!window.confirm("Prepare missing shared assets for "+selected.display_name+"? Existing assets are reused. New assets may make a one-time AI request; no automatic retries."))return;
-        preparing=true;updateMode();
-        try {
-            for(const kind of needed) {
-                $("philosopher-create-status").textContent=kind==="questions"?"Preparing the shared question bank…":"Preparing the shared portrait…";
-                const result=await request(api+"/prepare",{philosopher_id:id,kind,confirmed:"true"});
-                selected=result.figure;
-                figures=figures.map(f=>f.id===id?selected:f);
-                updateCoverPreview();
-                if(result.status!=="available") {
-                    throw new Error(result.status==="in_progress"?"Preparation is in progress. Reopen this picker to check later.":"This asset needs operator review. No automatic generation will be repeated.");
-                }
-            }
-            $("philosopher-create-status").textContent="Shared assets ready. You can create your journal.";
-        } catch(error) {
-            $("philosopher-create-status").textContent=error.message;
-        } finally {
-            preparing=false;catalogRender();updateMode();
-        }
-    }
-    $("philosopher-find").addEventListener("click",()=>lookupName($("philosopher-search").value.trim()));
-    $("philosopher-search").addEventListener("keydown",e=>{
-        if(e.key==="Enter"){e.preventDefault();lookupName($("philosopher-search").value.trim());}
-    });
-    $("philosopher-prepare").addEventListener("click",prepareSelected);
     $("philosopher-change").addEventListener("click",()=>{
-        if(!selected||creating||lookingUp||preparing)return;
+        if(!selected||creating||loadingCatalog)return;
         const cards=$("philosopher-catalog").querySelectorAll(".philosopher-choice");
         const card=Array.from(cards).find(item=>item.dataset.figure===selected.id);
         card?.focus({preventScroll:true});
@@ -254,25 +183,25 @@
     });
     mobilePicker?.addEventListener?.("change",updateMode);
     async function showPicker() {
-        if (!canWrite||preparing||creating||lookingUp) return;
-        selected=null;figures=[];suggestions=[];createToken=token();
+        if (!canWrite||creating||loadingCatalog) return;
+        selected=null;figures=[];createToken=token();
         $("philosopher-create").reset();
-        $("philosopher-create-status").textContent="Loading the reviewed catalog…";
+        $("philosopher-create-status").textContent="Loading collection…";
         $("philosopher-catalog").replaceChildren();
         $("philosopher-cover-preview").replaceChildren();
         $("philosopher-create-submit").disabled=true;
         $("philosopher-search").value="";
-        lookingUp=true;updateMode();
+        loadingCatalog=true;updateMode();
         picker.showModal();
         try {
             const result=await request(api+"/catalog?language=en");
             figures=result.figures;paidEnabled=result.paid_enabled;
             $("philosopher-create-status").textContent="";
         } catch(e){$("philosopher-create-status").textContent=e.message;}
-        finally {lookingUp=false;catalogRender();updateMode();}
+        finally {loadingCatalog=false;catalogRender();updateMode();}
     }
     $("philosopher-search").addEventListener("input",()=>{
-        if(!creating&&!preparing&&!lookingUp){clearSelection();catalogRender();}
+        if(!creating&&!loadingCatalog){clearSelection();catalogRender();}
     });
     $("philosopher-title").addEventListener("input",()=>{
         // Avoid re-fetching the portrait for each letter typed.
@@ -283,13 +212,18 @@
     $("philosopher-create").addEventListener("submit",async e=>{
         e.preventDefault();
         const button=$("philosopher-create-submit");
-        if(button.disabled||!selected||creating||lookingUp||preparing||!selected.guided_ready||!selected.portrait_ready)return;
+        if(button.disabled||!selected||creating||loadingCatalog||!selected.guided_ready||!selected.portrait_ready)return;
         creating=true;
         updateMode();
         try {
             const data=await request(api+"/books",{philosopher_id:selected.id,mode:selectedMode(),language:"en",title:$("philosopher-title").value,request_token:createToken});
-            books.set(data.book.id,{...data.book,portrait_ready:selected.portrait_ready});
-            picker.close();changed(data.book.id,true,true);
+            const book={...data.book,portrait_ready:selected.portrait_ready};
+            books.set(book.id,book);
+            picker.close();
+            // Start the dialogue first. Refresh the shelf and detail behind it.
+            const shown=openThread(book,null,data.openings);
+            changed(book.id,true);
+            await shown;
         } catch(error){$("philosopher-create-status").textContent=error.message;}
         finally{creating=false;updateMode();}
     });
@@ -424,7 +358,7 @@
         const canSend=open&&(!snapshot?.questions_exhausted||Boolean(preview))&&!unresolved&&(!isPaid||(paidEnabled&&balance>0));
         input.disabled=busy||!canSend;
         send.disabled=busy||!canSend;
-        $("philosopher-credits").textContent=isPaid?(balance===null?"Credit balance unavailable":balance+" reply credits"):"Free guided reflection";
+        $("philosopher-credits").textContent=isPaid?(balance===null?(busy?"Checking reply credits…":"Credit balance unavailable"):balance+" reply credits"):"Free guided reflection";
         send.textContent=isPaid?(retry?"Retry reply · 1 credit":"Reply · 1 credit"):"Save & continue";
         updateFinishControl();
         $("philosopher-refresh").disabled=busy;
@@ -492,24 +426,31 @@
             pendingReply.uncertain=false;
         }
     }
-    async function loadThread(ask=false) {
-        const result=await request(api+"/books/"+enc(activeBook.id)+"/thread"+(ask&&canWrite?"?opening=1":""));
+    async function loadThread(ask=false,initial=null) {
+        // Only a just-created, authenticated book gets a preview on POST.
+        // Opening an existing book always fetches its authorized history.
+        const result=ask&&canWrite&&initial?.[activeBook.mode]?.content
+            ? {history:{turns:[],before:null},mode:activeBook.mode,entry_status:null,openings:initial}
+            : await request(api+"/books/"+enc(activeBook.id)+"/thread"+(ask&&canWrite?"?opening=1":""));
         threadReady=true;threadHistory=result.history.turns;threadBefore=result.history.before;
         threadMode=result.mode;snapshot=null;entryStatus=result.entry_status;jobs=result.paid_requests||[];balance=null;
         openings=ask&&canWrite&&!pendingJob()?result.openings||{}:{};
         if(result.conversation)applySnapshot(result);
-        else renderSession();
+        else {
+            if(opening())chatMessage("");
+            renderSession();
+        }
         if(threadMode==="conversational"&&(opening()||(snapshot&&entryStatus!=="published")))
             balance=(await request(api+"/credits")).credits.remaining_turns;
         renderSession();
     }
-    async function openThread(book,focusEntry=null) {
+    async function openThread(book,focusEntry=null,initial=null) {
         if(busy||session.open)return;
         askOnOpen=!focusEntry;
         entryTokens.delete(book.id);
         showSession(book);busy=true;
         try {
-            await loadThread(askOnOpen);
+            await loadThread(askOnOpen,initial);
             chatMessage("");
         } catch(error){chatMessage(error.message);}
         finally {
@@ -730,11 +671,11 @@
     for(const el of document.querySelectorAll("button[data-close]")){
         el.addEventListener("click",()=>{
             if(el.dataset.close==="session")closeSession();
-            else if(el.dataset.close==="picker"){if(!creating&&!preparing&&!lookingUp)picker.close();}
+            else if(el.dataset.close==="picker"){if(!creating&&!loadingCatalog)picker.close();}
             else rename.close();
         });
     }
-    picker.addEventListener("cancel",e=>{if(creating||preparing||lookingUp)e.preventDefault();});
+    picker.addEventListener("cancel",e=>{if(creating||loadingCatalog)e.preventDefault();});
     session.addEventListener("cancel",closeSession);
     session.addEventListener("close",()=>{
         if(activeBook)changed(activeBook.id,false);

@@ -26,22 +26,22 @@ def main():
             suffix=uuid4().hex[:10]
             identifier="test-"+suffix
             name="Fixture Philosopher "+suffix
-            person={"id":identifier,"display_name":name,"death_year":1700,
-                    "historical_reference":"Rollback-only fixture",
-                    "framework":"Reflective questions"}
-            first=prep.register_verified(conn,person,name)
-            assert first["id"]==identifier
-            alias="Fixture Alias "+suffix
-            assert prep.register_verified(conn,person,alias)["id"]==identifier
+            with conn.cursor() as cur:
+                cur.execute("""INSERT INTO philosopher_catalog
+                       (id,display_name,review_state,reviewed_utc,reviewed_by,framework)
+                       VALUES (%s,%s,'approved',NOW(),'test','Reflection')""", (identifier,name))
+                alias="Fixture Alias "+suffix
+                cur.execute("INSERT INTO philosopher_aliases VALUES (%s,%s)", (alias.lower(),identifier))
             assert find_philosopher(conn,alias)["id"]==identifier
-            print("PASS: Stable historical identity and aliases share one catalog record.")
+            assert find_philosopher(conn,name)["id"]==identifier
+            print("PASS: Owner selection and alias share the same record.")
             calls=[]
             def fake(kind,figure):
                 assert figure["id"]==identifier
                 calls.append(kind)
                 if kind=="questions":
                     return [f"What did example {i} teach you?" for i in range(100)]
-                return (HERE/"philosopher_seed/musashi.webp").read_bytes()
+                return (HERE/"philosopher_seed/nietzsche.webp").read_bytes()
             def authorize(c):pass
             def prepare(kind,confirmed=True):
                 return prep.prepare_asset(factory,identifier,kind,authorize,confirmed,provider=fake)

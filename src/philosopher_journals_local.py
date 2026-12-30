@@ -238,12 +238,14 @@ def verify():
                 """INSERT INTO philosopher_catalog
                    (id, display_name, death_year, historical_reference, review_state, reviewed_utc, reviewed_by)
                    VALUES (%s, 'Test historical guide', 1600, 'Fixture', 'approved', NOW(), 'rollback test')""", (key,))
-            reject("""INSERT INTO philosopher_catalog
-                   (id, display_name, death_year, historical_reference, review_state, reviewed_utc, reviewed_by)
-                   VALUES (%s, 'Recent figure', 2020, 'Fixture', 'approved', NOW(), 'rollback test')""",
-                   (other,), "Recently deceased figure cannot be approved", errors.CheckViolation)
-            reject("INSERT INTO philosopher_catalog (id, display_name, review_state) VALUES (%s, 'Unverified', 'approved')",
-                   (other,), "Unverified figure cannot be approved", errors.CheckViolation)
+            cur.execute("""INSERT INTO philosopher_catalog
+                   (id,display_name,review_state,reviewed_utc,reviewed_by)
+                   VALUES (%s,'Owner selection','approved',NOW(),'rollback test')""", (other,))
+            check(cur.rowcount == 1, "Owner selection needs no dates, source or occupation")
+            cur.execute("UPDATE philosopher_catalog SET death_year=2020 WHERE id=%s",(other,))
+            check(cur.rowcount == 1, "Dates are optional descriptive metadata")
+            reject("INSERT INTO philosopher_catalog (id,display_name,review_state) VALUES (%s,'Unreviewed','approved')",
+                   ("test-"+uuid4().hex,), "Approval requires a recorded review", errors.CheckViolation)
             cur.execute("INSERT INTO philosopher_aliases VALUES (%s, %s)", (key, key))
             reject("INSERT INTO philosopher_aliases VALUES (%s, %s)", (key, key), "Alias uniqueness", errors.UniqueViolation)
             cur.execute("INSERT INTO philosopher_assets (philosopher_id, kind, language) VALUES (%s, 'portrait', 'und')", (key,))

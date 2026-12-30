@@ -100,6 +100,15 @@ def verify():
                 catalog_service.finish_questions(conn,figure,"en",lease,["What matters most?","What can you change?","What matters today?","How do you listen?","What guides your choices?","What deserves your effort?"])
                 catalog_service.review_asset(conn,figure,"questions","en",True,"rollback test")
 
+                from hashlib import sha256
+                image=(Path(__file__).parent/"philosopher_seed/nietzsche.webp").read_bytes()
+                lease=catalog_service.claim_asset(conn,figure,"portrait","und")["lease_token"]
+                catalog_service.finish_portrait(conn,figure,lease,"philosophers/"+figure+"/test.webp",
+                                                "image/webp",sha256(image).hexdigest(),len(image))
+                conn.execute("UPDATE philosopher_assets SET portrait_data=%s WHERE philosopher_id=%s AND kind='portrait'",
+                             (image,figure))
+                catalog_service.review_asset(conn,figure,"portrait","und",True,"rollback test")
+
                 app=Flask("philosopher-api-test")
                 app.config.update(TESTING=True,SECRET_KEY="local-rollback-fixture")
                 manager=LoginManager(app)
@@ -140,6 +149,9 @@ def verify():
                 check(app.test_client().get(root+"/catalog").status_code in (302,401),"Anonymous catalog denied")
                 with patch.dict(os.environ,{"LEGACY_PHILOSOPHER_JOURNALS_ENABLED":"false"}):
                     check(a.get(root+"/catalog").status_code==404,"Feature disabled by default gate")
+                for endpoint in ("/resolve","/prepare"):
+                    check(post(a,o1,root+endpoint,name="Unknown",confirmed="true").status_code==404,
+                          "No public catalog writes through "+endpoint)
                 info=payload(a.get(root+"/catalog"),200,"Authenticated catalog")
                 check(any(f["id"]==figure and f["guided_ready"] for f in info["figures"]),"Reviewed bank visible")
                 check(all(f["id"]!=pending for f in info["figures"]),"Pending figure hidden")
@@ -148,9 +160,16 @@ def verify():
 
                 def book(client,owner,token,mode="guided",title="Fixture book"):
                     return post(client,owner,root+"/books",philosopher_id=figure,language="en",mode=mode,title=title,request_token=token)
-                first=payload(book(a,o1,"book-one"),201,"Create philosopher book")["book"]
+                new=payload(book(a,o1,"book-one"),201,"Create philosopher book")
+                first=new["book"]
                 jid=first["id"]
-                check(payload(book(a,o1,"book-one"),200,"Idempotent book creation")["book"]["id"]==jid,"Same token same book")
+                for mode in ("guided","conversational"):
+                    check(new["openings"][mode]["content"]=="What matters most?","Create returns the reviewed "+mode+" question")
+                retry=payload(book(a,o1,"book-one"),200,"Idempotent book creation")
+                check(retry["book"]["id"]==jid and not retry["openings"],"A repeated create request resumes current history")
+                reopened=payload(a.get(root+"/books/"+jid+"/thread?opening=1"),200,"Reopen empty journal")
+                check(reopened["openings"]==new["openings"] and reopened["conversation"] is None,
+                      "Opening preview is stable and does not create a draft")
                 check(book(a,o1,"book-one",title="Changed book").status_code==409,"Token cannot create a different book")
                 check(b.get(root+"/books/"+jid).status_code==403,"Outsider cannot open book")
                 check(payload(b.get(root+"/books"),200,"Other account library")["books"]==[],"Other user does not see book")

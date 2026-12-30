@@ -13,12 +13,10 @@ CREATE TABLE philosopher_catalog (
     reviewed_by TEXT,
     framework TEXT NOT NULL DEFAULT '' CHECK (char_length(framework) <= 16000),
     created_utc TIMESTAMPTZ NOT NULL DEFAULT NOW(),
-    CHECK (
+    CONSTRAINT philosopher_catalog_check CHECK (
         review_state <> 'approved' OR (
-            death_year IS NOT NULL AND reviewed_utc IS NOT NULL
-            AND death_year <= EXTRACT(YEAR FROM reviewed_utc AT TIME ZONE 'UTC') - 101
-            AND reviewed_by IS NOT NULL AND btrim(reviewed_by) <> ''
-            AND historical_reference IS NOT NULL AND btrim(historical_reference) <> ''
+            reviewed_utc IS NOT NULL AND reviewed_by IS NOT NULL
+            AND btrim(reviewed_by) <> ''
         )
     )
 );

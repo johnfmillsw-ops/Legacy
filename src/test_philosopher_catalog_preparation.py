@@ -12,13 +12,40 @@ except ImportError:
 import philosopher_catalog_preparation as prep
 from philosopher_catalog import CatalogUnavailable
 
-def claim(value,ref=True):
-    return {"rank":"normal","references":[{}] if ref else [],"mainsnak":{"snaktype":"value","datavalue":{"value":value}}}
-def entity(name="Historical Philosopher",year=1700):
-    return {"id":"Q12345","labels":{"en":{"value":name}},"aliases":{"en":[{"value":"Old Thinker"}]},
-            "claims":{"P31":[claim({"id":"Q5"})],"P106":[claim({"id":"Q4964182"})],
-                      "P570":[claim({"time":f"{year:+05d}-01-01T00:00:00Z","precision":9})]},
-            "sitelinks":{"enwiki":{"title":name}}}
+
+class CursorAttached:
+    """Small relational fixture for new-book release checks."""
+    def __init__(self):
+        import sqlite3, hashlib
+        self.db=sqlite3.connect(":memory:")
+        self.db.row_factory=sqlite3.Row
+        self.db.create_function("btrim",1,str.strip)
+        self.db.create_function("sha256",1,lambda data:hashlib.sha256(data).digest() if data else None)
+        self.db.create_function("encode",2,lambda data,fmt:data.hex() if data else None)
+        self.db.create_function("octet_length",1,lambda data:len(data) if data else None)
+        self.db.executescript("""
+            CREATE TABLE philosopher_catalog(id,display_name,review_state,framework);
+            CREATE TABLE philosopher_aliases(alias_key,philosopher_id);
+            CREATE TABLE philosopher_assets(philosopher_id,kind,language,state,review_state,
+                                           portrait_data,sha256,byte_size,mime_type);
+            CREATE TABLE philosopher_questions(philosopher_id,language,ordinal);
+            INSERT INTO philosopher_catalog VALUES ('writer','A Writer','approved','A distinctive style');
+            INSERT INTO philosopher_aliases VALUES ('pen name','writer');
+            INSERT INTO philosopher_assets VALUES ('writer','questions','en','ready','approved',NULL,NULL,NULL,NULL);
+            INSERT INTO philosopher_questions VALUES ('writer','en',1);
+        """)
+        blob=b'fixture'
+        self.db.execute("INSERT INTO philosopher_assets VALUES ('writer','portrait','und','ready','approved',?,?,?,'image/webp')",
+                        (blob,hashlib.sha256(blob).hexdigest(),len(blob)))
+    def execute(self,sql,params=()):
+        self.c=self.db.execute(sql.split(" FOR SHARE OF")[0].replace("%s","?"),params)
+    def fetchone(self):
+        row=self.c.fetchone()
+        return dict(row) if row else None
+    def fetchall(self):
+        return list(map(dict,self.c.fetchall()))
+
+
 class Cursor:
     def __init__(self,db):self.db=db;self.result=None
     def __enter__(self):return self
@@ -60,52 +87,73 @@ class DB:
         if self.failure:raise ValueError("mock provider failure")
         return self.generated if self.generated is not None else [f"What do you think about example {i}?" for i in range(100)]
 class Offline(unittest.TestCase):
-    def test_exact_plato_zero_external(self):
-        self.assertEqual(prep.resolve_public("Plato",lambda **_:self.fail("External lookup"))["id"],"wd-q859")
+    def test_four_distinct_journal_openings(self):
+        seeds=Path(__file__).parent/"philosopher_seed"
+        all_questions=set()
+        identities=(("wd-q9358","nietzsche"),("wd-q9215","freud"),
+                    ("wd-q991","dostoevsky"),("wd-q1399","machiavelli"))
+        for person,stem in identities:
+            profile=json.loads((seeds/(stem+".json")).read_text(encoding="utf-8"))
+            self.assertEqual(profile["id"],person)
+            self.assertIn(profile["display_name"],profile["aliases"])
+            self.assertTrue(profile["framework"].startswith("I speak as "+profile["display_name"]))
+            questions=prep._bank_for(person)
+            self.assertEqual(len(questions),100)
+            self.assertRegex(questions[0],r"\bI\b")
+            self.assertEqual(questions[0].count("?"),1)
+            all_questions.update(q.casefold() for q in questions)
+            self.assertEqual((seeds/(stem+".webp")).read_bytes()[8:12],b"WEBP")
+        self.assertEqual(len(all_questions),400)
+
+    def test_packaged_bank(self):
         self.assertEqual(len(prep.validate_questions(prep._bank_for("wd-q859"))),100)
-    def test_eligibility(self):
-        self.assertEqual(prep.historical_figure(entity(),"Old Thinker")["id"],"wd-q12345")
-        self.assertIsNone(prep.historical_figure(entity(),"Unrelated"))
-        self.assertIsNone(prep.historical_figure(entity(year=2000),"Old Thinker"))
-        missing=entity();missing["claims"]["P570"][0]["references"]=[]
-        self.assertIsNone(prep.historical_figure(missing,"Old Thinker"))
-        other=entity();other["claims"]["P106"]=[]
-        self.assertIsNone(prep.historical_figure(other,"Old Thinker"))
-    def test_typo_suggestions_not_substitution(self):
-        self.assertEqual(prep.nearby_names("Palto",[("Plato","Plato"),("Musashi","Musashi")]),["Plato"])
-        def fake(**kw):
-            return {"search":[{"id":"Q12345"}]} if kw["action"]=="wbsearchentities" else {"entities":{"Q12345":entity("Historical Philosopher")}}
-        with self.assertRaises(prep.NameSuggestions) as cm:
-            prep.resolve_public("Historial Philosopher",fake)
-        self.assertEqual(cm.exception.names,["Historical Philosopher"])
-    def test_actual_marcus_public_metadata_contract(self):
-        # Public Wikidata Q1430 is human, has philosopher occupation Q4964182,
-        # referenced death 180 CE, and an English Wikipedia article.
-        # Deliberately use the documented external IDs, not production code constants.
-        item=entity("Marcus Aurelius",180)
-        item["id"]="Q1430"
-        item["claims"]["P106"]=[claim({"id":"Q82955"}),claim({"id":"Q4964182"})]
-        item["claims"]["P570"]=[claim({"time":"+00000000180-03-17T00:00:00Z","precision":11})]
-        item["aliases"]={"en":[{"value":"Marcus Aurelius Antoninus"}]}
-        calls=[]
-        def lookup(**kw):
-            calls.append(kw)
-            if kw["action"]=="wbsearchentities":
-                return {"search":[{"id":"Q1430","label":"Marcus Aurelius","match":{"text":"Marcus Aurelius"}},{"id":"Q999999","label":"Another Marcus"}]}
-            self.assertEqual(kw["ids"],"Q1430")
-            return {"entities":{"Q1430":item}}
-        result=prep.resolve_public("Marcus Aurelius",lookup)
-        self.assertEqual(result["id"],"wd-q1430")
-        self.assertEqual(result["death_year"],180)
-        self.assertEqual(len(calls),2)
-        # A malformed provider/catalog fixture must not pass by accepting our
-        # former incorrect identifier.
-        item["claims"]["P106"]=[claim({"id":"Q496418"})]
-        self.assertIsNone(prep.historical_figure(item,"Marcus Aurelius"))
-        self.assertIn("Marcus Aurelius",prep.nearby_names("Marcus arils",[("Marcus Aurelius","Marcus Aurelius")]))
-    def test_invalid_name(self):
-        for name in ("","<script>","https://example.com","Write me a story\n<script>"):
-            with self.assertRaises(ValueError):prep.clean_name(name)
+
+    def test_owner_selection(self):
+        from philosopher_catalog import selectable_figures
+        cur=CursorAttached()
+        self.addCleanup(cur.db.close)
+        result,=selectable_figures(cur)
+        self.assertEqual(result["aliases"],["pen name"])
+        self.assertEqual(selectable_figures(cur,figure_id="writer")[0]["display_name"],"A Writer")
+        with self.assertRaises(CatalogUnavailable):
+            selectable_figures(cur,figure_id="unlisted")
+        self.assertEqual(selectable_figures(cur,"fr"),[])
+
+    def test_incomplete_assets_hidden_and_cannot_be_selected(self):
+        from philosopher_catalog import selectable_figures
+        for change in (
+            "UPDATE philosopher_catalog SET review_state='pending'",
+            "UPDATE philosopher_catalog SET review_state='disabled'",
+            "UPDATE philosopher_catalog SET framework=''",
+            "UPDATE philosopher_assets SET portrait_data=NULL",
+            "UPDATE philosopher_assets SET sha256='mismatch'",
+            "UPDATE philosopher_assets SET state='failed' WHERE kind='questions'",
+            "UPDATE philosopher_assets SET review_state='pending' WHERE kind='portrait'",
+            "DELETE FROM philosopher_questions",
+            "UPDATE philosopher_questions SET ordinal=2",
+        ):
+            with self.subTest(change=change):
+                cur=CursorAttached()
+                self.addCleanup(cur.db.close)
+                cur.db.execute(change)
+                self.assertEqual(selectable_figures(cur),[])
+                with self.assertRaises(CatalogUnavailable):
+                    selectable_figures(cur,figure_id="writer")
+
+    def test_collection_only(self):
+        source=Path(__file__).with_name("philosopher_journal_routes.py").read_text()
+        self.assertNotIn('post("/resolve")',source)
+        self.assertNotIn('post("/prepare")',source)
+        self.assertFalse(hasattr(prep,"register_verified"))
+        self.assertFalse(hasattr(prep,"resolve_public"))
+
+    def test_new_schema_uses_owner_review(self):
+        sql=Path(__file__).with_name("philosopher_journals_migration.sql").read_text()
+        rule=sql.split("CONSTRAINT philosopher_catalog_check CHECK (",1)[1].split(");",1)[0]
+        self.assertIn("reviewed_by IS NOT NULL",rule)
+        self.assertNotIn("death_year",rule)
+        self.assertNotIn("historical_reference",rule)
+
     def test_asset_claim_and_cost_controls(self):
         db=DB()
         with patch.multiple(prep,_approved=db.approved,_existing_state=db.state,figure_status=db.figure,

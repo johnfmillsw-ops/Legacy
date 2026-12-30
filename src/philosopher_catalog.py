@@ -69,6 +69,53 @@ def find_philosopher(conn, name):
     return rows[0] if rows else None
 
 
+def selectable_figures(cur, language="en", *, figure_id=None):
+    """Only the owner's complete releases may be offered for a NEW journal.
+
+    Recheck the same conditions under a lock on creation. Existing books have
+    a separate read path, so withdrawn figures do not hide saved transcripts.
+    """
+    asset_key("questions", language)
+    sql = """
+        SELECT p.id, p.display_name
+        FROM philosopher_catalog p
+        JOIN philosopher_assets bank
+          ON bank.philosopher_id=p.id AND bank.kind='questions' AND bank.language=%s
+         AND bank.state='ready' AND bank.review_state='approved'
+        JOIN philosopher_assets portrait
+          ON portrait.philosopher_id=p.id AND portrait.kind='portrait' AND portrait.language='und'
+         AND portrait.state='ready' AND portrait.review_state='approved'
+        WHERE p.review_state='approved' AND btrim(p.framework)<>''
+          AND portrait.mime_type IN ('image/png','image/jpeg','image/webp')
+          AND portrait.byte_size BETWEEN 1 AND 10000000
+          AND octet_length(portrait.portrait_data)=portrait.byte_size
+          AND encode(sha256(portrait.portrait_data),'hex')=portrait.sha256
+          AND EXISTS (
+                SELECT 1 FROM philosopher_questions q
+                WHERE q.philosopher_id=p.id AND q.language=bank.language
+                GROUP BY q.philosopher_id, q.language
+                HAVING min(q.ordinal)=1 AND max(q.ordinal)=count(*)
+          )
+    """
+    if figure_id is not None:
+        cur.execute(sql + " AND p.id=%s FOR SHARE OF p,bank,portrait", (language, figure_id))
+        row = cur.fetchone()
+        if row is None:
+            raise CatalogUnavailable("This selection is unavailable. Choose another from the list.")
+        return [row]
+
+    cur.execute(sql + " ORDER BY p.display_name,p.id", (language,))
+    figures = {r["id"]: dict(r, aliases=[], guided_ready=True, portrait_ready=True,
+                             conversational_ready=True) for r in cur.fetchall()}
+    if figures:
+        cur.execute("SELECT philosopher_id,alias_key FROM philosopher_aliases ORDER BY alias_key")
+        for row in cur.fetchall():
+            figure = figures.get(row["philosopher_id"])
+            if figure is not None:
+                figure["aliases"].append(row["alias_key"])
+    return list(figures.values())
+
+
 def approved_portrait(conn, philosopher_id):
     with conn.cursor(row_factory=dict_row) as cur:
         cur.execute(
