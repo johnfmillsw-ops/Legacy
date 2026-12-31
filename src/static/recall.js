@@ -57,7 +57,7 @@
         b.setAttribute("aria-pressed",String(!off));
         b.classList.toggle("lr-off",off);
         b.textContent=name+(off?(manual?" · Off":" · Restricted"):" · On");
-        b.title=off&&!manual?"A broader restriction applies. Manage access.":"Change whether AI can recall this "+kind;
+        b.title=off&&!manual?"A broader restriction applies. Manage access.":"Change what friends and third-party apps can recall. Your own access stays the same.";
     }
     function bind(button,kind,id){
         if(!button)return;
@@ -120,7 +120,7 @@
         if(busy)return false;
         if(!current){await refresh();if(!current)return false;}
         if(!block&&!window.confirm("Restore recall for this "+kind+"? Other restrictions will still apply. Existing shares may become accessible again."))return false;
-        if(block&&kind==="memory"&&!window.confirm("Block this memory? Legacy will also withhold its source and memories from that same source so the story cannot return through another search."))return false;
+        if(block&&kind==="memory"&&!window.confirm("Hide this memory, its source and other memories from the same source from friends and third-party apps? Your own access and learning stay the same."))return false;
         sequence++;busy=true;redraw();
         try {
             const fields={kind,target,block:block?"1":"0",profile:current.profile,revision:String(current.revision)};
@@ -128,7 +128,7 @@
             current=await api(fields);
             const still=states.has(kind)&&current.blocked[kind].includes(target);
             const msg=current.paused?"Saved. Semantic matching is unavailable. Related sources stay restricted.":
-                block?"Recall blocked. Learning preferences are unchanged.":kind==="topic"?"Topic restored. Other restrictions still apply.":
+                block?(kind==="topic"?"Topic blocked, including in private chats.":"Hidden from friends and third-party apps. Your access and learning stay the same."):kind==="topic"?"Topic restored. Other restrictions still apply.":
                 still?"Manual block removed. A broader restriction still applies.":"Manual block removed. Other restrictions still apply.";
             announce(msg);
             if(still&&!block&&!panel.open)window.alert(msg);

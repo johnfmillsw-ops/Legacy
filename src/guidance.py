@@ -119,12 +119,15 @@ def retrieve_document_evidence(
     owner_id: str,
     question: str,
     limit: int = 5,
+    *,
+    audience=None,
 ) -> List[Dict[str, Any]]:
     results = search_knowledge(
         profile_id=profile_id,
         owner_id=owner_id,
         question=question,
         limit=limit,
+        audience=audience,
     )
 
     evidence = []
@@ -181,6 +184,8 @@ def retrieve_approved_memories(
     owner_id: str,
     question: str,
     limit: int = 5,
+    *,
+    audience=None,
 ) -> List[Dict[str, Any]]:
     """
     Retrieve relevant, owner-approved memories.
@@ -206,8 +211,8 @@ def retrieve_approved_memories(
             # Rank and hydrate within a single read-only snapshot. The final
             # recall revision guard still runs before calling the provider.
             cursor.execute("SET TRANSACTION ISOLATION LEVEL REPEATABLE READ, READ ONLY")
-            from recall_store import load
-            block = load(cursor,owner_id,profile_id)
+            from recall_store import audience_mask
+            block = audience_mask(cursor, owner_id, profile_id, audience)
             cursor.execute(
                 """
                 WITH owned AS MATERIALIZED (
@@ -388,9 +393,11 @@ def generate_guidance_response(
     profile_id: str = None,
     owner_id: str = None,
     conversation_history=None,
+    *,
+    audience=None,
 ) -> Dict[str, Any]:
     from recall_store import current, safe_profile, trait_context, assert_current
-    recall = current(owner_id,profile_id) if owner_id and profile_id else None
+    recall = current(owner_id, profile_id, audience=audience) if owner_id and profile_id else None
     if recall:
         profile = safe_profile(profile)
         conversation_history = None
@@ -435,6 +442,7 @@ def generate_guidance_response(
             owner_id=owner_id,
             question=retrieval_question,
             limit=5,
+            audience=audience,
         )
 
         approved_memories = timed_call(
@@ -443,6 +451,7 @@ def generate_guidance_response(
             owner_id=owner_id,
             question=retrieval_question,
             limit=5,
+            audience=audience,
         )
 
     # Approved memories are placed first so the
@@ -537,6 +546,7 @@ def generate_guidance_response(
                     )
 
                 result = execute_memory_action(
+                    audience=audience,
                     owner_id=owner_id,
                     profile_id=profile_id,
                     function_name="organize_memories",

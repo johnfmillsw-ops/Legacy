@@ -184,6 +184,34 @@ class PolicyTests(unittest.TestCase):
         self.assertFalse(self.scope())
         self.assertEqual(public(self.scope())['revision'],0)
 
+    def test_manual_switches_only_restrict_outside_recall(self):
+        from recall_store import audience_mask, OWNER_CONTEXT
+        for kind, target in (("entry","e1"), ("journal","j"), ("memory","m1")):
+            with self.subTest(kind=kind):
+                before = self.cur.snapshot()
+                self.change(kind, target, True)
+                for viewer in (None, True, "OWNER_CONTEXT", "john", {"owner": True}):
+                    outside = audience_mask(self.cur, "john", "p", viewer)
+                    self.assertIn("d1", outside.documents)
+                    self.assertTrue({"m1","m3"}.issubset(outside.memories))
+                own = audience_mask(self.cur, "john", "p", OWNER_CONTEXT)
+                self.assertFalse(own)
+                self.assertNotIn("d1", own.documents)
+                self.assertEqual(own.rules.revision, outside.rules.revision)
+                with self.assertRaises(PermissionError):
+                    audience_mask(self.cur, "other", "p", OWNER_CONTEXT)
+                self.change(kind, target, False)
+                self.assertFalse(self.scope())
+                self.assertEqual(self.cur.snapshot(), before)
+
+    def test_explicit_topic_request_is_separate(self):
+        from recall_store import private_mask
+        self.change("entry","e2",True)
+        self.change("topic","hiking",True)
+        own = private_mask(self.cur,"john","p")
+        self.assertEqual(own.documents, {"d1"})
+        self.assertEqual(self.scope().documents, {"d1","d2"})
+
     def test_journal_precedence(self):
         self.change("journal","j",True)
         self.change("entry","e2",True)

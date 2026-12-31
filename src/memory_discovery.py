@@ -66,6 +66,7 @@ class DiscoveryRequest:
     profile_id: str
     original_instruction: str
     scope: str
+    audience: object = field(default=None, repr=False, compare=False)
 
     def __post_init__(self):
         for value in (

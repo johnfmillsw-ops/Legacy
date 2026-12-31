@@ -20,6 +20,8 @@ def execute_memory_action(
     arguments,
     original_instruction,
     destination_names=None,
+    *,
+    audience=None,
 ):
 
     start = perf_counter()
@@ -31,6 +33,7 @@ def execute_memory_action(
     )
 
     request = DiscoveryRequest(
+        audience=audience,
         owner_id=owner_id,
         profile_id=profile_id,
         original_instruction=original_instruction,

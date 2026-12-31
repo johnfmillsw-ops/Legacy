@@ -126,7 +126,7 @@
         const conversational=form.querySelector('[value="conversational"]');
         const locked=creating||loadingCatalog;
         guided.disabled=!selected||locked;
-        conversational.disabled=$("philosopher-new-recall").checked||!paidEnabled||!selected?.conversational_ready||locked;
+        conversational.disabled=!paidEnabled||!selected?.conversational_ready||locked;
         if (guided.checked&&guided.disabled&&!conversational.disabled) conversational.checked=true;
         if (conversational.checked&&conversational.disabled&&!guided.disabled) guided.checked=true;
         const ready=Boolean(selected?.guided_ready&&selected?.portrait_ready);
@@ -217,7 +217,7 @@
         creating=true;
         updateMode();
         try {
-            const data=await request(api+"/books",{philosopher_id:selected.id,mode:$("philosopher-new-recall").checked?"guided":selectedMode(),recall_off:$("philosopher-new-recall").checked?"1":"0",language:"en",title:$("philosopher-title").value,request_token:createToken});
+            const data=await request(api+"/books",{philosopher_id:selected.id,mode:selectedMode(),recall_off:$("philosopher-new-recall").checked?"1":"0",language:"en",title:$("philosopher-title").value,request_token:createToken});
             const book={...data.book,portrait_ready:selected.portrait_ready};
             books.set(book.id,book);
             await window.LegacyRecall?.refresh();
@@ -483,8 +483,7 @@
     }
     async function startThread(fields={}) {
         if(!entryTokens.has(activeBook.id))entryTokens.set(activeBook.id,token());
-        const off=!$("philosopher-draft-switch").hidden&&$("philosopher-draft-recall").checked;
-        if(off&&threadMode!=="guided")throw new Error("Choose Guided questions to write without AI recall. No credit spent.");
+        const off=$("philosopher-draft-recall").checked;
         const result=await request(api+"/books/"+enc(activeBook.id)+"/entries",{
             thread:"true",mode:threadMode,recall_off:off?"1":"0",request_token:entryTokens.get(activeBook.id),...fields
         });
@@ -530,10 +529,6 @@
     async function selectThreadMode(mode) {
         if(!threadReady||busy||!canWrite||mode===threadMode||Boolean(pendingJob()))return;
         if(mode==="conversational"&&!paidEnabled)return;
-        if(mode==="conversational"&&$("philosopher-draft-recall").checked) {
-            chatMessage("You chose no recall for this entry. Keep using guided questions or clear that choice before switching to conversation.");
-            return;
-        }
         if(opening()&&$("philosopher-answer").value.trim()){
             chatMessage("Send or clear your reflection before switching modes.");return;
         }
@@ -583,7 +578,8 @@
             return;
         }
         const retry=last?.role==="user"&&(!last.mode||last.mode==="conversational");
-        if(!window.confirm(retry?"Retry this reply for one credit?":"Generate a reply with one credit?"))return;
+        const confirmation=retry?"Retry this reply for one credit?":"Generate a reply with one credit?";
+        if(!window.confirm(confirmation+"\nYour philosopher can use approved memories, including those hidden from friends. The AI provider processes your request."))return;
         busy=true;renderSession();chatMessage("Generating your reply…");
         try {
             if(opening())await acceptOpening();

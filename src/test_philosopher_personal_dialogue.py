@@ -9,6 +9,7 @@ import json
 import os
 import sys
 import unittest
+import recall_store
 from contextlib import contextmanager
 from types import ModuleType, SimpleNamespace
 from unittest.mock import Mock, patch
@@ -27,6 +28,7 @@ def stub(name, **attrs):
 # Import actual application logic without importing provider/database SDKs.
 # The original retrieval helpers are exercised against fake cursors below.
 with patch.dict(sys.modules, {
+    "flask": stub("flask", has_request_context=lambda: False, g=None, request=None),
     "psycopg": stub("psycopg"),
     "psycopg.rows": stub("psycopg.rows", dict_row=object()),
     "psycopg.pq": stub("psycopg.pq", TransactionStatus=SimpleNamespace(IDLE="idle")),
@@ -56,6 +58,7 @@ with patch.dict(sys.modules, {
 # lazy imports. Keep the dependencies blocked as above in their module globals.
 ACTUAL = {
     "guidance": guidance, "retrieval": retrieval,
+    "display_score_mirror": stub("display_score_mirror", read_home_mirror=lambda *a: {"traits":{}}),
     "friend_guidance_context": followup,
     "friend_guidance_retrieval": followup_terms,
     "psycopg.pq": stub("psycopg.pq", TransactionStatus=chat.TransactionStatus),
@@ -72,7 +75,7 @@ def messages(*turns):
 
 def memory(text):
     return {
-        "id": text, "memory_text": text, "interpretation_type": "explicit",
+        "id": text, "memory_text": text, "source_version":"test:1", "interpretation_type": "explicit",
         "event_date": None, "source_document_id": "d", "source_chunk_id": "c",
     }
 
@@ -317,6 +320,7 @@ class DialogueTests(unittest.TestCase):
         self.memory_search.assert_called_once_with(None, OWNER, PROFILE)
         self.document_search.assert_called_once_with(
             profile_id=PROFILE, owner_id=OWNER, question="I miss fran.", limit=5,
+            audience=recall_store.OWNER_CONTEXT,
         )
 
     def test_unknown_reference_does_not_receive_weak_nearest_match(self):
@@ -654,8 +658,9 @@ class DialogueTests(unittest.TestCase):
                 raise RuntimeError("Synthetic provider failure")
             return "A philosophical response, without an obligatory question."
 
-        with patch.object(chat, "claim_turn", return_value={
-            "job": job, "messages": None if skipped else original,
+        with patch.object(recall_store, "assert_current", return_value=None), \
+             patch.object(chat, "claim_turn", return_value={
+            "job": job, "messages": None if skipped else original, "recall_revision":0,
         }), patch.object(chat, "_remote_allowed", return_value=allowed) as permitted, \
              patch.object(chat, "finish_turn", return_value={"state":"fixture"}) as finished:
             chat.execute_turn(connection, OWNER, PROFILE, ENTRY, "job", test_provider=provider)
@@ -669,6 +674,7 @@ class DialogueTests(unittest.TestCase):
                 permitted.assert_called_once()
                 self.assertEqual(permitted.call_args.args[1:], (OWNER, PROFILE, ENTRY))
                 finished.assert_called_once()
+                self.assertEqual(finished.call_args.kwargs["recall_revision"], 0)
                 self.assertEqual(finished.call_args.args[1:5], (OWNER, PROFILE, ENTRY, "job"))
                 if not allowed or provider_error:
                     self.assertIsNone(finished.call_args.args[-1])
@@ -711,7 +717,9 @@ class DialogueTests(unittest.TestCase):
             def execute(self, sql, params=None):
                 normalized = " ".join(sql.upper().split())
                 executed.append((normalized, params))
-                if "FROM STRUCTURED_MEMORIES M" in normalized:
+                if "LEGACY30_RECALL" in normalized:
+                    self.rows=[{"revision":None,"rules":None}]
+                elif "FROM LEGACY30_MEMORIES M" in normalized:
                     self.rows = [{
                         "id":"m1", "category":"event", "memory_text":"Fran and I camped.",
                         "source_excerpt":"Fran and I camped.", "interpretation_type":"explicit",
@@ -741,12 +749,19 @@ class DialogueTests(unittest.TestCase):
             items = chat._personal_context(
                 OWNER, PROFILE, messages(("user", "Fran")), connection_factory=factory,
             )
+        self.assertEqual(len(executed), 5)
+        self.assertEqual(sum("LEGACY30_RECALL" in query for query,_ in executed), 2)
+        self.assertTrue(all(params[:2] == (PROFILE,OWNER) for query,params in executed))
+        executed=[x for x in executed if "LEGACY30_RECALL" not in x[0]]
         self.assertEqual(len(executed), 3)
+        self.assertIn("NOT (M.ID=ANY(",executed[0][0])
+        self.assertIn("NOT (D.ID=ANY(",executed[0][0])
+        self.assertIn("NOT (D.ID=ANY(",executed[2][0])
         self.assertEqual(embed.call_count, 1)
         for statement, params in executed:
             self.assertEqual(params[:2], (PROFILE, OWNER))
-            self.assertTrue(statement.startswith(("SELECT", "WITH AUTHORIZED AS")))
-            if "STRUCTURED_MEMORIES" in statement or "WITH AUTHORIZED" in statement:
+            self.assertTrue(statement.startswith(("SELECT", "WITH AUTHORIZED AS", "WITH OWNED AS")))
+            if "LEGACY30_MEMORIES" in statement or "WITH AUTHORIZED" in statement:
                 for fragment in ("ALLOW_AI_PROCESSING = TRUE", "AI_PREFERENCE = 'INCLUDE'",
                                  "AI_DEFAULT_ENABLED = TRUE", "ALLOW_REMOTE_PROCESSING",
                                  "STATUS = 'PUBLISHED'"):
@@ -754,6 +769,233 @@ class DialogueTests(unittest.TestCase):
         self.assertIn("M.STATUS = 'APPROVED'", executed[0][0])
         self.assertNotIn("LIMIT", executed[0][0])
         self.assertEqual({i["kind"] for i in items}, {"approved_memory", "source_passage"})
+
+
+class AudienceTests(unittest.TestCase):
+    """Exercise both real Guidance paths against one synthetic account."""
+    def test_manual_recall_never_changes_personality_eligibility(self):
+        from test_recall_30 import LocalCursor
+        class Cursor(LocalCursor):
+            preference = "inherit"
+            def query(self, q, args):
+                data=dict(consent=dict(has_consent=True,allow_remote_processing=True))
+                if q.startswith("select profile_data from profiles"):
+                    return [dict(profile_data=data)] if args==("p","john") else []
+                if "left join psychological_analysis_progress" in q:
+                    assert args[1]=="p" and "m.status = 'approved'" in q
+                    return [dict(id="m1",source_document_id="d1",
+                                 metadata=dict(origin="written_journal",journal_entry_id="e1"))]
+                if "where e.id = any(" in q:
+                    assert args==(["e1"],"p","john")
+                    return [dict(self.entries[0],ai_preference=self.preference,status="published",
+                                 ai_default_enabled=True,profile_data=data)]
+                return super().query(q,args)
+        cur=Cursor()
+        with patch.dict(sys.modules, {
+            "psycopg.types.json":stub("psycopg.types.json", Jsonb=blocked),
+            "database":stub("database",database_connection=blocked),
+            "llm":stub("llm",_get_client=blocked,DEFAULT_MODEL="test"),
+            "philosopher_learning_context":stub("philosopher_learning_context",
+                ANALYSIS_CONTEXT_RULE="",attach_memory_contexts=blocked),
+            "psychological_framework":stub("psychological_framework",FRAMEWORK_VERSION=1),
+            "psychological_analysis":stub("psychological_analysis",BATCH_SIZE=1,SYSTEM_PROMPT="",
+                                          build_analysis_prompt=blocked,validate_observations=blocked),
+        }):
+            from psychological_processing import authorized_memories
+            for kind,target in (("journal","j"),("entry","e1"),("memory","m1")):
+                for off in (True,False):
+                    recall_store.change(cur,"john","p",kind,target,off)
+                    rows=authorized_memories(cur,"p","john")
+                    self.assertEqual([r["id"] for r in rows],["m1"])
+            cur.preference="private"
+            self.assertEqual(authorized_memories(cur,"p","john"),[])
+            with self.assertRaises(PermissionError):
+                authorized_memories(cur,"p","other")
+
+    def test_personal_friend_and_default_retrieval(self):
+        from test_recall_30 import LocalCursor
+        class Cursor(LocalCursor, FakeCursor):
+            def query(self, q, args):
+                if q.startswith("set transaction"):
+                    return []
+                if q.startswith("with authorized as"):
+                    assert args[:2] == ("p","john")
+                    assert "not (d.id=any" in q
+                    return [] if "d1" in args[2] else [
+                        dict(chunk_id="c1",document_id="d1",title="Trip",source_type="journal",
+                             chunk_index=0,chunk_text="climbing trip",similarity=.86,
+                             semantic_rank=1,lexical_rank=1,hybrid_score=.03)]
+                if q.startswith("with owned as"):
+                    assert args[:2] == ("p","john")
+                    assert "not (m.id=any" in q and "allow_ai_processing" in q
+                    return [] if "m1" in args[2] or "d1" in args[3] else [
+                        dict(id="m1",category="event",memory_text="climbing",
+                             interpretation_type="explicit",source_document_id="d1",
+                             source_chunk_id="c1",chunk_index=0,event_date=None,source_version="v")]
+                if "select m.id, m.source_excerpt" in q:
+                    assert args[:2] == ("p","john") and args[2]==["m1"]
+                    return [dict(id="m1",source_excerpt="climbing",document_title="Trip")]
+                if q.startswith("select p.profile_data->'consent'"):
+                    return [dict(consent=dict(has_consent=True,allow_remote_processing=True),
+                                 ai_preference=self.preference,ai_default_enabled=True)]
+                return super().query(q, args)
+        cursor=Cursor()
+        @contextmanager
+        def connection():
+            yield SimpleNamespace(cursor=lambda **kw:cursor)
+        accounts = dict(owner_profile_id="p",author="Fixture",guidance_perspective="third_person")
+        friend_call=Mock(return_value="Recorded.")
+        modules = dict(ACTUAL)
+        modules.update({
+            "llm":stub("llm",generate_guidance_llm=friend_call),
+            "database":stub("database",database_connection=connection),
+            "friend_guidance_consent":stub("friend_guidance_consent",load_guidance_accounts=lambda *a:accounts),
+            "friend_guidance_identity":stub("friend_guidance_identity",
+                load_friend_personality_context=lambda *a:"prior narrative",
+                load_friend_cognitive_context=lambda *a:""),
+        })
+        with patch.dict(sys.modules, modules), patch.object(guidance, "USE_LLM", False), \
+             patch.object(guidance, "database_connection", connection), \
+             patch.object(retrieval, "database_connection", connection), \
+             patch.object(retrieval, "embed_text", return_value=[0.0]*384), \
+             patch.object(recall_store, "trait_context", return_value="scores only"):
+            for kind, target in (("entry","e1"),("journal","j"),("memory","m1")):
+                for off in (True,False):
+                    with self.subTest(switch=kind, off=off):
+                        recall_store.change(cursor,"john","p",kind,target,off)
+                        mine=guidance.generate_guidance_response(
+                            {}, "climbing", profile_id="p",owner_id="john",
+                            audience=recall_store.OWNER_CONTEXT)
+                        self.assertEqual(mine["approved_memory_count"],1)
+                        self.assertEqual(mine["document_evidence_count"],1)
+                        friend=followup.prepare_friend_guidance_context("visitor","john","climbing")
+                        self.assertEqual(len(friend["evidence"]), 0 if off else 2)
+                        self.assertEqual(friend["identity_context"],"scores only" if off else "prior narrative")
+                        followup.generate_friend_guidance_response("visitor","john","climbing",
+                            conversation_history=[dict(question="What happened?",answer="prior reply")])
+                        supplied=friend_call.call_args.kwargs
+                        self.assertEqual(len(supplied["evidence"]),0 if off else 2)
+                        self.assertEqual("prior reply" in supplied["conversation_context"],not off)
+                        self.assertEqual("prior narrative" in supplied["identity_context"],not off)
+                        other=guidance.generate_guidance_response(
+                            {}, "climbing", profile_id="p",owner_id="john")
+                        self.assertEqual(other["evidence_count"],0 if off else 2)
+                        rows=chat._memory_rows(connection,"john","p")
+                        self.assertEqual([r["id"] for r in rows],["m1"])
+                        cursor.preference="inherit"
+                        self.assertTrue(chat._remote_allowed(cursor,"john","p","e1"))
+                        cursor.preference="private"
+                        self.assertFalse(chat._remote_allowed(cursor,"john","p","e1"))
+
+
+class ReflectionTests(unittest.TestCase):
+    question = "You are famous in psychology. Tell me why, how would you evaluate my life?"
+    first = "I see how much you value time spent sailing with Robin."
+    sailing = "I spent two summers sailing with Robin."
+    teaching = "I taught children to read on weekends."
+    figure = ("fixture", "Marcus Aurelius")
+
+    def setUp(self):
+        for pair in (
+            patch.dict(sys.modules, ACTUAL),
+            patch.object(chat, "_memory_rows", return_value=[memory(self.sailing), memory(self.teaching)]),
+            patch.object(retrieval, "search_knowledge", return_value=[]),
+        ):
+            pair.start()
+            self.addCleanup(pair.stop)
+
+    def prepare(self, *turns, count=None):
+        incoming = messages(*turns)
+        scope = chat._conversation_scope(incoming)
+        result = chat._prepare_reply_messages(None, OWNER, PROFILE, ENTRY, incoming, scope=scope,
+                                               entry_size=count, recheck=Mock())
+        return scope, result
+
+    def test_life_and_motivation_retrieve_across_time(self):
+        for q in ("What motivates me?", "What drives me?", "How would you assess my life?",
+                  "What do you think is my motivator mentality?",
+                  "Evaluate my memories and history, summarize my life.",
+                  "What do my decisions tell you about what I value?"):
+            with self.subTest(question=q):
+                scope, out = self.prepare(("user",q))
+                self.assertEqual(scope.mode,"portrait")
+                self.assertIn(self.teaching,out[0]["content"])
+                self.assertIn(self.sailing,out[0]["content"])
+
+    def test_mixed_question_public_lookup_receives_no_writer_text(self):
+        scope, out = self.prepare(("user",self.question))
+        self.assertEqual(scope.mode,"mixed")
+        self.assertIn(self.teaching,out[0]["content"])
+        with patch.object(chat,"historical_context",return_value={}) as public, \
+             patch.object(chat,"_provider_reply",return_value="I wrote about virtue. I see it in your teaching."):
+            chat._dialogue_reply(out,self.figure,"en",Mock(),mode=scope.mode)
+            public.assert_called_once_with(self.figure, chat.HistoryRequest(("life","achievements","thought"),""))
+
+    def test_past_denial_is_not_a_fact(self):
+        denial = "I have no access to your memories or history."
+        scope,out = self.prepare(("user",self.question),("guide",denial),
+                                 ("user","Evaluate my memories and history, summarize my life."))
+        self.assertNotIn(denial,str(out))
+        self.assertIn(self.teaching,out[0]["content"])
+
+    def test_another_angle_omits_previous_anecdote_but_why_keeps_it(self):
+        q = "What motivates me?"
+        for more in ("What else motivates me?", "What else?", "Anything else?"):
+            scope,out=self.prepare(("user",q),("guide",self.first),("user",more))
+            self.assertEqual(scope.previous,(self.first,))
+            self.assertIn(self.teaching,out[0]["content"])
+            self.assertNotIn("Robin",str(out))
+            if more=="What else?":
+                self.assertIn(q,out[0]["content"])
+        scope,out=self.prepare(("user",q),("guide",self.first),("user","Why do you say that?"))
+        self.assertIn(self.first,str(out))
+        self.assertFalse(scope.previous)
+
+    def test_one_rewrite_for_a_denial_or_repeated_answer(self):
+        corrected="I see a different motive in the weekends you spent teaching children."
+        for draft in ("I have no access to your memories or history.",self.first):
+            scope,out=self.prepare(("user",self.question),("guide",self.first),("user","What else motivates me?"))
+            with patch.object(chat,"_provider_reply",side_effect=[draft,corrected]) as provider:
+                answer=chat._dialogue_reply(out,self.figure,"en",Mock(),mode=scope.mode,previous=scope.previous)
+                self.assertEqual(answer,corrected)
+                self.assertEqual(provider.call_count,2)
+
+    def test_chat_only_keeps_current_entry_without_earlier_archive_quotes(self):
+        for q in ("Based only on this conversation, how would you summarize my life?",
+                  "Using only this chat, what drives me?", "Based solely on this entry, evaluate my life."):
+            with patch.object(chat,"_memory_rows",side_effect=blocked) as archive:
+                scope,out=self.prepare(("user","I walk in the park."),("guide","I see."),
+                                       ("user","I like long walks."),("guide",self.first),("user",q),count=3)
+                self.assertFalse(scope.mode)
+                archive.assert_not_called()
+                self.assertNotIn("Robin",str(out))
+                self.assertNotIn("park",str(out[1:]))
+                self.assertIn("long walks",str(out[1:]))
+
+    def test_unknown_phrasing_limited_to_private_question(self):
+        q="Why do I keep choosing the steepest path?"
+        incoming=messages(("user","I worked at a bakery."),("guide",self.first),("user",q))
+        for label,mode in (("REFLECT","portrait"), ("BOTH","mixed"), ("COMPARE","comparison"),
+                            ("FOCUS",""), ("unexpected label","")):
+            check=Mock()
+            with patch.object(chat,"_provider_reply",return_value=label) as model:
+                scope=chat._resolve_scope(incoming,check)
+                self.assertEqual(scope.mode,mode)
+                check.assert_called_once()
+                self.assertFalse(model.call_args.kwargs["planning"])
+                self.assertNotIn("Robin",str(model.call_args))
+                self.assertNotIn("bakery",str(model.call_args))
+        with patch.object(chat,"_provider_reply",side_effect=PermissionError):
+            with self.assertRaises(PermissionError):
+                chat._resolve_scope(incoming,Mock())
+
+    def test_topic_boundaries_and_biography_skip_broad_retrieval(self):
+        for q in ("Tell me about your father.", "Do not use my memories. What drives me?",
+                  "Don't draw on my journals. What motivates me?", "How would you evaluate my life at work?"):
+            with patch.object(chat,"_provider_reply",side_effect=blocked) as provider:
+                scope=chat._resolve_scope(messages(("user",q)),Mock())
+                self.assertFalse(scope.mode)
+                provider.assert_not_called()
 
 
 if __name__ == "__main__":

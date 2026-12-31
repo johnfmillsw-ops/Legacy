@@ -521,8 +521,9 @@ def load_initial_candidates(cursor, request):
         load_archive_assets(cursor, request)
     )
 
-    from recall_store import load
-    mask=load(cursor,request.owner_id,request.profile_id)
+    from recall_store import audience_mask
+    mask = audience_mask(cursor, request.owner_id, request.profile_id,
+                         getattr(request, "audience", None))
     if mask:
         candidates=[item for item in candidates if not mask.reject(
             item.reference.source_type,item.reference.source_id,item.parent_document_id)

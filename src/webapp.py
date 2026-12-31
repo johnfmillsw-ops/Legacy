@@ -46,6 +46,7 @@ from database import (
 from storage import save_upload
 from questions import QUESTIONS
 from guidance import generate_guidance_response
+from recall_store import OWNER_CONTEXT
 from voice_access import friend_voice_offer, play_friend_guidance
 from exporter import render_summary_md
 from summarizer import (
@@ -1851,6 +1852,7 @@ def process_background_guidance(job):
         )
 
         generated = generate_guidance_response(
+            audience=OWNER_CONTEXT,
             profile=profile,
             question=job["question"],
             k=3,
@@ -2011,10 +2013,11 @@ def guidance():
         try:
 
             from recall_store import current as current_recall
-            if not current_recall(current_user.id,record["id"]):
+            if not current_recall(current_user.id, record["id"], audience=OWNER_CONTEXT):
                 profile = update_core_summary(profile,force=False)
 
             generated = generate_guidance_response(
+                audience=OWNER_CONTEXT,
                 profile=profile,
                 question=question,
                 k=3,

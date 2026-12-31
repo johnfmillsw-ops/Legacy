@@ -1,8 +1,8 @@
 <input id="recallToken" type="hidden" value="{{ csrf_token() }}" data-profile="{{ session.get('profile_id', '') }}">
 <dialog id="recallPanel" class="lr-panel" aria-labelledby="recallHeading">
     <div class="lr-head"><h2 id="recallHeading">AI recall</h2><button type="button" class="lr-link" data-recall-close>Close</button></div>
-    <p>Choose what Guidance and philosophers can bring up. Removing access also hides linked sources from shared views. Your learning settings stay the same.</p>
-    <p class="lr-dim">Authorized learning can still read the writing. Previous replies and copies people already received stay with them. While a block is active, chats skip earlier conversation context and story summaries. Use free guided questions for a restricted philosopher entry.</p>
+    <p>Off hides this from friends and third-party apps. Personal Guidance, your philosophers and personality learning can still use approved memories.</p>
+    <p class="lr-dim">Topic blocks also apply to your private chats and limit conversation history. People keep replies and copies they already received.</p>
     <form id="recallForm">
         <label>Block a topic<input name="topic" required maxlength="180" placeholder="e.g. changing jobs" autocomplete="off"></label>
         <label>Related terms, optional<input name="aliases" maxlength="500" placeholder="job search, interviews, career change" autocomplete="off"></label>
@@ -15,4 +15,4 @@
     <div id="recallManualSection" hidden><h3>Manual blocks</h3><ul id="recallManual"></ul></div>
 </dialog>
 <span class="lr-live" id="recallLive" aria-live="polite"></span>
-<script src="{{ url_for('static',filename='recall.js') }}?v=recall-status-blue-1"></script>
+<script src="{{ url_for('static',filename='recall.js') }}?v=owner-dialogue-1"></script>

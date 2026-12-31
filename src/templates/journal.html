@@ -204,7 +204,7 @@
 
     <h2 id="openedJournalTitle"></h2>
     <div class="lr-row"><button type="button" id="bookRecall" hidden></button></div>
-    <p class="lr-help">Your experiences shape your personality. You decide which memories Legacy can share.</p>
+    <p class="lr-help">Off hides this from friends and third-party apps. Personal Guidance, your philosophers and personality learning can still use approved memories.</p>
 
     <div class="journal-social-actions">
 <button
@@ -316,7 +316,7 @@
         </div>
 
         <label class="lr-check"><input type="checkbox" name="recall_off" value="1">Turn off recall for this journal, including future entries</label>
-        <p class="lr-help">Personality learning follows your consent settings.</p>
+        <p class="lr-help">Off hides this from friends and third-party apps. Personal Guidance, your philosophers and personality learning can still use approved memories.</p>
         <p
             id="createJournalError"
             class="journal-status"
@@ -448,7 +448,7 @@
 
 <script src="{{ url_for('static', filename='journal_designer.js') }}?v=journal-artwork-credits-v1"></script>
 {% if philosopher_journals_enabled %}
-<script src="{{ url_for('static', filename='philosopher_journals.js', v='journal-blue-1') }}"></script>
+<script src="{{ url_for('static', filename='philosopher_journals.js', v='owner-dialogue-1') }}"></script>
 {% endif %}
 
 <script>

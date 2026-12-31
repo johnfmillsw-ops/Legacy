@@ -102,8 +102,9 @@ def offline_checks(check):
         captured.append("provider")
         return "Fake response"
     job={"id":"fake","state":"running"}
-    with patch.object(chat,"_prepare_reply_messages",return_value=messages), \
-         patch.object(chat,"claim_turn",return_value={"job":job,"messages":messages}), \
+    with patch("recall_store.assert_current",return_value=None), \
+         patch.object(chat,"_prepare_reply_messages",return_value=messages), \
+         patch.object(chat,"claim_turn",return_value={"job":job,"messages":messages,"recall_revision":0}), \
          patch.object(chat,"finish_turn",return_value={"id":"fake","state":"completed"}):
         result=chat.execute_turn(fake_connection,"owner","profile","entry","fake",test_provider=fake_provider)
     check(result["state"]=="completed" and captured==["open","close","provider","open","close"],"Provider mock executes after claim connection releases")
@@ -115,8 +116,9 @@ def offline_checks(check):
     def failing_provider(_):
         captured.append("provider")
         raise RuntimeError("Synthetic provider error")
-    with patch.object(chat,"_prepare_reply_messages",return_value=messages), \
-         patch.object(chat,"claim_turn",return_value={"job":job,"messages":messages}), \
+    with patch("recall_store.assert_current",return_value=None), \
+         patch.object(chat,"_prepare_reply_messages",return_value=messages), \
+         patch.object(chat,"claim_turn",return_value={"job":job,"messages":messages,"recall_revision":0}), \
          patch.object(chat,"finish_turn",return_value={"id":"fake","state":"failed"}) as finish:
         result=chat.execute_turn(fake_connection,"owner","profile","entry","fake",test_provider=failing_provider)
     check(result["state"]=="failed" and captured.count("provider")==1

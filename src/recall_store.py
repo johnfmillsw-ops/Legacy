@@ -106,10 +106,34 @@ def load(cur,owner,profile,rules=None):
     return mask
 
 
-def current(owner,profile):
+# A server-side identity marker. A string, a submitted flag and even a
+# matching owner ID are insufficient: Friends' Guidance also knows that ID.
+OWNER_CONTEXT = object()
+
+
+def private_mask(cur, owner, profile):
+    """Authenticated owner only. Manual switches limit outside disclosure.
+
+    Explicit topic requests stay in force. Preserve the full revision so
+    changes while preparing an answer still invalidate in-flight work.
+    read() verifies the owner and profile before either path sees data.
+    """
+    saved = read(cur, owner, profile)
+    private = Rules(revision=saved.revision, topics=saved.topics.copy())
+    return load(cur, owner, profile, private)
+
+
+def audience_mask(cur, owner, profile, audience=None):
+    # Shared retrieval, including API callers, is restricted by default.
+    if audience is OWNER_CONTEXT:
+        return private_mask(cur, owner, profile)
+    return load(cur, owner, profile)
+
+
+def current(owner, profile, *, audience=None):
     from database import database_connection
     with database_connection() as conn, conn.cursor() as cur:
-        return load(cur,owner,profile)
+        return audience_mask(cur, owner, profile, audience)
 
 
 def assert_current(owner,profile,revision):

@@ -56,6 +56,8 @@ def search_knowledge(
     owner_id,
     question,
     limit=5,
+    *,
+    audience=None,
 ):
     """
     Hybrid knowledge retrieval.
@@ -106,8 +108,8 @@ def search_knowledge(
         register_vector(connection)
 
         with connection.cursor() as cursor:
-            from recall_store import load
-            block=load(cursor,owner_id,profile_id)
+            from recall_store import audience_mask
+            block = audience_mask(cursor, owner_id, profile_id, audience)
             cursor.execute(
                 """
                 WITH authorized AS (

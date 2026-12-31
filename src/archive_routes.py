@@ -239,6 +239,7 @@ def organized_collection_detail(collection_id):
 
     from memory_discovery import DiscoveryRequest
     from memory_sources import load_initial_candidates
+    from recall_store import OWNER_CONTEXT
     from memory_semantics import split_text
 
     profile_id = active_profile_id()
@@ -271,6 +272,7 @@ def organized_collection_detail(collection_id):
                 }), 404
 
             request = DiscoveryRequest(
+                audience=OWNER_CONTEXT,
                 owner_id=current_user.id,
                 profile_id=profile_id,
                 original_instruction=collection["instruction"],
