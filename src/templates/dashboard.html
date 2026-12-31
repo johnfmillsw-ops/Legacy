@@ -7,7 +7,7 @@
 <link rel="stylesheet"
       href="{{ url_for('static', filename='home_identity_summary.css') }}?v=1">
 <link rel="stylesheet"
-      href="{{ url_for('static', filename='home_dashboard.css') }}?v=home-journal-thumbnail-20261227">
+      href="{{ url_for('static', filename='home_dashboard.css') }}?v=discover-swipe-5">
 {% endblock %}
 
 {% block content %}
@@ -216,7 +216,9 @@
 
         <header class="home-section-header">
             <h2>Discover</h2>
-            <span>Explore articles and videos</span>
+            <a class="home-discover-cta" href="{{ url_for('discover_page', category='videos') }}">
+                Explore articles and videos <span aria-hidden="true">&rarr;</span>
+            </a>
         </header>
 
         <div class="home-discover-grid">
@@ -235,32 +237,59 @@
                      data-discover-feed="{{ category }}"
                      data-feed-url="{{ discover_url }}">
 
-                <header class="home-card-header">
-
-                    <a href="{{ discover_url }}">
-                        <h2>{{ label }}</h2>
+                <header class="home-card-header home-discover-heading">
+                    <a class="home-discover-category" href="{{ discover_url }}">
+                        <h2>{{ label }}</h2><span aria-hidden="true">&rarr;</span>
                     </a>
-
                     <div class="home-carousel-controls">
-
-                        <button type="button"
-                                data-carousel-prev
-                                aria-label="Previous {{ label | lower }}"
-                                disabled>
+                        <button type="button" data-carousel-prev
+                                aria-label="Previous {{ 'Short' if category == 'videos' else 'article' }}" disabled>
                             &lsaquo;
                         </button>
-
-                        <button type="button"
-                                data-carousel-next
-                                aria-label="Next {{ label | lower }}"
-                                disabled>
+                        <button type="button" data-carousel-next
+                                aria-label="Next {{ 'Short' if category == 'videos' else 'article' }}" disabled>
                             &rsaquo;
                         </button>
-
                     </div>
-
                 </header>
 
+                {% if category == 'videos' %}
+                <div class="home-short-frame">
+                    <div class="home-short-view" data-short-view>
+                        <div class="home-short-bounds" data-short-bounds>
+                            <div class="home-short-track" data-short-track tabindex="0"
+                                 role="region" aria-label="Short videos"
+                                 aria-keyshortcuts="ArrowLeft ArrowRight Enter">
+                                <a class="home-short-empty" href="{{ discover_url }}">Browse videos &rarr;</a>
+                            </div>
+                        </div>
+                        <footer class="home-short-info" data-short-info hidden>
+                            <div class="home-short-copy">
+                                <a class="home-short-title" href="{{ discover_url }}" data-short-title aria-live="polite"></a>
+                                <div class="home-short-links">
+                                    <a data-short-source target="_blank" rel="noopener noreferrer">YouTube &nearr;</a>
+                                    <a href="{{ discover_url }}">More videos &rarr;</a>
+                                </div>
+                            </div>
+                            <div class="home-short-actions">
+                                <button type="button" data-carousel-prev aria-label="Previous Short" disabled>&larr;</button>
+                                <span data-short-count></span>
+                                <button type="button" data-carousel-next aria-label="Next Short" disabled>&rarr;</button>
+                                <button type="button" data-short-close aria-label="Close expanded video">&times;</button>
+                            </div>
+                        </footer>
+                    </div>
+                </div>
+                <template data-short-template>
+                    <div class="home-short-slide">
+                        <div class="home-short-stage">
+                            <button class="home-short-poster" type="button" aria-label="Play Short">
+                                <span aria-hidden="true">&#9654;</span>
+                            </button>
+                        </div>
+                    </div>
+                </template>
+                {% else %}
                 <div class="home-carousel"
                      data-carousel-track>
 
@@ -268,13 +297,6 @@
                        class="home-discover-slide" data-placeholder>
                         <div class="home-discover-image">
                             {{ nav_icon(icon) }}
-
-                            {% if category == 'videos' %}
-                            <span class="home-play-icon"
-                                  aria-hidden="true">
-                                &#9654;
-                            </span>
-                            {% endif %}
 
                         </div>
 
@@ -284,6 +306,7 @@
                         </div>
                     </a>
                 </div>
+                {% endif %}
 
             </section>
 
@@ -322,7 +345,7 @@
 </script>
 
 <script defer
-        src="{{ url_for('static', filename='home_dashboard.js') }}?v=phase2-1">
+        src="{{ url_for('static', filename='home_dashboard.js') }}?v=discover-swipe-5">
 </script>
 
 {% endblock %}

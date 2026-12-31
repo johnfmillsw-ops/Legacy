@@ -1,5 +1,6 @@
 """Read prepared Discover feeds without invoking any scoring or AI code."""
 
+import re
 import time
 
 from database import database_connection
@@ -53,6 +54,49 @@ def _eligible_items(rows, personalized):
     return result
 
 
+# Home plays only catalog links explicitly marked as YouTube Shorts.
+# Nothing from the URL except the validated ID is passed to the player.
+_SHORT_URL = re.compile(
+    r"https://(?:(?:www|m)\.)?youtube\.com/shorts/([A-Za-z0-9_-]{11})/?(?:[?#]\S*)?"
+)
+
+
+def _home_shorts(rows):
+    clips = []
+    seen = set()
+    for row in rows:
+        if row.get("category_id") != "videos" or row.get("content_type") != "video":
+            continue
+        match = _SHORT_URL.fullmatch(row.get("canonical_url") or "")
+        if not match or match[1] in seen:
+            continue
+        video_id = match[1]
+        seen.add(video_id)
+        clips.append(dict(row, youtube_id=video_id, thumbnail_url=row.get("thumbnail_url")
+                          or "https://i.ytimg.com/vi/" + video_id + "/hqdefault.jpg"))
+    return clips
+
+
+def _supplement_shorts(cur, videos):
+    """Keep the existing personal order. Older video feeds may have no Shorts."""
+    clips = _home_shorts(videos)
+    if len(clips) >= 8:
+        return clips
+    cur.execute("""
+        SELECT c.id, c.title, c.description, c.content_type,
+               c.canonical_url, c.thumbnail_url, 'videos' AS category_id
+        FROM discover_content c
+        JOIN discover_categories dc ON dc.id='videos' AND dc.enabled
+        WHERE c.content_type='video' AND c.status='active'
+          AND (c.expires_utc IS NULL OR c.expires_utc > NOW())
+          AND c.canonical_url LIKE %s
+        ORDER BY c.published_utc DESC NULLS LAST, c.collected_utc DESC, c.id
+        LIMIT %s
+    """, ("%/shorts/%", MAX_FEED_ITEMS))
+    public = _eligible_items(cur.fetchall(), False)
+    return _home_shorts(clips + public)
+
+
 def read_recommendations(owner_id, category=None, after=0, rotation=None, *, previews=False):
     if category is not None and category not in CATEGORIES:
         raise ValueError("Unknown category.")
@@ -93,6 +137,9 @@ def read_recommendations(owner_id, category=None, after=0, rotation=None, *, pre
             # or expired, choose from the shared active catalog, never from
             # another user's recommendations or from pending/blocked content.
             for key in categories:
+                if previews and key == "videos":
+                    groups[key] = _supplement_shorts(cur, groups[key])
+                    continue
                 if groups[key] or key not in PUBLIC_TYPES:
                     continue
                 cur.execute("""
@@ -111,7 +158,13 @@ def read_recommendations(owner_id, category=None, after=0, rotation=None, *, pre
 
     results = []
     for key in categories:
-        ordered = _rotate(groups[key], bucket)
+        if previews and key == "videos":
+            # Rotate within the two groups, always presenting personal picks first.
+            ranked = [item for item in groups[key] if item["personalized"]]
+            shared = [item for item in groups[key] if not item["personalized"]]
+            ordered = _rotate(ranked, bucket) + _rotate(shared, bucket)
+        else:
+            ordered = _rotate(groups[key], bucket)
         for position, item in enumerate(ordered, 1):
             if position > after:
                 results.append(dict(item, position=position))

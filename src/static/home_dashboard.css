@@ -248,16 +248,51 @@
 
 .legacy-home .home-section-header {
     margin-bottom: 15px;
+    flex-wrap: wrap;
+    gap: 8px;
 }
 
-.legacy-home .home-section-header > span {
-    color: var(--text-secondary);
-    font-size: 12px;
+.legacy-home .home-discover-cta {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    padding: 9px 15px;
+    min-height: 44px;
+    border-radius: 10px;
+    background: var(--accent);
+    color: var(--accent-text);
+    font-size: 14px;
+    font-weight: 600;
+    line-height: 1.25;
+}
+.legacy-home .home-discover-cta:hover { background: var(--accent-hover); }
+.legacy-home .home-discover-cta span { font-size: 18px; }
+.legacy-home .home-discover-category {
+    display: flex;
+    flex: 1;
+    align-items: center;
+    gap: 8px;
+    min-height: 42px;
+    color: var(--accent);
+}
+.legacy-home .home-discover-category span { font-size: 17px; }
+.legacy-home .home-discover-category:hover h2,
+.legacy-home .home-discover-slide:hover strong,
+.legacy-home .home-short-title:hover { color: var(--accent-hover); }
+.legacy-home .home-short-title {
+    display: block;
+    font-weight: 600;
+    color: var(--text-primary);
+}
+@media (max-width: 420px) {
+    .legacy-home .home-discover-cta { font-size: 12px; padding-inline: 10px; gap: 6px; }
 }
 
 .legacy-home .home-discover-grid {
     display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    /* Match the portrait height to the existing article image and caption. */
+    grid-template-columns: max(200px, calc(21.95% + 20.3px)) minmax(0, 1fr);
     gap: 18px;
 }
 
@@ -278,8 +313,8 @@
 .legacy-home .home-carousel-controls button {
     display: grid;
     place-items: center;
-    width: 30px;
-    height: 30px;
+    width: 38px;
+    height: 38px;
     padding: 0;
     color: var(--accent);
     background: transparent;
@@ -339,19 +374,186 @@
     height: 32px;
 }
 
-.legacy-home .home-play-icon {
+/* Keep the category links and navigation outside the portrait player. */
+.legacy-home .home-card[data-discover-feed="videos"] {
+    align-self: start;
+    padding: 0;
+    border: 0;
+    background: transparent;
+}
+.legacy-home [data-discover-feed="videos"] .home-discover-heading {
+    margin: 16px 0 12px;
+}
+.legacy-home [data-discover-feed="videos"] .home-discover-heading,
+.legacy-home .home-short-info {
+    touch-action: pan-y pinch-zoom;
+}
+@media (max-width: 600px) and (orientation: portrait) {
+    .legacy-home [data-discover-feed="videos"] .home-discover-heading { margin-top: 0; }
+}
+.legacy-home .home-short-frame {
+    position: relative;
+    width: 100%;
+    aspect-ratio: 9 / 16;
+    border-radius: inherit;
+}
+.legacy-home .home-short-view {
+    position: absolute;
+    inset: 0;
+}
+/* Use the Home card radius down to the video without clipping its swipe margins. */
+.legacy-home .home-short-view:not([data-expanded]),
+.legacy-home .home-short-bounds,
+.legacy-home .home-short-track,
+.legacy-home .home-short-slide,
+.legacy-home .home-short-stage,
+.legacy-home .home-short-empty {
+    border-radius: inherit;
+}
+/* Each snap includes both margins so the next poster stays out of view. */
+.legacy-home .home-short-bounds {
+    height: 100%;
+}
+.legacy-home .home-short-track {
+    position: relative;
+    height: 100%;
+    width: calc(100% + 32px);
+    margin-inline: -16px;
+    display: flex;
+    overflow-x: auto;
+    overflow-y: hidden;
+    overscroll-behavior-x: contain;
+    scroll-snap-type: x mandatory;
+    scrollbar-width: none;
+    cursor: zoom-in;
+}
+.legacy-home .home-short-track::-webkit-scrollbar { display: none; }
+.legacy-home .home-short-slide {
+    flex: 0 0 100%;
+    min-width: 0;
+    height: 100%;
+    padding-inline: 16px;
+    scroll-snap-align: start;
+    scroll-snap-stop: always;
+}
+.legacy-home .home-short-stage {
+    position: relative;
+    height: 100%;
+    overflow: clip;
+    background: #090a0b;
+    cursor: auto;
+}
+.legacy-home .home-short-empty {
+    flex: 1;
+    margin-inline: 16px;
+}
+.legacy-home .home-short-slide iframe,
+.legacy-home .home-short-poster,
+.legacy-home .home-short-poster img {
+    position: absolute;
+    inset: 0;
+    display: block;
+    width: 100%;
+    height: 100%;
+    padding: 0;
+    border: 0;
+    border-radius: inherit;
+}
+.legacy-home .home-short-slide iframe:fullscreen { border-radius: 0; }
+.legacy-home .home-short-poster,
+.legacy-home .home-short-empty {
     display: grid;
     place-items: center;
-    position: absolute;
-    bottom: 10px;
-    right: 10px;
-    width: 32px;
-    height: 32px;
-    background: rgba(16, 18, 21, .8);
-    color: #fff;
-    border: 1px solid rgba(255,255,255,.2);
+    height: 100%;
+    background: var(--surface);
+    color: var(--text-primary);
+    cursor: pointer;
+}
+.legacy-home .home-short-poster img { object-fit: cover; }
+.legacy-home .home-short-poster span {
+    position: relative;
+    padding-left: 3px;
+    background: rgba(12,14,16,.78);
+    width: 48px;
+    height: 48px;
+    display: grid;
+    place-items: center;
     border-radius: 50%;
-    font-size: 12px;
+    color: white;
+}
+.legacy-home .home-short-info[hidden] { display: none; }
+/* The expanded view keeps the same player, including its playback position. */
+html:has(.home-short-view[data-expanded]) { overflow: hidden; }
+.legacy-home .home-short-view[data-expanded] {
+    position: fixed;
+    inset: 0;
+    z-index: 2000;
+    background: #090a0b;
+    display: grid;
+    grid-template-rows: minmax(200px, 1fr) auto;
+    padding: env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px)
+             env(safe-area-inset-bottom, 0px) env(safe-area-inset-left, 0px);
+    overflow: auto;
+    overscroll-behavior: contain;
+}
+.legacy-home [data-expanded] .home-short-bounds {
+    display: grid;
+    grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+    place-items: center;
+    margin: 0;
+    padding-inline: 0;
+    min-height: 0;
+    container-type: size;
+    cursor: zoom-out;
+}
+.legacy-home [data-expanded] .home-short-track {
+    width: 100%;
+    max-width: max(232px, calc(56.25cqh + 32px));
+    max-height: calc((100cqw - 32px) * 16 / 9);
+    margin: 0;
+    cursor: zoom-out;
+}
+.legacy-home .home-short-info {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    width: min(100%, 760px);
+    gap: 10px 16px;
+    margin: 0 auto;
+    padding: 12px 16px;
+}
+.legacy-home .home-short-copy {
+    flex: 1 1 320px;
+    min-width: 0;
+    overflow-wrap: anywhere;
+    line-height: 1.35;
+}
+.legacy-home .home-short-links,
+.legacy-home .home-short-actions {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    font-size: 13px;
+    font-variant-numeric: tabular-nums;
+}
+.legacy-home .home-short-links { margin-top: 6px; }
+.legacy-home .home-short-actions button {
+    border: 1px solid var(--border);
+    border-radius: 50%;
+    background: var(--surface);
+    color: var(--text-primary);
+    width: 42px;
+    height: 42px;
+    font-size: 19px;
+    padding: 0;
+    cursor: pointer;
+}
+.legacy-home .home-short-actions button:disabled { opacity: .35; cursor: default; }
+.legacy-home .home-short-actions button:hover:enabled { color: var(--accent-hover); }
+@media (max-width: 600px) {
+    .legacy-home .home-short-actions { width: 100%; }
+    .legacy-home [data-short-close] { margin-left: auto; }
 }
 
 .legacy-home .home-discover-copy {
@@ -496,5 +698,12 @@
 
     .legacy-home .home-archive h2 {
         font-size: 15px;
+    }
+}
+
+@media (min-width: 480px) and (max-width: 600px) and (orientation: landscape) {
+    .legacy-home .home-discover-grid {
+        grid-template-columns: 200px minmax(0, 1fr);
+        gap: 18px;
     }
 }

@@ -845,6 +845,8 @@ def home_discover():
                  "personalized": item["personalized"]}
                 for item in feeds.get(category, ())[:8]
             ] for category in ("videos", "articles")}
+            for card, item in zip(cards["videos"], feeds.get("videos", ())):
+                card["youtube_id"] = item["youtube_id"]
     except Exception as exc:
         app.logger.warning("Discover previews unavailable: %s", type(exc).__name__)
         return jsonify(available=False), 503
