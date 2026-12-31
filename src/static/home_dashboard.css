@@ -291,8 +291,8 @@
 
 .legacy-home .home-discover-grid {
     display: grid;
-    /* Match the portrait height to the existing article image and caption. */
-    grid-template-columns: max(200px, calc(21.95% + 20.3px)) minmax(0, 1fr);
+    /* Equal frame insets. Balance a 9:16 video against a 2:1 image and two lines. */
+    grid-template-columns: max(232px, calc(21.9512% + 38.234px)) minmax(0, 1fr);
     gap: 18px;
 }
 
@@ -330,8 +330,14 @@
     cursor: default;
 }
 
+.legacy-home .home-discover-card[data-discover-feed="articles"] {
+    display: flex;
+    flex-direction: column;
+}
+
 .legacy-home .home-carousel {
     display: flex;
+    flex: 1 0 auto;
     margin-top: 12px;
     gap: 12px;
     overflow-x: auto;
@@ -346,6 +352,8 @@
 }
 
 .legacy-home .home-discover-slide {
+    display: flex;
+    flex-direction: column;
     flex: 0 0 100%;
     min-width: 0;
     color: var(--text-primary);
@@ -356,6 +364,8 @@
     display: grid;
     place-items: center;
     position: relative;
+    flex: 1 0 auto;
+    width: 100%;
     aspect-ratio: 16 / 8;
     overflow: hidden;
     background: var(--surface-raised);
@@ -364,6 +374,8 @@
 }
 
 .legacy-home .home-discover-image img {
+    position: absolute;
+    inset: 0;
     width: 100%;
     height: 100%;
     object-fit: cover;
@@ -374,22 +386,42 @@
     height: 32px;
 }
 
-/* Keep the category links and navigation outside the portrait player. */
-.legacy-home .home-card[data-discover-feed="videos"] {
-    align-self: start;
-    padding: 0;
-    border: 0;
-    background: transparent;
-}
+/* Both columns use the standard Home card on desktop. */
 .legacy-home [data-discover-feed="videos"] .home-discover-heading {
-    margin: 16px 0 12px;
+    margin: 0 0 12px;
 }
 .legacy-home [data-discover-feed="videos"] .home-discover-heading,
 .legacy-home .home-short-info {
     touch-action: pan-y pinch-zoom;
 }
-@media (max-width: 600px) and (orientation: portrait) {
-    .legacy-home [data-discover-feed="videos"] .home-discover-heading { margin-top: 0; }
+.legacy-home .home-short-sound {
+    display: grid;
+    place-items: center;
+}
+.legacy-home .home-short-sound .sound-cross,
+.legacy-home .home-short-sound[data-muted="true"] .sound-waves { display: none; }
+.legacy-home .home-short-sound[data-muted="true"] .sound-cross { display: block; }
+.legacy-home button.home-short-sound[data-blocked="true"] {
+    color: var(--accent-text);
+    background: var(--accent);
+}
+@media (min-width: 480px) and (max-width: 1100px) {
+    .legacy-home [data-discover-feed="videos"] .home-discover-heading,
+    .legacy-home [data-discover-feed="videos"] .home-discover-category,
+    .legacy-home .home-carousel-controls { gap: 4px; }
+    .legacy-home .home-carousel-controls button { width: 36px; height: 36px; }
+}
+@media (max-width: 600px) {
+    /* Draw the line outside the box so the player keeps every pixel. */
+    .legacy-home .home-card[data-discover-feed="videos"] {
+        border: 0;
+        padding: 0;
+        box-shadow: 0 0 0 1px var(--border);
+    }
+    .legacy-home [data-discover-feed="videos"] .home-discover-heading {
+        margin: 0;
+        padding: 9px 13px 10px;
+    }
 }
 .legacy-home .home-short-frame {
     position: relative;
@@ -447,7 +479,7 @@
     flex: 1;
     margin-inline: 16px;
 }
-.legacy-home .home-short-slide iframe,
+.legacy-home .home-short-player,
 .legacy-home .home-short-poster,
 .legacy-home .home-short-poster img {
     position: absolute;
@@ -459,7 +491,17 @@
     border: 0;
     border-radius: inherit;
 }
-.legacy-home .home-short-slide iframe:fullscreen { border-radius: 0; }
+/* This is the real player. No overlay or touch handler covers it. */
+.legacy-home .home-short-player {
+    width: calc(100% - 32px);
+    right: auto;
+    z-index: 1;
+}
+.legacy-home .home-short-player[hidden] { display: none; }
+.legacy-home .home-short-player:fullscreen {
+    width: 100%;
+    border-radius: 0;
+}
 .legacy-home .home-short-poster,
 .legacy-home .home-short-empty {
     display: grid;
@@ -552,11 +594,12 @@ html:has(.home-short-view[data-expanded]) { overflow: hidden; }
 .legacy-home .home-short-actions button:disabled { opacity: .35; cursor: default; }
 .legacy-home .home-short-actions button:hover:enabled { color: var(--accent-hover); }
 @media (max-width: 600px) {
-    .legacy-home .home-short-actions { width: 100%; }
+    .legacy-home .home-short-actions { width: 100%; gap: 8px; }
     .legacy-home [data-short-close] { margin-left: auto; }
 }
 
 .legacy-home .home-discover-copy {
+    flex: none;
     padding: 12px 1px 4px;
     overflow-wrap: anywhere;
 }
@@ -706,4 +749,8 @@ html:has(.home-short-view[data-expanded]) { overflow: hidden; }
         grid-template-columns: 200px minmax(0, 1fr);
         gap: 18px;
     }
+    .legacy-home [data-discover-feed="videos"] .home-discover-heading {
+        padding: 16px 5px 12px;
+    }
+    .legacy-home [data-discover-feed="videos"] .home-discover-category span { display: none; }
 }

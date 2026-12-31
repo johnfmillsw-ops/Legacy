@@ -57,10 +57,195 @@
         const outside = [];
         let startAutomatically = scrollBehavior !== "auto" && !navigator.connection?.saveData;
 
+        // Keep the player in its own origin. A single iframe travels along the
+        // track so a swipe doesn't throw away the user's sound activation.
+        const playerOrigin = "https://www.youtube-nocookie.com";
+        const soundButtons = feed.querySelectorAll("[data-short-sound]");
+        const soundKey = "legacy.shorts.muted." + section.dataset.profile;
+        let muted = false, player = null, serial = 0;
+        try { muted = window.localStorage.getItem(soundKey) === "1"; }
+        catch (_) { /* Still remember changes for this visit. */ }
+
+        function remember(value) {
+            muted = value;
+            try { window.localStorage.setItem(soundKey, muted ? "1" : "0"); }
+            catch (_) { /* Private browsing can disable storage. */ }
+        }
+
+        function showSound() {
+            const quiet = player?.quiet ?? muted;
+            const label = quiet ? "Unmute videos" : "Mute videos";
+            soundButtons.forEach(button => {
+                button.disabled = !clips.length;
+                button.dataset.muted = String(quiet);
+                button.dataset.blocked = String(quiet && !muted);
+                button.setAttribute("aria-label", label);
+                button.title = label;
+            });
+        }
+
+        function send(message) {
+            if (!player) return;
+            player.frame.contentWindow?.postMessage(JSON.stringify({
+                ...message, channel:"widget", id:player.id
+            }), playerOrigin);
+        }
+
+        function command(func, ...args) {
+            send({event:"command", func, args});
+        }
+
+        function setPlayerSound(quiet) {
+            player.quiet = quiet;
+            player.pendingUntil = Date.now() + 600;
+            if (player.ready) command(quiet ? "mute" : "unMute");
+            showSound();
+        }
+
+        soundButtons.forEach(button => button.addEventListener("click", () => {
+            const quiet = !(player?.quiet ?? muted);
+            remember(quiet);
+            if (!player) { showSound(); return; }
+            player.retried = false;
+            setPlayerSound(quiet);
+            if (playing && player.ready && !quiet && !player.started) command("playVideo");
+        }));
+
+        window.addEventListener("storage", event => {
+            if (event.key !== soundKey || !["0", "1"].includes(event.newValue)) return;
+            muted = event.newValue === "1";
+            if (player) setPlayerSound(muted);
+            else showSound();
+        });
+
+        function blocked() {
+            // A browser restriction is temporary. Never record it as a choice.
+            if (!playing || muted || player.retried || document.hidden) return;
+            player.retried = true;
+            setPlayerSound(true);
+            command("playVideo");
+        }
+
+        function startCheck() {
+            clearTimeout(player.timer);
+            player.timer = setTimeout(() => {
+                // Some browsers block initial autoplay before event subscription.
+                if (playing && !player.started && !player.buffering) blocked();
+            }, 2200);
+        }
+
+        function observeSound(quiet) {
+            if (quiet === player.quiet) { player.pendingUntil = 0; return; }
+            // Don't mistake a late acknowledgment or a muted startup for a user action.
+            if (Date.now() < player.pendingUntil) return;
+            if (!player.started && muted) { setPlayerSound(true); return; }
+            player.quiet = quiet;
+            if (player.started) remember(quiet);
+            showSound();
+        }
+
+        window.addEventListener("message", event => {
+            if (!playing || event.origin !== playerOrigin ||
+                event.source !== player.frame.contentWindow) return;
+            let data;
+            try { data = typeof event.data === "string" ? JSON.parse(event.data) : event.data; }
+            catch (_) { return; }
+            if (!data || typeof data !== "object") return;
+            const info = data.info;
+            if (!player.ready && (data.event === "initialDelivery" || data.event === "onReady")) {
+                clearInterval(player.handshake);
+                player.ready = true;
+                command("addEventListener", "onAutoplayBlocked");
+                command("addEventListener", "onStateChange");
+                player.started = info?.playerState === 1;
+                player.buffering = info?.playerState === 3;
+                if (info?.muted && !muted && player.started) {
+                    // The browser already started silently. Offer a real user gesture.
+                    player.quiet = true;
+                    showSound();
+                } else {
+                    command(muted ? "mute" : "unMute");
+                }
+                if (!player.started && !player.buffering && info?.playerState !== 2) command("playVideo");
+                startCheck();
+                return;
+            }
+            if (!player.ready) return;
+            if (data.event === "onAutoplayBlocked") { blocked(); return; }
+            if (data.event === "infoDelivery" && typeof info?.muted === "boolean") {
+                observeSound(info.muted);
+            }
+            const state = data.event === "onStateChange" ? info : info?.playerState;
+            if (state === 1) player.started = true;
+            if (typeof state === "number") {
+                player.buffering = state === 3;
+                if (player.started || state === 0) clearTimeout(player.timer);
+            }
+        });
+
         function stop() {
+            if (!player) return;
+            clearTimeout(player.timer);
+            clearInterval(player.handshake);
+            player.frame.remove();
+            if (playing) playing.stage.replaceChildren(playing.poster);
+            playing = player = null;
+            showSound();
+        }
+
+        function park() {
             if (!playing) return;
+            if (!player.ready) { stop(); return; }
+            clearTimeout(player.timer);
+            command("pauseVideo");
+            player.frame.hidden = true;
             playing.stage.replaceChildren(playing.poster);
             playing = null;
+        }
+
+        function playClip(clip) {
+            const fresh = !player;
+            if (fresh) {
+                const frame = document.createElement("iframe");
+                frame.className = "home-short-player";
+                frame.referrerPolicy = "origin";
+                frame.allow = "autoplay; encrypted-media; fullscreen; picture-in-picture";
+                frame.allowFullscreen = true;
+                frame.src = playerOrigin + "/embed/" + clip.id
+                    + "?enablejsapi=1&origin=" + encodeURIComponent(location.origin)
+                    + "&playsinline=1&rel=0&fs=1&autoplay=1&mute=" + (muted ? "1" : "0");
+                player = {frame, id:++serial, ready:false, quiet:muted, pendingUntil:0};
+                frame.addEventListener("error", () => {
+                    if (player?.frame === frame) stop();
+                }, {once:true});
+                frame.addEventListener("load", () => {
+                    if (player?.frame !== frame || player.ready) return;
+                    let attempts = 0;
+                    const listen = () => {
+                        send({event:"listening"});
+                        if (++attempts >= 30) clearInterval(player.handshake);
+                    };
+                    clearInterval(player.handshake);
+                    player.handshake = setInterval(listen, 250);
+                    listen();
+                }, {once:true});
+            }
+            playing = clip;
+            clip.stage.replaceChildren();
+            const frame = player.frame;
+            frame.title = clip.title;
+            frame.style.left = "calc(" + (current * 100) + "% + 16px)";
+            frame.hidden = false;
+            player.started = player.buffering = player.retried = false;
+            if (fresh) {
+                track.appendChild(frame);
+            } else {
+                if (player.quiet !== muted) setPlayerSound(muted);
+                command("loadVideoById", clip.id);
+                if (muted) command("mute");
+                startCheck();
+            }
+            showSound();
         }
 
         function visible(stage) {
@@ -99,23 +284,11 @@
             const clip = clips[current];
             lastId = clip.id;
             details(clip);
-            if (playing && playing !== clip) stop();
-            if (!visible(clip.stage)) { stop(); return; }
+            if (playing && playing !== clip) park();
+            if (!visible(clip.stage)) { if (settling) park(); else stop(); return; }
             if (playing || settling || !startAutomatically) return;
 
-            // One native player. No elements or gesture interceptors over it.
-            const frame = document.createElement("iframe");
-            frame.title = clip.title;
-            frame.referrerPolicy = "origin";
-            frame.allow = "autoplay; encrypted-media; fullscreen; picture-in-picture";
-            frame.allowFullscreen = true;
-            frame.src = "https://www.youtube-nocookie.com/embed/" + clip.id
-                + "?autoplay=1&mute=1&playsinline=1&rel=0&fs=1";
-            frame.addEventListener("error", () => {
-                if (playing === clip && clip.stage.firstElementChild === frame) stop();
-            }, {once:true});
-            playing = clip;
-            clip.stage.replaceChildren(frame);
+            playClip(clip);
         }
 
         function schedule() {
@@ -137,7 +310,7 @@
             const target = Math.min(clips.length - 1, Math.max(0, current + direction));
             if (target < 0 || target === current) return;
             startAutomatically = true;
-            stop();
+            park();
             settle();
             track.scrollTo({left: clips[target].el.offsetLeft, behavior: scrollBehavior});
         }
@@ -268,6 +441,7 @@
                 v => /^[A-Za-z0-9_-]{11}$/.test(v?.youtube_id || "")
             ) : [];
             clips = rows.map(slide);
+            showSound();
             if (!clips.length) {
                 previous.forEach(button => { button.disabled = true; });
                 next.forEach(button => { button.disabled = true; });
@@ -282,49 +456,124 @@
         };
     }
 
+    // Upgrade the small feed variants for Home only. Other publishers keep
+    // their exact URL. All candidates, including larger versions, must pass.
+    function articleImageURL(value) {
+        if (!value) return "";
+        let url;
+        try { url = new URL(value); } catch (_) { return ""; }
+        if (url.protocol !== "https:" || url.username || url.password || url.port) return "";
+        if (url.hostname === "ichef.bbci.co.uk") {
+            url.pathname = url.pathname
+                .replace(/^\/(ace\/standard|news)\/(\d+)\//, (original, path, size) =>
+                    Number(size) < 1280 ? "/" + path + "/1280/" : original)
+                .replace(/^\/images\/ic\/(\d+)x(?:n|\d+)\//, (original, size) =>
+                    Number(size) < 1280 ? "/images/ic/1280x720/" : original);
+        } else if (url.hostname === "cdn.arstechnica.net" &&
+                   url.pathname.startsWith("/wp-content/uploads/")) {
+            url.pathname = url.pathname.replace(/-\d+x\d+(?=\.(?:webp|png|jpe?g)$)/i, "");
+        }
+        return url.href;
+    }
+
+    // The dimensions reject small files. Check real edge detail too so that a
+    // tiny photo resized onto a large canvas is unlikely to pass as a feature.
+    function articlePhotoReady(image) {
+        const w = image.naturalWidth, h = image.naturalHeight;
+        if (!(w >= 1200 && h >= 630 && w / h >= 1.25 && w / h <= 2.4)) return false;
+        const canvas = document.createElement("canvas");
+        const width = canvas.width = 720, height = canvas.height = 360;
+        const ctx = canvas.getContext("2d", {willReadFrequently:true});
+        if (!ctx) return false;
+        const scale = Math.max(width / w, height / h);
+        ctx.drawImage(image, (width - w * scale) / 2, (height - h * scale) / 2,
+                      w * scale, h * scale);
+        const rgba = ctx.getImageData(0, 0, width, height).data;
+        const gray = new Uint8Array(width * height);
+        for (let i = 0, k = 0; i < gray.length; i++, k += 4) {
+            gray[i] = (3 * rgba[k] + 6 * rgba[k+1] + rgba[k+2]) / 10;
+        }
+        let detail = 0, contrast = 0, samples = 0;
+        for (let y = 3; y < height - 3; y += 2) {
+            for (let x = 3; x < width - 3; x += 2) {
+                const i = y * width + x;
+                const l = gray[i-1], r = gray[i+1], t = gray[i-width], b = gray[i+width];
+                detail += (4 * gray[i] - l - r - t - b) ** 2;
+                contrast += (l - r) ** 2 + (t - b) ** 2;
+                samples++;
+            }
+        }
+        return contrast > 60 * samples && detail > 45 * samples && detail > .23 * contrast;
+    }
+
+    function checkPhoto(url, signal) {
+        return new Promise(resolve => {
+            const image = new Image();
+            image.alt = "";
+            image.referrerPolicy = "no-referrer";
+            image.crossOrigin = "anonymous";
+            image.decoding = "async";
+            const timeout = setTimeout(cancel, 5000);
+            function finish(result) {
+                clearTimeout(timeout);
+                signal.removeEventListener("abort", cancel);
+                image.onload = image.onerror = null;
+                if (!result) image.removeAttribute("src");
+                resolve(result);
+            }
+            function cancel() { finish(null); }
+            signal.addEventListener("abort", cancel, {once:true});
+            image.onerror = cancel;
+            image.onload = () => {
+                try { finish(articlePhotoReady(image) ? image : null); }
+                catch (_) { cancel(); } // No unverifiable photo on Home.
+            };
+            image.src = url;
+        });
+    }
+
     function initializeFeed(feed) {
         if (feed.dataset.discoverFeed === "videos") return initializeShorts(feed);
 
-        const track = feed.querySelector(
-            "[data-carousel-track]"
-        );
-
-        const previous = feed.querySelector(
-            "[data-carousel-prev]"
-        );
-
-        const next = feed.querySelector(
-            "[data-carousel-next]"
-        );
-
+        const track = feed.querySelector("[data-carousel-track]");
+        const previous = feed.querySelector("[data-carousel-prev]");
+        const next = feed.querySelector("[data-carousel-next]");
         if (!track || !previous || !next) return;
 
         const placeholder = track.firstElementChild.cloneNode(true);
-        const category = feed.dataset.discoverFeed;
-        let slides = Array.from(track.children);
+        let slides = [];
+        let batch = null;
 
-        function card(item) {
-            const node = placeholder.cloneNode(true);
-            node.removeAttribute("data-placeholder");
-            node.dataset.title = item.title;
-            node.querySelector("strong").textContent = item.title;
-            if (item.thumbnail_url) {
-                const image = document.createElement("img");
-                image.alt = "";
-                image.loading = "lazy";
-                image.decoding = "async";
-                image.referrerPolicy = "no-referrer";
-                image.src = item.thumbnail_url;
-                const box = node.querySelector(".home-discover-image");
-                const icon = box.querySelector("svg");
-                if (icon) {
-                    image.addEventListener("error", () => image.replaceWith(icon), {once: true});
-                    icon.replaceWith(image);
-                } else {
-                    box.prepend(image);
+        // Preserve the recommendation order. Check only the current article
+        // and the next one until the reader starts moving through the cards.
+        async function fill() {
+            const work = batch;
+            if (!work || work.busy || !track.clientWidth) return;
+            work.busy = true;
+            try {
+                while (work.index < work.rows.length) {
+                    if (slides.length >= 2 &&
+                        slides[slides.length - 1].offsetLeft > track.scrollLeft + 4) break;
+                    const item = work.rows[work.index++];
+                    const url = articleImageURL(item?.thumbnail_url);
+                    if (!url || work.seen.has(url)) continue;
+                    work.seen.add(url);
+                    const image = await checkPhoto(url, work.controller.signal);
+                    if (work !== batch || work.controller.signal.aborted) return;
+                    if (!image) continue;
+                    const node = placeholder.cloneNode(true);
+                    node.removeAttribute("data-placeholder");
+                    node.dataset.title = item.title;
+                    node.querySelector("strong").textContent = item.title;
+                    node.querySelector(".home-discover-image").replaceChildren(image);
+                    if (slides.length) track.appendChild(node);
+                    else track.replaceChildren(node);
+                    slides.push(node);
+                    updateControls();
                 }
+            } finally {
+                work.busy = false;
             }
-            return node;
         }
 
         function updateControls() {
@@ -380,32 +629,24 @@
             () => move(1)
         );
 
-        track.addEventListener(
-            "scroll",
-            updateControls,
-            { passive: true }
-        );
-
-        if ("ResizeObserver" in window) {
-            new ResizeObserver(
-                updateControls
-            ).observe(track);
-        } else {
-            window.addEventListener(
-                "resize",
-                updateControls,
-                { passive: true }
-            );
-        }
-
-        updateControls();
-        return feeds => {
-            const rows = feeds?.[category];
-            slides = Array.isArray(rows) && rows.length
-                ? rows.map(card) : [placeholder.cloneNode(true)];
-            track.replaceChildren(...slides);
-            track.scrollLeft = 0;
+        function updateArticles() {
             updateControls();
+            fill();
+        }
+        track.addEventListener("scroll", updateArticles, {passive:true});
+        if ("ResizeObserver" in window) new ResizeObserver(updateArticles).observe(track);
+        else window.addEventListener("resize", updateArticles, {passive:true});
+
+        return feeds => {
+            batch?.controller.abort();
+            const rows = feeds?.articles;
+            batch = Array.isArray(rows) && rows.length ? {
+                rows, index:0, seen:new Set(), controller:new AbortController()
+            } : null;
+            slides = [];
+            track.replaceChildren(placeholder.cloneNode(true));
+            track.scrollLeft = 0;
+            updateArticles();
         };
     }
 
