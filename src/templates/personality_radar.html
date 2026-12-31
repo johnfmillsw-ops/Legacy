@@ -1,4 +1,4 @@
-<link rel="stylesheet" href="{{ url_for('static', filename='personality_brain.css') }}?v=8c98cc60de8e">
+<link rel="stylesheet" href="{{ url_for('static', filename='personality_brain.css') }}?v=dbd2ad5fdabd">
 <link rel="stylesheet" href="{{ url_for('static', filename='personality_radar.css') }}?v=8d0ef4aca162">
 
 <section class="psych-radar-workspace">
@@ -34,31 +34,47 @@
             </div>
 
             <div id="psychBrainStage" class="psych-brain-stage">
-                <canvas id="psychBrain"
-                        aria-label="Interactive personality network">
-                    Use the category buttons to explore your personality.
-                </canvas>
-
-                <div class="psych-brain-controls">
-                    <button type="button" id="psychBrainMinus"
-                            aria-label="Zoom out">−</button>
-                    <button type="button" id="psychBrainReset">
-                        Reset
-                    </button>
-                    <button type="button" id="psychBrainPlus"
-                            aria-label="Zoom in">+</button>
-                    <button type="button" id="psychBrainRotate">
-                        Pause rotation
-                    </button>
-                    <button type="button" id="psychBrainShell">
-                        Hide anatomy
-                    </button>
+                <div class="identity-orbit">
+                    <div class="orbit-frame">
+                        <canvas id="psychAnatomy" aria-hidden="true"></canvas>
+                        <canvas id="psychBrain" tabindex="0" role="group"
+                                aria-label="Interactive personality network"
+                                aria-describedby="psychBrainHelp">
+                            Use the category buttons to explore your personality.
+                        </canvas>
+                        <span id="psychBrainTip" hidden></span>
+                    </div>
+                    <p id="psychBrainStatus" role="status" hidden></p>
+                    <div class="orbit-tools" role="group" aria-label="Brain controls">
+                        <button id="psychBrainRotate" type="button" aria-label="Pause rotation" title="Pause rotation" aria-pressed="true">
+                            <svg aria-hidden="true" viewBox="0 0 24 24">
+                                <path class="orbit-on" d="M8 5v14M16 5v14" stroke-width="3"/>
+                                <path class="orbit-off" d="M7 4l12 8L7 20Z" fill="currentColor"/>
+                            </svg>
+                        </button>
+                        <button id="psychBrainMinus" type="button" aria-label="Zoom out" title="Zoom out">
+                            <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M5 12h14"/></svg>
+                        </button>
+                        <button id="psychBrainPlus" type="button" aria-label="Zoom in" title="Zoom in">
+                            <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M5 12h14M12 5v14"/></svg>
+                        </button>
+                        <button id="psychBrainReset" type="button" aria-label="Reset view" title="Reset view">
+                            <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 4v6h6M4.4 9A8.1 8.1 0 1 1 5 16"/></svg>
+                        </button>
+                        <button id="psychBrainNodes" type="button" aria-pressed="true" aria-label="Hide nodes" title="Hide nodes">
+                            <svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="6" cy="7" r="3"/><circle cx="18" cy="6" r="2"/><circle cx="14" cy="18" r="3"/><path d="M9 7l7-1m1 2-2 7m-3 1-5-6"/></svg>
+                        </button>
+                        <button id="psychBrainShell" type="button" aria-pressed="true" aria-label="Hide anatomy" title="Hide anatomy">
+                            <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M2 12q10-16 20 0-10 16-20 0z"/><circle cx="12" cy="12" r="3"/><path class="orbit-off" d="M4 3 20 21"/></svg>
+                        </button>
+                    </div>
+                    <div class="orbit-opacity">
+                        <label for="psychBrainOpacity">Surface opacity</label>
+                        <input type="range" id="psychBrainOpacity" min="0" max="100" step="1" value="86">
+                        <output id="psychBrainPercent" for="psychBrainOpacity">86%</output>
+                    </div>
+                    <p id="psychBrainHelp" aria-live="polite">Drag to rotate · Pinch or scroll to zoom · Select a node</p>
                 </div>
-
-                <p class="psych-brain-instructions">
-                    Drag to rotate · Pinch or scroll to zoom
-                    · Select a node to explore
-                </p>
             </div>
 
             <div id="psychRadarStage" hidden>
@@ -100,4 +116,5 @@
 <script src="{{ url_for('static', filename='personality_radar.js') }}?v=cb45217c6d5e"
         defer></script>
 
-<script src="{{ url_for('static', filename='personality_brain.js') }}?v=18e7aaa11483" defer></script>
+<script defer src="{{ url_for('static', filename='personality_brain.js') }}?v=bbf85993be70"
+        data-anatomy="{{ url_for('static', filename='identity_cortex.bin') }}?v=9904abff492d"></script>

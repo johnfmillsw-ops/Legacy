@@ -1,13 +1,14 @@
 {% extends "base.html" %}
 {% set active_page = "home" %}
 
+{% block theme_color %}#000000{% endblock %}
 {% block title %}Legacy — Home{% endblock %}
 
 {% block head %}
 <link rel="stylesheet"
       href="{{ url_for('static', filename='home_identity_summary.css') }}?v=1">
 <link rel="stylesheet"
-      href="{{ url_for('static', filename='home_dashboard.css') }}?v=discover-media-6">
+      href="{{ url_for('static', filename='home_dashboard.css') }}?v=d1a808ec599e">
 {% endblock %}
 
 {% macro shorts_sound() %}
@@ -52,6 +53,7 @@
                    class="home-brain-link"
                    aria-label="Explore your full identity">
 
+                    <canvas id="homeAnatomy" aria-hidden="true"></canvas>
                     <canvas id="homeBrain"
                             aria-hidden="true"></canvas>
 
@@ -355,9 +357,8 @@
 
 {% block scripts %}
 
-<script defer
-        src="{{ url_for('static', filename='personality_brain.js') }}">
-</script>
+<script defer src="{{ url_for('static', filename='personality_brain.js') }}?v=bbf85993be70"
+        data-anatomy="{{ url_for('static', filename='identity_cortex.bin') }}?v=9904abff492d"></script>
 
 <script defer
         src="{{ url_for('static', filename='home_dashboard.js') }}?v=shorts-play-9">
