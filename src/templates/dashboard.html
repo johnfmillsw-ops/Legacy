@@ -1,14 +1,13 @@
 {% extends "base.html" %}
 {% set active_page = "home" %}
 
-{% block theme_color %}#000000{% endblock %}
 {% block title %}Legacy — Home{% endblock %}
 
 {% block head %}
 <link rel="stylesheet"
       href="{{ url_for('static', filename='home_identity_summary.css') }}?v=1">
 <link rel="stylesheet"
-      href="{{ url_for('static', filename='home_dashboard.css') }}?v=d1a808ec599e">
+      href="{{ url_for('static', filename='home_dashboard.css') }}?v=c65563a3e194">
 {% endblock %}
 
 {% macro shorts_sound() %}

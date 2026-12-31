@@ -4,19 +4,11 @@
             display: flex;
             flex-direction: column;
             width: 100%;
-            max-width: 850px;
-            min-height: calc(100dvh - 200px);
             margin: 0 auto;
-        }
-
-        .guidance-header {
-            padding-bottom: 20px;
-            border-bottom: 1px solid var(--border);
         }
 
         .guidance-header h1 {
             font-family: var(--font-heading);
-            font-size: 30px;
             font-weight: 400;
         }
 
@@ -30,12 +22,9 @@
             display: flex;
             align-items: center;
             justify-content: center;
-            width: 48px;
-            height: 48px;
             flex-shrink: 0;
             border-radius: 50%;
-            background: #302b24;
-            border: 1px solid #514638;
+            border: 1px solid var(--border);
             color: var(--accent);
             font-family: var(--font-heading);
             font-size: 23px;
@@ -44,7 +33,6 @@
         .guidance-profile-name {
             margin-top: 4px;
             color: var(--text-secondary);
-            font-size: 13px;
             overflow-wrap: anywhere;
         }
 
@@ -52,8 +40,6 @@
             display: flex;
             flex-direction: column;
             flex: 1;
-            gap: 28px;
-            padding: 28px 0;
             min-width: 0;
         }
 
@@ -63,7 +49,6 @@
             align-items: center;
             justify-content: center;
             flex: 1;
-            padding: 32px 0;
             text-align: center;
         }
 
@@ -71,36 +56,19 @@
             display: flex;
             align-items: center;
             justify-content: center;
-            width: 76px;
-            height: 76px;
-            margin-bottom: 24px;
             border-radius: 50%;
-            background: radial-gradient(
-                circle,
-                #40372b,
-                #191c20
-            );
-            border: 1px solid #514638;
+            border: 1px solid var(--border);
             color: var(--accent);
         }
 
-        .guidance-symbol svg {
-            width: 44px;
-            height: 44px;
-        }
 
         .guidance-empty h2 {
             font-family: var(--font-heading);
-            font-size: clamp(26px, 4vw, 36px);
             font-weight: 400;
         }
 
         .guidance-introduction {
-            max-width: 500px;
-            margin: 14px auto 30px;
             color: var(--text-secondary);
-            font-size: 14px;
-            line-height: 1.8;
         }
 
         .guidance-suggestions {
@@ -108,32 +76,19 @@
             grid-template-columns: repeat(
                 2, minmax(0, 1fr)
             );
-            gap: 12px;
             width: 100%;
-            max-width: 640px;
             text-align: left;
         }
 
         .guidance-suggestion {
-            display: flex;
             flex-direction: column;
-            align-items: flex-start;
             gap: 10px;
-            min-height: 105px;
-            padding: 16px;
-            background: var(--surface);
             color: var(--text-primary);
             border: 1px solid var(--border);
-            border-radius: var(--radius-md);
             text-align: left;
             cursor: pointer;
-            transition: background var(--transition);
         }
 
-        .guidance-suggestion:hover {
-            background: var(--surface-raised);
-            border-color: var(--accent);
-        }
 
         .guidance-suggestion svg {
             width: 20px;
@@ -142,19 +97,15 @@
         }
 
         .suggestion-title {
-            font-size: 14px;
             font-weight: 500;
         }
 
         .suggestion-description {
-            color: var(--text-muted);
-            font-size: 12px;
             line-height: 1.5;
         }
 
         .guidance-user-message {
             align-self: flex-end;
-            max-width: 85%;
             min-width: 0;
         }
 
@@ -170,12 +121,8 @@
         }
 
         .guidance-user-bubble {
-            padding: 14px 18px;
-            background: var(--surface-raised);
             border: 1px solid var(--border);
-            border-radius: 16px 16px 4px 16px;
             color: var(--text-primary);
-            font-size: 15px;
             white-space: pre-wrap;
             overflow-wrap: anywhere;
         }
@@ -183,7 +130,6 @@
         .guidance-answer {
             display: flex;
             align-items: flex-start;
-            gap: 14px;
             min-width: 0;
         }
 
@@ -191,12 +137,9 @@
             display: flex;
             align-items: center;
             justify-content: center;
-            width: 36px;
-            height: 36px;
             flex-shrink: 0;
-            background: #302b24;
             color: var(--accent);
-            border: 1px solid #514638;
+            border: 1px solid var(--border);
             border-radius: 50%;
         }
 
@@ -215,29 +158,21 @@
             align-items: center;
             flex-wrap: wrap;
             gap: 8px;
-            margin: 6px 0 14px;
         }
 
         .guidance-answer-heading strong {
             color: var(--text-primary);
-            font-size: 14px;
-            font-weight: 500;
         }
 
         .guidance-answer-content {
             color: var(--text-primary);
-            font-size: 15px;
-            line-height: 1.85;
             white-space: pre-wrap;
             overflow-wrap: anywhere;
         }
 
         .guidance-answer-note {
-            margin-top: 20px;
             padding-top: 14px;
             border-top: 1px solid var(--border);
-            color: var(--text-muted);
-            font-size: 12px;
             line-height: 1.6;
         }
 
@@ -251,31 +186,21 @@
             z-index: 20;
             margin-top: auto;
             padding: 12px 0 4px;
-            background: var(--background);
         }
 
         .guidance-input-box {
             display: flex;
             align-items: flex-end;
-            gap: 10px;
-            padding: 10px;
-            background: var(--surface);
             border: 1px solid var(--border);
-            border-radius: 16px;
             transition: border-color var(--transition);
         }
 
-        .guidance-input-box:focus-within {
-            border-color: var(--accent);
-        }
 
         #guidanceQuestion {
             flex: 1;
             width: 100%;
             min-width: 0;
-            min-height: 44px;
             max-height: 160px;
-            padding: 10px 8px;
             margin: 0;
             resize: none;
             background: transparent;
@@ -283,7 +208,6 @@
             border: none;
             outline: none;
             font-family: inherit;
-            font-size: 16px;
             line-height: 1.5;
         }
 
@@ -299,14 +223,11 @@
             display: flex;
             align-items: center;
             justify-content: center;
-            width: 44px;
-            height: 44px;
             padding: 0;
             flex-shrink: 0;
             background: var(--accent);
             color: var(--accent-text);
             border: none;
-            border-radius: 12px;
             cursor: pointer;
             transition: background var(--transition);
         }
@@ -329,7 +250,6 @@
             margin: 10px 0 0;
             text-align: center;
             color: var(--text-muted);
-            font-size: 11px;
             line-height: 1.6;
         }
 
@@ -339,9 +259,7 @@
             gap: 12px;
             padding: 16px;
             margin-bottom: 12px;
-            background: var(--surface);
             border: 1px solid var(--border);
-            border-radius: var(--radius-md);
             color: var(--text-secondary);
             font-size: 13px;
         }
@@ -500,7 +418,7 @@
 
 .guidance-header {
     padding: 0 0 22px;
-    border-bottom: 1px solid rgba(197,171,133,.12);
+    border-bottom: 1px solid var(--border);
 }
 
 .guidance-header h1 {
@@ -511,8 +429,7 @@
 .guidance-avatar {
     width: 44px;
     height: 44px;
-    background: linear-gradient(145deg, #393126, #24221f);
-    border-color: rgba(197,171,133,.22);
+    background: var(--surface-raised);
 }
 
 .guidance-profile-name {
@@ -532,34 +449,14 @@
     padding: 48px 20px 36px;
 }
 
-.guidance-empty::before {
-    content: "";
-    position: absolute;
-    z-index: -1;
-    width: min(580px, 100%);
-    height: 340px;
-    top: 0;
-    background: radial-gradient(
-        ellipse,
-        rgba(197,171,133,.075),
-        transparent 70%
-    );
-    pointer-events: none;
-}
-
 .guidance-symbol {
     width: 92px;
     height: 92px;
     margin-bottom: 30px;
-    background: radial-gradient(
-        circle,
-        #383126,
-        #1c1d1e
-    );
-    border-color: rgba(197,171,133,.26);
+    background: var(--surface-raised);
     box-shadow:
-        0 0 0 9px rgba(197,171,133,.025),
-        0 0 0 18px rgba(197,171,133,.015);
+        0 0 0 9px rgba(255,255,255,.025),
+        0 0 0 18px rgba(255,255,255,.015);
 }
 
 .guidance-symbol svg {
@@ -603,8 +500,7 @@
     min-height: 76px;
     padding: 16px 18px;
     border-radius: 12px;
-    background: #181a1d;
-    border-color: rgba(197,171,133,.10);
+    background: var(--surface);
     transition:
         background 180ms ease,
         border-color 180ms ease,
@@ -632,8 +528,8 @@
 }
 
 .guidance-suggestion:hover {
-    background: #202124;
-    border-color: rgba(197,171,133,.30);
+    background: var(--surface-raised);
+    border-color: var(--border-hover);
 }
 
 .guidance-suggestion:active {
@@ -649,8 +545,7 @@
 .guidance-user-bubble {
     padding: 17px 22px;
     border-radius: 18px 18px 5px 18px;
-    background: #252421;
-    border-color: rgba(197,171,133,.12);
+    background: var(--surface-raised);
     font-size: 15px;
     line-height: 1.7;
 }
@@ -662,8 +557,7 @@
 .guidance-answer-avatar {
     width: 40px;
     height: 40px;
-    background: #2d2923;
-    border-color: rgba(197,171,133,.20);
+    background: var(--surface-raised);
 }
 
 .guidance-answer-heading {
@@ -700,13 +594,12 @@
     padding: 12px;
     gap: 12px;
     border-radius: 20px;
-    background: #1b1d20;
-    border-color: rgba(197,171,133,.18);
+    background: var(--surface);
     box-shadow: 0 8px 30px rgba(0,0,0,.16);
 }
 
 .guidance-input-box:focus-within {
-    border-color: rgba(197,171,133,.65);
+    border-color: var(--accent);
 }
 
 #guidanceQuestion {
@@ -727,8 +620,7 @@
 }
 
 .guidance-loading {
-    background: #181a1d;
-    border-color: rgba(197,171,133,.12);
+    background: var(--surface);
     border-radius: 12px;
 }
 

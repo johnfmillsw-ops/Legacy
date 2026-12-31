@@ -1,9 +1,9 @@
 
 .psych-report-disclosure {
     margin: 14px 0;
-    border: 1px solid rgba(197,171,133,.18);
+    border: 1px solid var(--border);
     border-radius: 14px;
-    background: #181a1d;
+    background: var(--surface);
     overflow: hidden;
 }
 
@@ -23,7 +23,7 @@
 }
 
 .psych-report-summary:hover {
-    background: rgba(197,171,133,.045);
+    background: var(--surface-raised);
 }
 
 .psych-report-summary strong {
@@ -60,7 +60,7 @@
 
 .psych-report-content {
     padding: 20px 24px;
-    border-top: 1px solid rgba(197,171,133,.12);
+    border-top: 1px solid var(--border);
     min-width: 0;
 }
 

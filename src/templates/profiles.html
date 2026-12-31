@@ -4,21 +4,15 @@
     <meta charset="UTF-8">
     <meta name="viewport"
           content="width=device-width, initial-scale=1">
-    <meta name="theme-color" content="#101215">
+    <meta name="theme-color" content="#000000">
     <title>Legacy — Welcome</title>
     <link rel="stylesheet"
-          href="{{ url_for('static', filename='style.css') }}">
+          href="{{ url_for('static', filename='style.css') }}?v=52b084c84938">
     <style>
         body {
             min-height: 100dvh;
             margin: 0;
-            background:
-                radial-gradient(
-                    ellipse at 50% 0%,
-                    #30271e,
-                    transparent 65%
-                ),
-                #101215;
+            background: var(--background);
         }
 
         .onboarding {
@@ -28,7 +22,7 @@
         }
 
         .onboarding-brand {
-            color: #c5ab85;
+            color: var(--accent);
             font-family: Georgia, serif;
             font-size: 30px;
             letter-spacing: 4px;
@@ -44,7 +38,7 @@
         }
 
         .onboarding p {
-            color: #b0b3ba;
+            color: var(--text-secondary);
             line-height: 1.8;
             margin-bottom: 32px;
         }

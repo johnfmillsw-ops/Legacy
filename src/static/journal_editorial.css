@@ -225,8 +225,8 @@ body[data-active-page="journal"] .legacy-content {
     margin-bottom: 10px;
     border: 1px solid rgba(255,255,255,.12);
     border-radius: 4px 10px 10px 4px;
-    background-color: #594536;
-    color: #c5ab85;
+    background-color: var(--surface-raised);
+    color: var(--accent);
     box-shadow:
         7px 9px 18px rgba(0,0,0,.35),
         inset 7px 0 13px rgba(0,0,0,.20),
@@ -324,7 +324,7 @@ body[data-active-page="journal"] .legacy-content {
     .journal-empty {
         text-align: center;
         padding: 48px 24px;
-        border: 1px dashed #30343a;
+        border: 1px dashed var(--border);
         border-radius: 12px;
     }
 
@@ -335,7 +335,7 @@ body[data-active-page="journal"] .legacy-content {
     }
 
     .journal-empty p {
-        color: #92969e;
+        color: var(--text-muted);
         line-height: 1.6;
         margin-bottom: 24px;
     }
@@ -343,10 +343,10 @@ body[data-active-page="journal"] .legacy-content {
     .journal-dialog {
         width: min(440px, calc(100% - 32px));
         padding: 28px;
-        border: 1px solid #30343a;
+        border: 1px solid var(--border);
         border-radius: 14px;
-        background: #191c20;
-        color: #e8e5df;
+        background: var(--surface);
+        color: var(--text-primary);
         box-sizing: border-box;
     }
 
@@ -369,17 +369,17 @@ body[data-active-page="journal"] .legacy-content {
 
     .journal-form-field label {
         font-size: 13px;
-        color: #b0b3ba;
+        color: var(--text-secondary);
     }
 
     .journal-form-field input {
         width: 100%;
         box-sizing: border-box;
         padding: 12px;
-        border: 1px solid #30343a;
+        border: 1px solid var(--border);
         border-radius: 8px;
-        background: #101215;
-        color: #e8e5df;
+        background: var(--background);
+        color: var(--text-primary);
         font: inherit;
     }
 
@@ -392,14 +392,14 @@ body[data-active-page="journal"] .legacy-content {
 
     .journal-status {
         font-size: 13px;
-        color: #dc7777;
+        color: var(--danger);
     }
 
     .journal-detail {
         padding: 24px;
-        border: 1px solid #30343a;
+        border: 1px solid var(--border);
         border-radius: 12px;
-        background: #191c20;
+        background: var(--surface);
     }
 
     .journal-detail h2 {
@@ -410,7 +410,7 @@ body[data-active-page="journal"] .legacy-content {
 
     .journal-entry-row {
         padding: 16px 0;
-        border-bottom: 1px solid #30343a;
+        border-bottom: 1px solid var(--border);
         overflow-wrap: anywhere;
     }
 

@@ -79,8 +79,8 @@
 }
 
 .dashboard-details {
-    background: #191b1e;
-    border: 1px solid rgba(197,171,133,.13);
+    background: var(--surface);
+    border: 1px solid var(--border);
     border-radius: 14px;
     overflow: hidden;
     margin-bottom: 16px;
@@ -130,9 +130,9 @@
     height: 26px;
     margin: 0;
     padding: 0;
-    border: 1px solid #45484d;
+    border: 1px solid var(--border-strong);
     border-radius: 30px;
-    background: #34373b;
+    background: var(--surface-raised);
     cursor: pointer;
     transition: background 180ms ease;
 }
@@ -145,18 +145,18 @@
     width: 18px;
     height: 18px;
     border-radius: 50%;
-    background: #e8e5df;
+    background: var(--text-primary);
     transition: transform 180ms ease;
 }
 
 .consent-option input:checked {
-    background: #b49a74;
-    border-color: #b49a74;
+    background: var(--accent);
+    border-color: var(--accent);
 }
 
 .consent-option input:checked::before {
     transform: translateX(18px);
-    background: #17191b;
+    background: var(--accent-text);
 }
 
 .consent-option input:focus-visible {
@@ -174,7 +174,7 @@
 .dashboard-notice {
     padding: 14px 16px;
     margin-top: 14px;
-    background: rgba(197,171,133,.065);
+    background: var(--surface-raised);
     border-left: 2px solid var(--accent);
     border-radius: 5px;
     color: var(--text-secondary);

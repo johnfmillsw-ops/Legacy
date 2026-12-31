@@ -6,9 +6,9 @@
     max-height: 88dvh;
     padding: clamp(18px, 4vw, 32px);
     overflow-y: auto;
-    color: #e9e2d7;
-    background: #211f1c;
-    border: 1px solid rgba(197, 171, 133, .35);
+    color: var(--text-primary);
+    background: var(--surface);
+    border: 1px solid var(--border-hover);
     border-radius: 14px;
     box-shadow: 0 20px 70px rgba(0, 0, 0, .4);
 }
@@ -48,7 +48,7 @@
 }
 
 .memory-perspectives-dialog .perspective-eyebrow {
-    color: #c5ab85;
+    color: var(--accent);
     font-size: 10px;
     font-weight: 600;
     letter-spacing: 1.6px;
@@ -56,26 +56,26 @@
 
 .memory-perspectives-dialog .perspective-original {
     padding: 18px;
-    border: 1px solid rgba(197, 171, 133, .18);
-    background: rgba(197, 171, 133, .04);
+    border: 1px solid var(--border);
+    background: var(--surface);
     border-radius: 8px;
 }
 
 .memory-perspectives-dialog .perspective-meta {
-    color: #a9a39a;
+    color: var(--text-secondary);
     font-size: 12px;
     line-height: 1.6;
     overflow-wrap: anywhere;
 }
 
 .memory-perspectives-dialog .perspective-explanation {
-    color: #b8ae9f;
+    color: var(--text-secondary);
     font-size: 13px;
     line-height: 1.7;
 }
 
 .memory-perspectives-dialog .perspective-notice {
-    color: #c5ab85;
+    color: var(--accent);
     font-size: 13px;
     line-height: 1.6;
     margin: 16px 0;
@@ -97,20 +97,20 @@
 .memory-perspectives-dialog .perspective-card {
     min-width: 0;
     padding: 18px;
-    background: #2a2723;
-    border: 1px solid rgba(197, 171, 133, .14);
+    background: var(--surface-raised);
+    border: 1px solid var(--border);
     border-radius: 9px;
 }
 
 .memory-perspectives-dialog .perspective-author {
-    color: #e9e2d7;
+    color: var(--text-primary);
     font-weight: 600;
     font-size: 14px;
     overflow-wrap: anywhere;
 }
 
 .memory-perspectives-dialog .perspective-content {
-    color: #ded6ca;
+    color: var(--text-secondary);
     font-family: Georgia, serif;
     font-size: 16px;
     line-height: 1.8;
@@ -142,16 +142,16 @@
 }
 
 .memory-perspectives-dialog .perspective-primary {
-    background: #c5ab85;
-    border: 1px solid #c5ab85;
-    color: #211f1c;
+    background: var(--accent);
+    border: 1px solid var(--accent);
+    color: var(--accent-text);
     font-weight: 600;
 }
 
 .memory-perspectives-dialog .perspective-secondary {
     background: transparent;
-    border: 1px solid rgba(197, 171, 133, .35);
-    color: #c5ab85;
+    border: 1px solid var(--border-hover);
+    color: var(--accent);
 }
 
 .memory-perspectives-dialog button:disabled {
@@ -161,7 +161,7 @@
 
 .memory-perspectives-dialog button:focus-visible,
 .memory-perspectives-dialog textarea:focus-visible {
-    outline: 2px solid #c5ab85;
+    outline: 2px solid var(--accent);
     outline-offset: 3px;
 }
 
@@ -172,7 +172,7 @@
 
 #memoryPerspectiveForm {
     padding-top: 24px;
-    border-top: 1px solid rgba(197, 171, 133, .18);
+    border-top: 1px solid var(--border);
 }
 
 #memoryPerspectiveForm label {
@@ -186,9 +186,9 @@
     min-height: 140px;
     padding: 14px;
     resize: vertical;
-    color: #e9e2d7;
-    background: #191816;
-    border: 1px solid rgba(197, 171, 133, .25);
+    color: var(--text-primary);
+    background: var(--surface);
+    border: 1px solid var(--border-strong);
     border-radius: 8px;
     font: inherit;
     font-size: 15px;
@@ -241,8 +241,8 @@
     padding: 10px 16px;
     min-height: 40px;
     background: transparent;
-    color: #c5ab85;
-    border: 1px solid rgba(197, 171, 133, .4);
+    color: var(--accent);
+    border: 1px solid var(--border-hover);
     border-radius: 6px;
     font: inherit;
     font-size: 13px;
@@ -250,11 +250,11 @@
 }
 
 .memory-owner-perspective-button:hover {
-    background: rgba(197, 171, 133, .08);
+    background: var(--surface-raised);
 }
 
 .memory-owner-perspective-button:focus-visible {
-    outline: 2px solid #c5ab85;
+    outline: 2px solid var(--accent);
     outline-offset: 3px;
 }
 

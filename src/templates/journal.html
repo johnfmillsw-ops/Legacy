@@ -5,20 +5,20 @@
 {% block title %}Legacy — Journal{% endblock %}
 
 {% block head %}
-<link rel="stylesheet" href="{{ url_for('static', filename='recall.css') }}?v=journal-controls-1">
+<link rel="stylesheet" href="{{ url_for('static', filename='recall.css') }}?v=35fc05f6e813">
 <link rel="stylesheet"
-      href="{{ url_for('static', filename='organized_collections.css') }}?v=1">
+      href="{{ url_for('static', filename='organized_collections.css') }}?v=b625931e6685">
 
 <link rel="stylesheet"
-      href="{{ url_for('static', filename='journal_editor.css', v='2') }}">
+      href="{{ url_for('static', filename='journal_editor.css') }}?v=0ab2ac2cc220">
 <link rel="stylesheet"
-      href="{{ url_for('static', filename='journal_designer.css') }}?v=journal-artwork-v3">
+      href="{{ url_for('static', filename='journal_designer.css') }}?v=668063a98e39">
 
 
-<link rel="stylesheet" href="{{ url_for('static', filename='journal_editorial.css') }}?v=journal-dictation-v1">
-<link rel="stylesheet" href="{{ url_for('static', filename='journal_writing.css') }}?v=c212ee598725">
+<link rel="stylesheet" href="{{ url_for('static', filename='journal_editorial.css') }}?v=dee9d229fbd1">
+<link rel="stylesheet" href="{{ url_for('static', filename='journal_writing.css') }}?v=aeddea404dc3">
 {% if philosopher_journals_enabled %}
-<link rel="stylesheet" href="{{ url_for('static', filename='philosopher_journals.css', v='journal-blue-1') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='philosopher_journals.css') }}?v=9df093783bd4">
 {% endif %}
 {% endblock %}
 
@@ -34,13 +34,13 @@
     gap: 16px;
     padding-bottom: 18px;
     margin-bottom: 26px;
-    border-bottom: 1px solid rgba(197,171,133,.18);
+    border-bottom: 1px solid var(--border);
 }
 
 .journal-back-link {
     background: transparent;
     border: 0;
-    color: #c5ab85;
+    color: var(--accent);
     padding: 12px 0;
     font-size: 14px;
     font-weight: 500;
@@ -48,7 +48,7 @@
 }
 
 .journal-back-link:hover {
-    color: #e3cfb1;
+    color: var(--accent-hover);
 }
 
 #journalSwitcher {
@@ -56,9 +56,9 @@
     max-width: 55%;
     min-height: 44px;
     padding: 10px 14px;
-    background: #191c20;
-    color: #e8e5df;
-    border: 1px solid rgba(197,171,133,.25);
+    background: var(--surface);
+    color: var(--text-primary);
+    border: 1px solid var(--border-strong);
     border-radius: 10px;
     font-size: 14px;
     cursor: pointer;
@@ -71,7 +71,7 @@
 
 .journal-back-link:focus-visible,
 #journalSwitcher:focus-visible {
-    outline: 2px solid #c5ab85;
+    outline: 2px solid var(--accent);
     outline-offset: 4px;
 }
 
@@ -438,7 +438,7 @@
 {% block scripts %}
 
 <script defer
-        src="{{ url_for('static', filename='journal_sharing.js') }}?v=1">
+        src="{{ url_for('static', filename='journal_sharing.js') }}?v=e2571490e0cf">
 </script>
 
 

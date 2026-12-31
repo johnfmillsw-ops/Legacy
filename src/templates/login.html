@@ -7,12 +7,12 @@
     <meta name="viewport"
           content="width=device-width, initial-scale=1, viewport-fit=cover">
 
-    <meta name="theme-color" content="#101215">
+    <meta name="theme-color" content="#000000">
 
     <title>Legacy — Sign in</title>
 
     <link rel="stylesheet"
-          href="{{ url_for('static', filename='style.css') }}">
+          href="{{ url_for('static', filename='style.css') }}?v=52b084c84938">
 
     <style>
 
@@ -32,17 +32,7 @@
             flex-direction: column;
             justify-content: space-between;
             padding: 64px;
-            background:
-                radial-gradient(
-                    ellipse at 80% 20%,
-                    #40372b 0%,
-                    transparent 55%
-                ),
-                linear-gradient(
-                    145deg,
-                    #222321,
-                    #151719 70%
-                );
+            background: var(--surface);
             border-right: 1px solid var(--border);
         }
 

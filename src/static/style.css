@@ -4,24 +4,28 @@
 
 :root {
     color-scheme: dark;
+    accent-color: var(--accent);
 
-    /* Colors */
-    --background: #101215;
-    --surface: #191c20;
-    --surface-raised: #22262b;
-    --border: #30343a;
+    /* Shared interface palette */
+    --background: #000;
+    --surface: #080808;
+    --surface-raised: #161616;
+    --border: #292929;
+    --border-strong: #393939;
+    --border-hover: #505050;
 
-    --text-primary: #e8e5df;
-    --text-secondary: #b0b3ba;
-    --text-muted: #92969e;
+    --text-primary: #fff;
+    --text-secondary: #bcbcbc;
+    --text-muted: #999;
 
-    --accent: #c5ab85;
-    --accent-hover: #d8c19f;
-    --accent-text: #101215;
+    --accent: var(--text-primary);
+    --accent-hover: #e2e2e2;
+    --accent-text: var(--background);
 
+    /* Status and destructive actions */
     --success: #91b49d;
-    --warning: #d5ad70;
-    --danger: #dc7777;
+    --warning: var(--text-primary);
+    --danger: #efa6a6;
 
     /* Typography */
     --font-body: -apple-system, BlinkMacSystemFont,
@@ -29,9 +33,9 @@
     --font-heading: Georgia, "Times New Roman", serif;
 
     /* Layout */
-    --sidebar-width: 232px;
+    --sidebar-width: 252px;
     --mobile-nav-height: 72px;
-    --content-width: 1280px;
+    --content-width: 1180px;
 
     /* Spacing */
     --space-xs: 4px;
@@ -44,7 +48,7 @@
     --radius-md: 12px;
     --radius-lg: 18px;
 
-    --transition: 160ms ease;
+    --transition: 200ms cubic-bezier(.2,.7,.2,1);
 }
 
 /* Foundation */
@@ -72,7 +76,7 @@ body.legacy-app {
     -webkit-font-smoothing: antialiased;
 }
 
-.legacy-app a {
+:where(.legacy-app) a {
     color: var(--accent);
     text-decoration: none;
 }
@@ -211,7 +215,7 @@ body.legacy-app {
     border: 1px solid var(--border);
     border-radius: var(--radius-sm);
     background: var(--surface-raised);
-    color: var(--text-primary) !important;
+    color: var(--text-primary);
     font-weight: 500;
     cursor: pointer;
     transition: background var(--transition);
@@ -220,7 +224,7 @@ body.legacy-app {
 .legacy-button-primary {
     background: var(--accent);
     border-color: var(--accent);
-    color: var(--accent-text) !important;
+    color: var(--accent-text);
 }
 
 .legacy-button-primary:hover {
@@ -257,10 +261,6 @@ body.legacy-app {
 .legacy-field textarea {
     min-height: 140px;
     resize: vertical;
-}
-
-.legacy-app input[type="checkbox"] {
-    accent-color: var(--accent);
 }
 
 .legacy-app input[type="file"] {

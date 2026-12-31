@@ -27,19 +27,19 @@
     flex: 0 1 auto;
     min-height: 40px;
     padding: 10px 15px;
-    border: 1px solid rgba(194, 161, 103, .2);
+    border: 1px solid var(--border);
     border-radius: 8px;
     background: transparent;
-    color: #bcb4a6;
+    color: var(--text-secondary);
     font: inherit;
     font-size: 13px;
     cursor: pointer;
 }
 
 .friends-tags-tabs button[aria-pressed="true"] {
-    border-color: rgba(194, 161, 103, .65);
-    background: rgba(194, 161, 103, .1);
-    color: #e3c794;
+    border-color: var(--accent);
+    background: var(--surface-raised);
+    color: var(--accent);
 }
 
 .friends-tags-list {
@@ -55,9 +55,9 @@
     gap: 18px;
     min-width: 0;
     padding: 18px;
-    border: 1px solid rgba(194, 161, 103, .16);
+    border: 1px solid var(--border);
     border-radius: 12px;
-    background: rgba(194, 161, 103, .025);
+    background: var(--surface);
 }
 
 .friends-tag-details {
@@ -68,7 +68,7 @@
 }
 
 .friends-tag-type {
-    color: #b59a6b;
+    color: var(--accent);
     font-size: 11px;
     text-transform: uppercase;
     letter-spacing: .08em;
@@ -76,30 +76,30 @@
 
 .friends-tag-title {
     margin: 0;
-    color: #eee9df;
+    color: var(--text-primary);
     font-size: 16px;
     font-weight: 500;
     overflow-wrap: anywhere;
 }
 
 .friends-tag-person {
-    color: #c0b7a7;
+    color: var(--text-secondary);
     font-size: 13px;
     overflow-wrap: anywhere;
 }
 
 .friends-tag-date {
-    color: #918b81;
+    color: var(--text-muted);
     font-size: 12px;
 }
 
 .friends-tag-status {
-    color: #c2a167;
+    color: var(--accent);
     font-size: 12px;
 }
 
 .friends-tag-status[data-status="accepted"] {
-    color: #8ab49a;
+    color: var(--success);
 }
 
 .friends-tag-actions {
@@ -124,7 +124,7 @@
 .friends-tags-empty {
     padding: 24px 12px;
     text-align: center;
-    color: #a59e92;
+    color: var(--text-secondary);
     font-size: 14px;
 }
 
@@ -132,15 +132,15 @@
     padding: 12px;
     margin: 0 0 14px;
     border-radius: 8px;
-    background: rgba(194, 161, 103, .08);
-    color: #d4bc92;
+    background: var(--surface-raised);
+    color: var(--accent);
     font-size: 13px;
     line-height: 1.5;
 }
 
 .friends-tags-notice[data-error="true"] {
     background: rgba(190, 90, 90, .09);
-    color: #e4a0a0;
+    color: var(--danger);
 }
 
 #friendsTagsMore {
@@ -153,7 +153,7 @@
 }
 
 .friends-tags-panel button:focus-visible {
-    outline: 2px solid #c2a167;
+    outline: 2px solid var(--accent);
     outline-offset: 3px;
 }
 
@@ -186,7 +186,7 @@
     max-width: 100%;
     overflow: hidden;
     border-radius: 8px;
-    background: rgba(197, 171, 133, 0.06);
+    background: var(--surface-raised);
 }
 
 .friends-tag-photo {

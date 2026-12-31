@@ -3,7 +3,7 @@
 #sharedMemoryWorld {
     margin-top: 32px;
     padding-bottom: 32px;
-    color: #e9e2d7;
+    color: var(--text-primary);
 }
 
 #sharedMemoryWorld [hidden] {
@@ -22,12 +22,12 @@
 }
 
 #sharedMemoryWorld .shared-memory-heading p {
-    color: #a9a39a;
+    color: var(--text-secondary);
     line-height: 1.6;
 }
 
 #sharedMemoryStatus {
-    color: #b8ae9f;
+    color: var(--text-secondary);
     font-size: 14px;
     margin-bottom: 16px;
 }
@@ -49,15 +49,15 @@
     align-items: flex-start;
     gap: 12px;
     padding: 22px;
-    background: #24221f;
-    border: 1px solid rgba(197, 171, 133, .19);
+    background: var(--surface);
+    border: 1px solid var(--border);
     border-radius: 10px;
     min-width: 0;
     overflow-wrap: anywhere;
 }
 
 #sharedMemoryWorld .shared-memory-card:hover {
-    border-color: rgba(197, 171, 133, .48);
+    border-color: var(--border-hover);
 }
 
 #sharedMemoryWorld .shared-memory-card h3 {
@@ -69,7 +69,7 @@
 }
 
 #sharedMemoryWorld .shared-memory-label {
-    color: #c5ab85;
+    color: var(--accent);
     font-size: 10px;
     font-weight: 600;
     letter-spacing: 1.5px;
@@ -77,14 +77,14 @@
 }
 
 #sharedMemoryWorld .shared-memory-meta {
-    color: #a9a39a;
+    color: var(--text-secondary);
     font-size: 12px;
     line-height: 1.6;
     margin: 0;
 }
 
 #sharedMemoryWorld .shared-memory-preview {
-    color: #cec6ba;
+    color: var(--text-secondary);
     font-size: 14px;
     line-height: 1.7;
     margin: 0;
@@ -94,9 +94,9 @@
 #sharedMemoryWorld .shared-memory-action {
     appearance: none;
     background: transparent;
-    border: 1px solid rgba(197, 171, 133, .4);
+    border: 1px solid var(--border-hover);
     border-radius: 6px;
-    color: #c5ab85;
+    color: var(--accent);
     padding: 10px 16px;
     font: inherit;
     font-size: 13px;
@@ -104,11 +104,11 @@
 }
 
 #sharedMemoryWorld .shared-memory-action:hover {
-    background: rgba(197, 171, 133, .08);
+    background: var(--surface-raised);
 }
 
 #sharedMemoryWorld .shared-memory-action:focus-visible {
-    outline: 2px solid #c5ab85;
+    outline: 2px solid var(--accent);
     outline-offset: 3px;
 }
 
@@ -135,8 +135,8 @@
 #sharedMemoryWorld .shared-memory-record {
     margin-top: 20px;
     padding: clamp(20px, 5vw, 48px);
-    background: #24221f;
-    border: 1px solid rgba(197, 171, 133, .22);
+    background: var(--surface);
+    border: 1px solid var(--border-strong);
     border-radius: 10px;
     overflow-wrap: anywhere;
 }
@@ -152,8 +152,8 @@
 #sharedMemoryWorld .shared-memory-content {
     margin-top: 28px;
     padding-top: 24px;
-    border-top: 1px solid rgba(197, 171, 133, .18);
-    color: #e9e2d7;
+    border-top: 1px solid var(--border);
+    color: var(--text-primary);
     font-family: Georgia, serif;
     font-size: 17px;
     line-height: 1.9;
@@ -186,11 +186,11 @@
     gap: 12px;
     margin-top: 32px;
     padding-top: 24px;
-    border-top: 1px solid rgba(197, 171, 133, .18);
+    border-top: 1px solid var(--border);
 }
 
 #sharedMemoryWorld .shared-memory-perspective-actions p {
-    color: #b8ae9f;
+    color: var(--text-secondary);
     font-size: 14px;
     line-height: 1.7;
     margin: 0;

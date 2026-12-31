@@ -120,7 +120,7 @@
             const label = svgElement("text", {
                 x: CX + 7,
                 y: CY - RADIUS * level / 100 + 12,
-                fill: "#777d85",
+                fill: "var(--text-muted)",
                 "font-size": 9
             });
 
@@ -180,7 +180,7 @@
                     y1: a.y,
                     x2: b.x,
                     y2: b.y,
-                    stroke: "#c5ab85",
+                    stroke: "var(--accent)",
                     "stroke-width": 1.8
                 }));
             });

@@ -1,12 +1,7 @@
 .archive-world {
-    --archive-gold: #bda27a;
-    --archive-cream: #eee4d3;
-    --archive-muted: #b5aa99;
-    --archive-border: rgba(189,162,122,.24);
-
-    color: var(--archive-cream);
-    background: #171612;
-    border: 1px solid var(--archive-border);
+    color: var(--text-primary);
+    background: var(--background);
+    border: 1px solid var(--border);
     border-radius: 18px;
     padding: clamp(20px,4vw,56px);
 }
@@ -24,35 +19,30 @@
 .archive-world h3 {
     font-family: Georgia,"Times New Roman",serif;
     font-weight: 400;
-    color: var(--archive-cream);
+    color: var(--text-primary);
 }
 
 .archive-world p {
-    color: var(--archive-muted);
+    color: var(--text-secondary);
     line-height: 1.75;
 }
 
 .archive-entrance {
     text-align: center;
     padding: 75px 20px 80px;
-    background:
-        radial-gradient(
-            ellipse at 50% 0%,
-            rgba(168,129,75,.20),
-            transparent 72%
-        );
-    border: 1px solid var(--archive-border);
+    background: var(--surface);
+    border: 1px solid var(--border);
 }
 
 .archive-ornament {
-    color: var(--archive-gold);
+    color: var(--accent);
     font-size: 32px;
     margin-bottom: 26px;
 }
 
 .archive-eyebrow {
     display: block;
-    color: var(--archive-gold);
+    color: var(--accent);
     font-size: 10px;
     font-weight: 600;
     letter-spacing: .24em;
@@ -67,7 +57,7 @@
 .archive-rule {
     width: 76px;
     height: 1px;
-    background: var(--archive-gold);
+    background: var(--accent);
     margin: 26px auto;
 }
 
@@ -81,7 +71,7 @@
     margin-top: 30px;
     font-size: 12px;
     letter-spacing: .12em;
-    color: var(--archive-gold);
+    color: var(--accent);
 }
 
 .archive-introduction {
@@ -106,11 +96,9 @@
     flex-direction: column;
     min-height: 270px;
     padding: 30px;
-    border: 1px solid var(--archive-border);
-    background:
-        linear-gradient(145deg,#30291f,#1c1a16 85%);
+    border: 1px solid var(--border);
     text-decoration: none !important;
-    color: var(--archive-cream);
+    color: var(--text-primary);
     transition:
         transform .25s ease,
         border-color .25s ease,
@@ -119,13 +107,10 @@
 
 .archive-room:hover {
     transform: translateY(-3px);
-    border-color: var(--archive-gold);
-    background:
-        linear-gradient(145deg,#403426,#211e18);
 }
 
 .archive-world :focus-visible {
-    outline: 2px solid var(--archive-gold);
+    outline: 2px solid var(--accent);
     outline-offset: 4px;
 }
 
@@ -133,14 +118,14 @@
     position: absolute;
     right: 25px;
     top: 24px;
-    color: var(--archive-gold);
+    color: var(--accent);
     font-size: 12px;
     letter-spacing: .15em;
 }
 
 .archive-room-icon {
     font-size: 38px;
-    color: var(--archive-gold);
+    color: var(--accent);
 }
 
 .archive-room h3 {
@@ -153,7 +138,7 @@
 }
 
 .archive-room-link {
-    color: var(--archive-gold);
+    color: var(--accent);
     font-size: 13px;
     margin-top: auto;
 }
@@ -166,13 +151,13 @@
 .archive-section {
     padding: 46px 0;
     margin-top: 30px;
-    border-top: 1px solid var(--archive-border);
+    border-top: 1px solid var(--border);
     scroll-margin-top: 30px;
 }
 
 .archive-note {
     font-size: 13px;
-    color: var(--archive-muted);
+    color: var(--text-secondary);
 }
 
 .archive-tools,
@@ -185,9 +170,9 @@
 
 .archive-tool,
 .archive-record {
-    background: #211e18;
+    background: var(--surface);
     padding: 25px;
-    border: 1px solid var(--archive-border);
+    border: 1px solid var(--border);
     min-width: 0;
     overflow-wrap: anywhere;
 }
@@ -217,24 +202,24 @@
     width: 100%;
     max-width: 100%;
     margin-bottom: 15px;
-    color: var(--archive-muted);
+    color: var(--text-secondary);
 }
 
 .archive-action {
     display: inline-block;
     padding: 11px 18px;
     background: transparent;
-    border: 1px solid var(--archive-gold);
+    border: 1px solid var(--accent);
     border-radius: 3px;
-    color: var(--archive-gold);
+    color: var(--accent);
     text-decoration: none;
     cursor: pointer;
     font-size: 13px;
 }
 
 .archive-action:hover {
-    background: var(--archive-gold);
-    color: #171612;
+    background: var(--accent);
+    color: var(--accent-text);
 }
 
 .archive-toolbar {
@@ -246,9 +231,9 @@
 
 .archive-toolbar input,
 .archive-toolbar select {
-    background: #211e18;
-    color: var(--archive-cream);
-    border: 1px solid var(--archive-border);
+    background: var(--surface);
+    color: var(--text-primary);
+    border: 1px solid var(--border);
     padding: 12px;
     border-radius: 3px;
     min-width: 0;
@@ -261,18 +246,18 @@
 .archive-empty {
     text-align: center;
     padding: 45px 20px;
-    border: 1px dashed var(--archive-border);
+    border: 1px dashed var(--border);
     margin-top: 25px;
 }
 
 .archive-empty small {
-    color: var(--archive-muted);
+    color: var(--text-secondary);
 }
 
 .archive-timeline {
     margin: 30px 0;
     padding-left: 25px;
-    border-left: 1px solid var(--archive-gold);
+    border-left: 1px solid var(--accent);
 }
 
 .archive-timeline-item {
@@ -288,7 +273,7 @@
     width: 9px;
     height: 9px;
     border-radius: 50%;
-    background: var(--archive-gold);
+    background: var(--accent);
 }
 
 .archive-timeline-item h3 {
@@ -299,9 +284,9 @@
     width: min(850px,92vw);
     max-height: 85vh;
     overflow-y: auto;
-    background: #211e18;
-    color: var(--archive-cream);
-    border: 1px solid var(--archive-gold);
+    background: var(--surface);
+    color: var(--text-primary);
+    border: 1px solid var(--accent);
     border-radius: 8px;
     padding: clamp(20px,4vw,40px);
 }
@@ -334,17 +319,17 @@
     font-size: 17px;
     line-height: 1.9;
     padding: 25px 0;
-    border-top: 1px solid var(--archive-border);
+    border-top: 1px solid var(--border);
 }
 
 .archive-footer {
     text-align: center;
     padding: 45px 0 20px;
-    border-top: 1px solid var(--archive-border);
+    border-top: 1px solid var(--border);
 }
 
 .archive-footer span {
-    color: var(--archive-gold);
+    color: var(--accent);
     font-size: 25px;
 }
 
@@ -355,7 +340,7 @@
 }
 
 .archive-footer small {
-    color: var(--archive-gold);
+    color: var(--accent);
     font-size: 9px;
     letter-spacing: .2em;
 }
@@ -399,7 +384,7 @@
 }
 
 .archive-related {
-    border-top: 1px solid var(--archive-border);
+    border-top: 1px solid var(--border);
     padding-top: 24px;
 }
 
@@ -413,10 +398,10 @@
 }
 
 .archive-source-excerpt {
-    border-left: 2px solid var(--archive-gold);
+    border-left: 2px solid var(--accent);
     margin: 20px 0;
     padding: 15px 22px;
-    color: var(--archive-muted);
+    color: var(--text-secondary);
     font-family: Georgia, serif;
     line-height: 1.8;
     white-space: pre-wrap;

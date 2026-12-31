@@ -105,7 +105,7 @@
         row.style.alignItems = "center";
         row.style.gap = "10px";
         row.style.padding = "12px 0";
-        row.style.borderBottom = "1px solid #30343a";
+        row.style.borderBottom = "1px solid var(--border)";
 
         const checkbox = element("input");
 
@@ -139,7 +139,7 @@
         row.style.justifyContent = "space-between";
         row.style.gap = "12px";
         row.style.padding = "12px 0";
-        row.style.borderBottom = "1px solid #30343a";
+        row.style.borderBottom = "1px solid var(--border)";
 
         const name = element(
             "span",

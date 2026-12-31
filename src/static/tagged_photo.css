@@ -3,13 +3,13 @@
     margin: 0 auto;
     padding: 32px 24px 72px;
     box-sizing: border-box;
-    color: #e8dfd0;
+    color: var(--text-primary);
 }
 
 .tagged-photo-back {
     display: inline-block;
     margin-bottom: 32px;
-    color: #c4a477;
+    color: var(--accent);
     text-decoration: none;
     font-size: 0.9rem;
 }
@@ -24,7 +24,7 @@
 
 .tagged-photo-eyebrow {
     display: block;
-    color: #b99a6b;
+    color: var(--accent);
     font-size: 0.72rem;
     font-weight: 600;
     letter-spacing: 0.18em;
@@ -41,12 +41,12 @@
 }
 
 .tagged-photo-attribution {
-    color: #c4a477;
+    color: var(--accent);
     margin: 0 0 12px;
 }
 
 .tagged-photo-context {
-    color: #a69e92;
+    color: var(--text-secondary);
     line-height: 1.7;
     margin: 0;
 }
@@ -57,8 +57,8 @@
     justify-content: center;
     margin: 0 0 32px;
     padding: 16px;
-    background: #141310;
-    border: 1px solid rgba(185, 154, 107, 0.22);
+    background: var(--background);
+    border: 1px solid var(--border-strong);
     border-radius: 8px;
 }
 
@@ -73,9 +73,9 @@
 
 .tagged-photo-details {
     padding: 26px;
-    border: 1px solid rgba(185, 154, 107, 0.2);
+    border: 1px solid var(--border);
     border-radius: 8px;
-    background: rgba(185, 154, 107, 0.035);
+    background: var(--surface);
 }
 
 .tagged-photo-metadata {
@@ -86,7 +86,7 @@
 }
 
 .tagged-photo-metadata dt {
-    color: #a69e92;
+    color: var(--text-secondary);
     font-size: 0.78rem;
     margin-bottom: 7px;
 }
@@ -98,7 +98,7 @@
 }
 
 .tagged-photo-story {
-    border-top: 1px solid rgba(185, 154, 107, 0.2);
+    border-top: 1px solid var(--border);
     padding-top: 24px;
     margin-top: 24px;
 }
@@ -116,14 +116,14 @@
 }
 
 .tagged-photo-note {
-    color: #a69e92;
+    color: var(--text-secondary);
     font-size: 0.85rem;
     line-height: 1.7;
     margin: 28px 0 0;
 }
 
 .tagged-photo-back:focus-visible {
-    outline: 2px solid #c4a477;
+    outline: 2px solid var(--accent);
     outline-offset: 5px;
 }
 

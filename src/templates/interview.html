@@ -3,12 +3,14 @@
 <html>
   <head>
     <meta charset="utf-8" />
+    <meta name="theme-color" content="#000000">
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}?v=52b084c84938">
     <title>Legacy - Interview</title>
     <style>
       body {
         font-family: Arial, sans-serif;
-        background: #0f172a;
-        color: #e2e8f0;
+        background: var(--background);
+        color: var(--text-primary);
         line-height: 1.55;
         margin: 0;
         padding: 0;
@@ -23,7 +25,7 @@
         justify-content: space-between;
         align-items: center;
         gap: 16px;
-        border-bottom: 1px solid #334155;
+        border-bottom: 1px solid var(--border);
         padding-bottom: 16px;
         margin-bottom: 24px;
       }
@@ -31,20 +33,20 @@
         font-size: 24px;
         font-weight: 700;
         margin: 0;
-        color: white;
+        color: var(--text-primary);
       }
       .header a {
-        color: #60a5fa;
+        color: var(--accent);
         text-decoration: none;
         font-weight: 500;
       }
       .header a:hover {
-        color: #93c5fd;
+        color: var(--accent-hover);
         text-decoration: underline;
       }
       .card {
-        background: #1e293b;
-        border: 1px solid #334155;
+        background: var(--surface);
+        border: 1px solid var(--border);
         border-radius: 12px;
         padding: 24px;
         box-shadow: none;
@@ -52,10 +54,10 @@
       h3 {
         font-size: 20px;
         margin: 0 0 20px;
-        color: white;
+        color: var(--text-primary);
       }
       .progress {
-        color: #94a3b8;
+        color: var(--text-secondary);
         font-size: 15px;
         margin-bottom: 8px;
       }
@@ -63,10 +65,10 @@
         width: 100%;
         min-height: 160px;
         padding: 12px;
-        border: 1px solid #475569;
+        border: 1px solid var(--border-strong);
         border-radius: 8px;
-        background: #0f172a;
-        color: #ffffff;
+        background: var(--background);
+        color: var(--text-primary);
         font-family: inherit;
         font-size: 16px;
         resize: vertical;
@@ -75,10 +77,10 @@
       input[type="text"] {
         width: 100%;
         padding: 10px;
-        border: 1px solid #475569;
+        border: 1px solid var(--border-strong);
         border-radius: 8px;
-        background: #0f172a;
-        color: #ffffff;
+        background: var(--background);
+        color: var(--text-primary);
         font-family: inherit;
         font-size: 15px;
         margin-top: 12px;
@@ -86,13 +88,13 @@
       }
       textarea::placeholder,
       input[type="text"]::placeholder {
-        color: #94a3b8;
+        color: var(--text-secondary);
       }
       textarea:focus-visible,
       input[type="text"]:focus-visible,
       button:focus-visible,
       a:focus-visible {
-        outline: 2px solid #93c5fd;
+        outline: 2px solid var(--accent-hover);
         outline-offset: 2px;
       }
       .actions {
@@ -102,9 +104,9 @@
       }
       button {
         padding: 10px 20px;
-        background: #2563eb;
-        color: white;
-        border: 1px solid #2563eb;
+        background: var(--accent);
+        color: var(--accent-text);
+        border: 1px solid var(--accent);
         border-radius: 8px;
         font-family: inherit;
         font-weight: 500;
@@ -112,20 +114,20 @@
         transition: background 0.15s;
       }
       button:hover {
-        background: #1d4ed8;
+        background: var(--accent-hover);
       }
       a.skip {
         padding: 10px 20px;
-        background: #334155;
-        color: #e2e8f0;
-        border: 1px solid #475569;
+        background: var(--surface-raised);
+        color: var(--text-primary);
+        border: 1px solid var(--border-strong);
         border-radius: 8px;
         text-decoration: none;
         transition: background 0.15s;
       }
       a.skip:hover {
-        background: #475569;
-        color: white;
+        background: var(--border);
+        color: var(--text-primary);
       }
       @media (max-width: 600px) {
         .header {
@@ -150,7 +152,7 @@
       <div class="header">
         <div>
           <h1>Legacy</h1>
-          <div style="color:#94a3b8;">Subject: <b>{{ subject }}</b></div>
+          <div style="color:var(--text-secondary);">Subject: <b>{{ subject }}</b></div>
         </div>
         <a href="{{ url_for('dashboard') }}">Dashboard</a>
       </div>

@@ -1,5 +1,5 @@
 .archive-relationships {
-    border-top: 1px solid var(--archive-border);
+    border-top: 1px solid var(--border);
     margin-top: 40px;
     padding-top: 30px;
 }
@@ -11,7 +11,7 @@
 
 .archive-relationship {
     padding: 25px 0;
-    border-bottom: 1px solid var(--archive-border);
+    border-bottom: 1px solid var(--border);
 }
 
 .archive-relationship h3 {
@@ -31,7 +31,7 @@
 }
 
 .archive-match-reasons summary {
-    color: var(--archive-gold);
+    color: var(--accent);
     font-size: 13px;
     cursor: pointer;
 }

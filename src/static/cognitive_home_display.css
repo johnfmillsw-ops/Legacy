@@ -62,7 +62,7 @@
     width: 19px;
     height: 19px;
     border-radius: 50%;
-    background: #e8e5df;
+    background: var(--text-primary);
     transition: transform 180ms ease;
 }
 
@@ -73,6 +73,7 @@
 
 .iq-home-switch:checked::before {
     transform: translateX(19px);
+    background: var(--accent-text);
 }
 
 .iq-home-switch:focus-visible {
@@ -96,7 +97,7 @@
 }
 
 .iq-home-display-status[data-error="true"] {
-    color: #dc7777;
+    color: var(--danger);
 }
 
 @media (prefers-reduced-motion: reduce) {

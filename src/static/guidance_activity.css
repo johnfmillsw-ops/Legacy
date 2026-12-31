@@ -10,8 +10,8 @@
     z-index: 1000;
     width: min(320px, calc(100vw - 32px));
     padding: 14px 18px;
-    background: #202328;
-    color: #f3f0e9;
+    background: var(--surface);
+    color: var(--text-primary);
     border: 1px solid rgba(255,255,255,.13);
     border-radius: 12px;
     box-shadow: 0 8px 30px rgba(0,0,0,.20);
@@ -29,7 +29,7 @@
     height: 15px;
     flex-shrink: 0;
     border: 2px solid rgba(255,255,255,.18);
-    border-top-color: var(--accent, #c7ae82);
+    border-top-color: var(--accent);
     border-radius: 50%;
     animation: guidance-activity-spin 1s linear infinite;
 }
@@ -59,8 +59,8 @@
     padding: 0 !important;
     border: 1px solid rgba(255,255,255,.28) !important;
     border-radius: 50% !important;
-    background: #343943 !important;
-    color: #fff !important;
+    background: var(--surface-raised);
+    color: var(--text-primary);
     font: 26px/1 Arial, sans-serif !important;
     text-align: center !important;
     cursor: pointer;
@@ -68,11 +68,11 @@
 
 .guidance-activity-dismiss:hover,
 .guidance-activity-dismiss:focus-visible {
-    background: rgba(255,255,255,.10);
+    background: var(--border);
 }
 
 .guidance-activity-result a {
-    color: var(--accent, #c7ae82);
+    color: var(--accent);
     text-decoration: none;
 }
 

@@ -79,12 +79,12 @@ document.addEventListener("DOMContentLoaded", () => {
     const pageSize = 10;
 
     const colors = [
-        "#514337",
-        "#51403b",
-        "#3d493d",
-        "#35434d",
-        "#504838",
-        "#453b4b"
+        "var(--border-strong)",
+        "var(--surface-raised)",
+        "var(--border-hover)",
+        "var(--surface)",
+        "var(--border)",
+        "var(--background)"
     ];
 
     function label(value) {

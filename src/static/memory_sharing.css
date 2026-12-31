@@ -3,10 +3,10 @@
     max-height: 85dvh;
     overflow-y: auto;
     padding: 24px;
-    border: 1px solid rgba(197, 171, 133, .24);
+    border: 1px solid var(--border-strong);
     border-radius: 18px;
-    background: #191c20;
-    color: #eeeae3;
+    background: var(--surface);
+    color: var(--text-primary);
     box-shadow: 0 24px 80px rgba(0, 0, 0, .5);
 }
 
@@ -26,7 +26,7 @@
 }
 
 .memory-share-eyebrow {
-    color: #c5ab85;
+    color: var(--accent);
     font-size: 10px;
     letter-spacing: .16em;
     font-weight: 600;
@@ -41,20 +41,20 @@
 .memory-share-close {
     border: 0;
     background: transparent;
-    color: #b9b5af;
+    color: var(--text-secondary);
     font-size: 26px;
     cursor: pointer;
 }
 
 .memory-share-title {
-    color: #e2c79f;
+    color: var(--accent);
     font-size: 16px;
     font-weight: 600;
     overflow-wrap: anywhere;
 }
 
 .memory-share-description {
-    color: #aaa8a3;
+    color: var(--text-secondary);
     font-size: 13px;
     line-height: 1.6;
     margin: 10px 0 18px;
@@ -93,7 +93,7 @@
 }
 
 .memory-share-person input {
-    accent-color: #c5ab85;
+    accent-color: var(--accent);
     flex-shrink: 0;
 }
 
@@ -108,17 +108,17 @@
 .memory-share-primary {
     width: 100%;
     margin-top: 14px;
-    border: 1px solid #c5ab85;
-    background: #c5ab85;
-    color: #191c20;
+    border: 1px solid var(--accent);
+    background: var(--accent);
+    color: var(--accent-text);
     font-weight: 600;
 }
 
 .memory-share-secondary {
     margin-top: 8px;
-    border: 1px solid rgba(197, 171, 133, .24);
+    border: 1px solid var(--border-strong);
     background: transparent;
-    color: #c5ab85;
+    color: var(--accent);
 }
 
 .memory-share-person .memory-share-secondary {
@@ -132,23 +132,23 @@
 }
 
 .memory-share-notice {
-    color: #c5ab85;
+    color: var(--accent);
     font-size: 13px;
     line-height: 1.5;
 }
 
 .memory-share-notice[data-error="true"] {
-    color: #efa6a6;
+    color: var(--danger);
 }
 
 .memory-share-empty {
-    color: #aaa8a3;
+    color: var(--text-secondary);
     font-size: 13px;
     padding: 10px 0;
 }
 
 .memory-share-dialog :focus-visible {
-    outline: 2px solid #c5ab85;
+    outline: 2px solid var(--accent);
     outline-offset: 3px;
 }
 

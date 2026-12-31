@@ -9,15 +9,9 @@
     display: flex;
     align-items: center;
     padding: clamp(26px, 5vw, 48px);
-    border: 1px solid rgba(197,171,133,.16);
+    border: 1px solid var(--border);
     border-radius: 20px;
-    background:
-        radial-gradient(
-            ellipse at 85% 45%,
-            #393329,
-            transparent 60%
-        ),
-        #181a1d;
+    background: var(--surface);
 }
 
 .identity-hero-art {
@@ -27,7 +21,7 @@
     width: 340px;
     height: 340px;
     transform: translateY(-50%);
-    color: #c5ab85;
+    color: var(--accent);
     opacity: .48;
     z-index: -1;
     pointer-events: none;
@@ -107,8 +101,8 @@
 }
 
 .personality-workspace .psych-progress {
-    background: #181a1d;
-    border: 1px solid rgba(197,171,133,.12);
+    background: var(--surface);
+    border: 1px solid var(--border);
     border-radius: 15px;
     padding: 25px;
     margin-bottom: 36px;
@@ -125,15 +119,11 @@
 
 .personality-workspace .psych-track {
     height: 4px;
-    background: #303236;
+    background: var(--border);
 }
 
 .personality-workspace .psych-fill {
-    background: linear-gradient(
-        90deg,
-        #897052,
-        #d8c19f
-    );
+    background: var(--accent);
 }
 
 /* Core personality — unified analytical surface */
@@ -155,7 +145,7 @@
 .personality-workspace .psych-core-status {
     font-size: 10px;
     white-space: normal;
-    border-color: rgba(197,171,133,.16);
+    border-color: var(--border);
 }
 
 .personality-workspace .psych-core-grid {
@@ -165,7 +155,7 @@
     padding: 8px 24px;
     border: 1px solid var(--border);
     border-radius: 17px;
-    background: #181a1d;
+    background: var(--surface);
 }
 
 .personality-workspace .psych-core-card {
@@ -200,15 +190,11 @@
 .personality-workspace .psych-core-track {
     height: 5px;
     margin: 20px 0 12px;
-    background: #303236;
+    background: var(--border);
 }
 
 .personality-workspace .psych-core-fill {
-    background: linear-gradient(
-        90deg,
-        #8e7658,
-        #d8c19f
-    );
+    background: var(--accent);
 }
 
 .personality-workspace .psych-core-source {
@@ -246,7 +232,7 @@
 }
 
 .personality-workspace .psych-group {
-    background: #181a1d;
+    background: var(--surface);
     border: 1px solid var(--border);
     border-radius: 13px;
     margin-bottom: 10px;
@@ -292,7 +278,7 @@
     width: 10px;
     height: 10px;
     top: -3px;
-    box-shadow: 0 0 0 3px rgba(197,171,133,.10);
+    box-shadow: 0 0 0 3px rgba(255,255,255,.10);
 }
 
 .personality-workspace .psych-detail {
@@ -316,7 +302,7 @@
 .personality-workspace .psych-formulation {
     padding: 26px;
     border-radius: 14px;
-    background: #181a1d;
+    background: var(--surface);
     border-color: var(--border);
 }
 
@@ -352,7 +338,7 @@
     padding: 27px;
     border-radius: 15px;
     border: 1px solid var(--border);
-    background: #181a1d;
+    background: var(--surface);
 }
 
 .identity-assessment-icon {
@@ -362,7 +348,7 @@
     height: 44px;
     border-radius: 11px;
     color: var(--accent);
-    background: rgba(197,171,133,.08);
+    background: var(--surface-raised);
     margin-bottom: 20px;
 }
 
@@ -497,8 +483,8 @@
 .identity-hero-actions .legacy-button:not(
     .legacy-button-primary
 ) {
-    background: rgba(197,171,133,.045);
-    border-color: rgba(197,171,133,.30);
+    background: var(--surface);
+    border-color: var(--border-hover);
     color: var(--accent);
 }
 

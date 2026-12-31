@@ -2,10 +2,10 @@
     width: min(560px, calc(100vw - 32px));
     max-height: min(85vh, 850px);
     padding: 0;
-    border: 1px solid rgba(194, 161, 103, .28);
+    border: 1px solid var(--border-hover);
     border-radius: 18px;
-    background: #151515;
-    color: #eee9df;
+    background: var(--surface);
+    color: var(--text-primary);
     overflow-y: auto;
     box-shadow: 0 24px 80px rgba(0, 0, 0, .45);
     box-sizing: border-box;
@@ -32,7 +32,7 @@
 }
 
 .memory-tags-eyebrow {
-    color: #c2a167;
+    color: var(--accent);
     font-size: 11px;
     letter-spacing: .14em;
     text-transform: uppercase;
@@ -42,7 +42,7 @@
     margin: 7px 0 0;
     font-size: 25px;
     font-weight: 500;
-    color: #f4efe6;
+    color: var(--text-primary);
 }
 
 .memory-tags-close {
@@ -52,7 +52,7 @@
     border: 1px solid rgba(255, 255, 255, .12);
     border-radius: 50%;
     background: transparent;
-    color: #ddd5c7;
+    color: var(--text-secondary);
     font-size: 24px;
     cursor: pointer;
 }
@@ -61,14 +61,14 @@
     display: grid;
     gap: 6px;
     padding: 15px;
-    border: 1px solid rgba(194, 161, 103, .18);
+    border: 1px solid var(--border);
     border-radius: 10px;
-    background: rgba(194, 161, 103, .045);
+    background: var(--surface);
 }
 
 .memory-tags-source span {
     font-size: 11px;
-    color: #a69c8b;
+    color: var(--text-secondary);
     text-transform: uppercase;
     letter-spacing: .08em;
 }
@@ -82,7 +82,7 @@
 .memory-tags-description {
     font-size: 13px;
     line-height: 1.6;
-    color: #aaa49a;
+    color: var(--text-secondary);
     margin: 14px 0;
 }
 
@@ -130,16 +130,16 @@
     width: 17px;
     height: 17px;
     flex-shrink: 0;
-    accent-color: #c2a167;
+    accent-color: var(--accent);
 }
 
 .memory-tags-status {
     font-size: 12px;
-    color: #b5a58b;
+    color: var(--accent);
 }
 
 .memory-tags-status[data-status="accepted"] {
-    color: #8ab49a;
+    color: var(--success);
 }
 
 .memory-tags-primary,
@@ -157,17 +157,17 @@
 .memory-tags-primary {
     width: 100%;
     margin-top: 14px;
-    border: 1px solid #c2a167;
-    background: #c2a167;
-    color: #17140f;
+    border: 1px solid var(--accent);
+    background: var(--accent);
+    color: var(--accent-text);
     font-weight: 600;
 }
 
 .memory-tags-secondary,
 .memory-tags-action {
-    border: 1px solid rgba(194, 161, 103, .3);
+    border: 1px solid var(--border-hover);
     background: transparent;
-    color: #d4bc92;
+    color: var(--accent);
 }
 
 .memory-tags-secondary {
@@ -186,7 +186,7 @@
 
 .memory-tags-dialog button:focus-visible,
 .memory-tags-dialog input:focus-visible {
-    outline: 2px solid #c2a167;
+    outline: 2px solid var(--accent);
     outline-offset: 3px;
 }
 
@@ -194,20 +194,20 @@
     padding: 12px;
     margin-top: 14px;
     border-radius: 8px;
-    background: rgba(194, 161, 103, .08);
-    color: #d4bc92;
+    background: var(--surface-raised);
+    color: var(--accent);
     font-size: 13px;
     line-height: 1.5;
 }
 
 .memory-tags-notice[data-error="true"] {
     background: rgba(190, 90, 90, .09);
-    color: #e4a0a0;
+    color: var(--danger);
 }
 
 .memory-tags-empty {
     padding: 14px 0;
-    color: #99938a;
+    color: var(--text-muted);
     font-size: 13px;
 }
 
@@ -215,7 +215,7 @@
     margin-top: 24px;
     padding-top: 16px;
     border-top: 1px solid rgba(255, 255, 255, .08);
-    color: #8e887e;
+    color: var(--text-muted);
     font-size: 12px;
     line-height: 1.6;
 }

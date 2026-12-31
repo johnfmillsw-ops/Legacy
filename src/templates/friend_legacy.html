@@ -6,13 +6,13 @@
 {% block head %}
 
 <link rel="stylesheet"
-      href="{{ url_for('static', filename='shared_memories.css') }}?v=2">
+      href="{{ url_for('static', filename='shared_memories.css') }}?v=b6349b43830a">
 
 <link rel="stylesheet"
-      href="{{ url_for('static', filename='friends.css') }}?v=1">
+      href="{{ url_for('static', filename='friends.css') }}?v=7ef84e5050fd">
 
 <link rel="stylesheet"
-      href="{{ url_for('static', filename='friend_guidance.css') }}?v=voice-routing-1">
+      href="{{ url_for('static', filename='friend_guidance.css') }}?v=7e586f848e2d">
 {% endblock %}
 
 {% block content %}
@@ -306,10 +306,10 @@
     width: 100%;
     padding: 20px;
     box-sizing: border-box;
-    border: 1px solid rgba(197,171,133,.25);
+    border: 1px solid var(--border-strong);
     border-radius: 4px 12px 12px 4px;
-    background: #594536;
-    color: #c5ab85;
+    background: var(--surface-raised);
+    color: var(--accent);
     box-shadow:
         5px 8px 18px rgba(0,0,0,.25),
         inset 5px 0 12px rgba(0,0,0,.25);
@@ -335,7 +335,7 @@
     width: 100%;
     padding: 20px 0;
     border: 0;
-    border-bottom: 1px solid rgba(197,171,133,.2);
+    border-bottom: 1px solid var(--border);
     background: transparent;
     color: inherit;
     text-align: left;
@@ -351,12 +351,12 @@
 #sharedCollectedSection {
     margin-top: 32px;
     padding-top: 24px;
-    border-top: 1px solid rgba(197,171,133,.2);
+    border-top: 1px solid var(--border);
 }
 
 #sharedJournalWorld {
-    --shared-cover: #594536;
-    --shared-accent: #c5ab85;
+    --shared-cover: var(--surface-raised);
+    --shared-accent: var(--accent);
 }
 
 .shared-journal-heading {
@@ -425,9 +425,9 @@
     max-width: 760px;
     margin: 24px auto;
     padding: clamp(20px, 5vw, 48px);
-    border: 1px solid rgba(197,171,133,.2);
+    border: 1px solid var(--border);
     border-radius: 10px;
-    background: rgba(197,171,133,.04);
+    background: var(--surface);
 }
 
 #sharedEntryContent {
@@ -440,7 +440,7 @@
 }
 
 #sharedJournalWorld button:focus-visible {
-    outline: 2px solid #c5ab85;
+    outline: 2px solid var(--accent);
     outline-offset: 4px;
 }
 

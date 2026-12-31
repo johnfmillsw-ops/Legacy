@@ -3,10 +3,6 @@
     margin: 0 auto;
 }
 
-.archive-world [hidden] {
-    display: none !important;
-}
-
 .archive-entrance {
     border: none;
     padding: 65px 20px 55px;
@@ -32,12 +28,6 @@
     min-height: 310px;
     overflow: hidden;
     padding: 0;
-    background: #211e18;
-    border: 1px solid var(--archive-border);
-}
-
-.archive-room:hover {
-    background: #28231b;
 }
 
 .archive-room-art {
@@ -47,11 +37,7 @@
     display: flex;
     align-items: center;
     justify-content: center;
-    background: radial-gradient(
-        ellipse at center,
-        #50412d,
-        #1c1914 85%
-    );
+    background: var(--surface-raised);
 }
 
 .archive-room-art svg {
@@ -93,12 +79,12 @@
     align-items: center;
     gap: 10px;
     padding: 8px 0 25px;
-    color: var(--archive-muted);
+    color: var(--text-secondary);
     font-size: 13px;
 }
 
 .archive-breadcrumbs a {
-    color: var(--archive-gold);
+    color: var(--accent);
     text-decoration: none;
 }
 
@@ -133,7 +119,7 @@
 .archive-volume-list {
     display: grid;
     gap: 0;
-    border-top: 1px solid var(--archive-border);
+    border-top: 1px solid var(--border);
     margin: 20px 0 40px;
 }
 
@@ -145,26 +131,26 @@
     text-align: left;
     background: transparent;
     border: none;
-    border-bottom: 1px solid var(--archive-border);
-    color: var(--archive-cream);
+    border-bottom: 1px solid var(--border);
+    color: var(--text-primary);
     padding: 20px 10px;
     cursor: pointer;
 }
 
 .archive-volume:hover {
-    background: rgba(189, 162, 122, .06);
+    background: var(--surface-raised);
 }
 
 .archive-volume-book {
     width: 54px;
     height: 76px;
     flex: 0 0 54px;
-    border: 1px solid rgba(189, 162, 122, .45);
+    border: 1px solid var(--border-hover);
     border-left: 6px solid rgba(0, 0, 0, .25);
     border-radius: 2px 5px 5px 2px;
     display: grid;
     place-items: center;
-    color: var(--archive-gold);
+    color: var(--accent);
     box-shadow: 3px 4px 8px rgba(0, 0, 0, .25);
     font-family: Georgia, serif;
     font-size: 23px;
@@ -186,7 +172,7 @@
 }
 
 .archive-volume-arrow {
-    color: var(--archive-gold);
+    color: var(--accent);
     font-size: 24px;
 }
 
@@ -198,7 +184,7 @@
 .archive-reading-list .archive-record {
     background: transparent;
     border: none;
-    border-bottom: 1px solid var(--archive-border);
+    border-bottom: 1px solid var(--border);
     padding: 25px 5px;
 }
 
@@ -221,7 +207,7 @@
 
 .archive-reading-list .archive-record .archive-action:hover {
     background: transparent;
-    color: var(--archive-cream);
+    color: var(--text-primary);
 }
 
 .archive-pagination {
@@ -239,7 +225,7 @@
 }
 
 .archive-pagination span {
-    color: var(--archive-muted);
+    color: var(--text-secondary);
     font-size: 13px;
 }
 
@@ -257,13 +243,13 @@
 
 .archive-document-tools {
     margin-top: 40px;
-    border: 1px solid var(--archive-border);
+    border: 1px solid var(--border);
     padding: 20px;
 }
 
 .archive-document-tools summary {
     cursor: pointer;
-    color: var(--archive-gold);
+    color: var(--accent);
 }
 
 .archive-document-tools .archive-tools {
@@ -295,7 +281,7 @@
 }
 
 .archive-full-record-navigation {
-    border-top: 1px solid var(--archive-border);
+    border-top: 1px solid var(--border);
     margin-top: 25px;
     padding-top: 20px;
 }

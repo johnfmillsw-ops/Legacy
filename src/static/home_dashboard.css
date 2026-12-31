@@ -1,50 +1,4 @@
-/* Only the Home template loads this palette. Shared pages keep their own colors. */
-body.legacy-app[data-active-page="home"] {
-    --background: #000;
-    --surface: #080808;
-    --surface-raised: #161616;
-    --border: #292929;
-    --text-primary: #fff;
-    --text-secondary: #bcbcbc;
-    --text-muted: #999;
-    --accent: #fff;
-    --accent-hover: #e2e2e2;
-    --accent-text: #000;
-}
-
-/* The shared header still has a few literal colors. Keep the theme local. */
-.legacy-app .legacy-account-avatar {
-    background: var(--surface-raised);
-    border-color: #393939;
-}
-
-.legacy-app .legacy-account-dropdown circle {
-    fill: var(--surface);
-}
-
-.legacy-app .legacy-mobile-link.active svg,
-.legacy-app .legacy-message-entry:hover,
-.legacy-app .legacy-alert-trigger:hover,
-.legacy-app .legacy-alert-trigger[aria-expanded="true"] {
-    background: var(--surface-raised);
-}
-
-.legacy-app .legacy-alert-badge,
-.legacy-app .legacy-tag-notification {
-    background: var(--accent);
-    color: var(--accent-text);
-}
-
-.legacy-app .guidance-activity {
-    background: var(--surface);
-    color: var(--text-primary);
-}
-
-@media (min-width: 901px) {
-    .legacy-app .legacy-nav-link.active {
-        box-shadow: inset 0 -2px var(--accent);
-    }
-}
+/* Home dashboard */
 
 .legacy-home {
     min-width: 0;
@@ -87,7 +41,7 @@ body.legacy-app[data-active-page="home"] {
 }
 
 .legacy-home a.home-card:hover {
-    border-color: #505050;
+    border-color: var(--border-hover);
 }
 
 .legacy-home .home-card-header,

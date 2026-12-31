@@ -5,24 +5,21 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
+    <meta name="theme-color" content="#000000">
     <title>Legacy | Register</title>
 
     <link rel="stylesheet"
-          href="{{ url_for('static', filename='style.css') }}">
+          href="{{ url_for('static', filename='style.css') }}?v=52b084c84938">
 
     <style>
-    * {
-        box-sizing: border-box;
-    }
-
     body {
         margin: 0;
         min-height: 100vh;
         min-height: 100dvh;
         display: grid;
         grid-template-columns: 1.1fr 1fr;
-        background: #111214;
-        color: #eee7dc;
+        background: var(--background);
+        color: var(--text-primary);
         font-family: -apple-system, BlinkMacSystemFont,
                      "Segoe UI", sans-serif;
     }
@@ -35,9 +32,9 @@
         background:
             linear-gradient(
                 90deg,
-                rgba(12,13,15,.05),
-                rgba(12,13,15,.12) 65%,
-                #111214 100%
+                rgba(0,0,0,.05),
+                rgba(0,0,0,.12) 65%,
+                var(--background) 100%
             ),
             url("{{ url_for('static', filename='images/legacy/legacy-welcome.webp') }}")
             center / cover no-repeat;
@@ -60,7 +57,7 @@
         font-size: 35px;
         font-weight: 400;
         letter-spacing: .19em;
-        color: #d4bd98;
+        color: var(--accent);
     }
 
     .subtitle {
@@ -68,7 +65,7 @@
         font-size: 32px;
         line-height: 1.2;
         letter-spacing: -.025em;
-        color: #eee7dc;
+        color: var(--text-primary);
         margin: 0 0 34px;
     }
 
@@ -76,7 +73,7 @@
         display: block;
         margin-bottom: 9px;
         font-size: 13px;
-        color: #d1c8bb;
+        color: var(--text-secondary);
     }
 
     input {
@@ -84,28 +81,28 @@
         min-height: 49px;
         padding: 13px 15px;
         margin-bottom: 22px;
-        border: 1px solid #403b34;
+        border: 1px solid var(--border-strong);
         border-radius: 8px;
-        background: #1a1b1d;
-        color: #eee7dc;
+        background: var(--surface);
+        color: var(--text-primary);
         font-size: 16px;
         outline: none;
         transition: border-color .2s ease;
     }
 
     input:focus {
-        border-color: #c5ab85;
-        box-shadow: 0 0 0 3px #c5ab8512;
+        border-color: var(--accent);
+        box-shadow: 0 0 0 3px rgba(255,255,255,.07);
     }
 
     button {
         width: 100%;
         min-height: 49px;
         padding: 14px;
-        border: 1px solid #dfc9a6;
+        border: 1px solid var(--accent);
         border-radius: 8px;
-        background: #d4bd98;
-        color: #211b14;
+        background: var(--accent);
+        color: var(--accent-text);
         font-size: 14px;
         font-weight: 600;
         cursor: pointer;
@@ -113,17 +110,17 @@
     }
 
     button:hover {
-        background: #e7d3b3;
+        background: var(--accent-hover);
     }
 
     button:focus-visible,
     a:focus-visible {
-        outline: 2px solid #d4bd98;
+        outline: 2px solid var(--accent);
         outline-offset: 4px;
     }
 
     a {
-        color: #d4bd98;
+        color: var(--accent);
         text-decoration: none;
     }
 
@@ -134,23 +131,23 @@
     .footer {
         text-align: center;
         margin-top: 28px;
-        color: #aaa398;
+        color: var(--text-secondary);
         font-size: 13px;
     }
 
     .message {
         padding: 14px;
         margin-bottom: 22px;
-        background: #25221e;
-        border: 1px solid #544737;
+        background: var(--surface-raised);
+        border: 1px solid var(--border-strong);
         border-radius: 8px;
-        color: #e7d3b3;
+        color: var(--accent);
         font-size: 13px;
         line-height: 1.6;
     }
 
     .help-text {
-        color: #aaa398;
+        color: var(--text-secondary);
         font-size: 12px;
         margin-top: -14px;
         margin-bottom: 22px;
@@ -169,7 +166,7 @@
             background:
                 linear-gradient(
                     0deg,
-                    #111214,
+                    var(--background),
                     transparent 85%
                 ),
                 url("{{ url_for('static', filename='images/legacy/legacy-welcome.webp') }}")
