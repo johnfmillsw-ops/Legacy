@@ -1,5 +1,6 @@
 """Background personalized Discover feed generation."""
 
+import os
 import time
 import numpy as np
 
@@ -105,16 +106,6 @@ def generate_feeds(
 
     started = time.perf_counter()
 
-    items, content_vectors = load_catalog(
-        include_pending=include_pending
-    )
-
-    if not items:
-        return {
-            "status": "empty_catalog",
-            "stored": 0,
-        }
-
     intelligence = build_discover_intelligence(
         profile_id,
         owner_id,
@@ -135,6 +126,8 @@ def generate_feeds(
     from embeddings import embed_texts
 
     intelligence_vectors = {}
+    if intelligence.get("journal_vectors"):
+        intelligence_vectors["journals"] = intelligence["journal_vectors"]
 
     for name in ACTIVE_INTELLIGENCE:
 
@@ -155,6 +148,16 @@ def generate_feeds(
             "stored": 0,
         }
 
+    items, content_vectors = load_catalog(
+        include_pending=include_pending
+    )
+
+    if not items:
+        return {
+            "status": "empty_catalog",
+            "stored": 0,
+        }
+
     classified = classify_content(
         items,
         content_vectors,
@@ -171,6 +174,11 @@ def generate_feeds(
         classified,
     )
 
+    # Local test only. Remove a source from the same scores without a
+    # second embedding pass, changing stored results or exposing content.
+    impact = ""
+    if os.getenv("RENDER") != "true" and not os.getenv("RENDER_SERVICE_ID"):
+        impact = _local_impact(items, ranked)
     assert_current(owner_id, profile_id, revision)
     stored = 0
 
@@ -187,6 +195,8 @@ def generate_feeds(
         "status": "completed",
         "recall_revision": revision,
         "catalog_items": len(items),
+        "home_order": tuple(row["content_id"] for row in ranked),
+        "local_impact": impact,
         "intelligence_sources": list(intelligence_vectors),
         "feed_counts": {
             category: len(feed)
@@ -199,3 +209,45 @@ def generate_feeds(
             3,
         ),
     }
+
+
+def _local_impact(items, ranked):
+    """Top-ten candidate positions changed when a signal is left out."""
+    from discover_reader import _SHORT_URL
+    from discover_ranker import WEIGHTS
+
+    if not ranked:
+        return ""
+    kinds = {}
+    for row in items:
+        if row["content_type"] == "video" and _SHORT_URL.fullmatch(row["canonical_url"]):
+            kinds[row["id"]] = "Shorts"
+        elif row["content_type"] == "article" and row.get("thumbnail_url"):
+            kinds[row["id"]] = "articles"
+    by_id = {row["content_id"]: row for row in ranked}
+    original = [by_id[item["id"]] for item in items]
+    sources = ranked[0]["source_scores"]
+    reports = []
+    for removed in ("journals", "personality"):
+        if removed not in sources:
+            continue
+        if len(sources) == 1:
+            return removed + " only"
+        # Restore the original catalog tie order before recomputing. The
+        # common denominator has no effect on the sort for one comparison.
+        def alternate(row):
+            return -sum(WEIGHTS[k] * value for k, value in row["source_scores"].items()
+                        if k != removed)
+        other = sorted(original, key=alternate)
+        counts = []
+        for kind in ("Shorts", "articles"):
+            def first(rows):
+                return [row["content_id"] for row in rows
+                        if kinds.get(row["content_id"]) == kind][:10]
+            before, after = first(ranked), first(other)
+            if before:
+                changed = sum(x != y for x, y in zip(before, after))
+                counts.append(f"{changed}/{len(before)} {kind}")
+        if counts:
+            reports.append("without " + removed + " " + ", ".join(counts))
+    return " | ".join(reports)

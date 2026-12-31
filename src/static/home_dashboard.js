@@ -51,8 +51,9 @@
         const next = feed.querySelectorAll("[data-carousel-next]");
         const count = info.querySelector("[data-short-count]");
         const close = info.querySelector("[data-short-close]");
-        let clips = [], current = 0, playing = null;
+        let rows = [], clips = [], current = 0, playing = null;
         let frameRequest = 0, settling = 0, lastId = "";
+        let destination = null;
         let expanded = false, nativeView = false;
         const outside = [];
         let startAutomatically = scrollBehavior !== "auto" && !navigator.connection?.saveData;
@@ -106,9 +107,13 @@
             const quiet = !(player?.quiet ?? muted);
             remember(quiet);
             if (!player) { showSound(); return; }
-            player.retried = false;
+            player.attempts = 0;
             setPlayerSound(quiet);
-            if (playing && player.ready && !quiet && !player.started) command("playVideo");
+            if (playing && player.ready && !player.started && !player.finished &&
+                !player.buffering && !document.hidden && visible(playing.stage)) {
+                command("playVideo");
+                startCheck();
+            }
         }));
 
         window.addEventListener("storage", event => {
@@ -118,27 +123,48 @@
             else showSound();
         });
 
-        function blocked() {
-            // A browser restriction is temporary. Never record it as a choice.
-            if (!playing || muted || player.retried || document.hidden) return;
-            player.retried = true;
-            setPlayerSound(true);
+        function cancelCheck() {
+            clearTimeout(player.timer);
+            player.timer = 0;
+        }
+
+        function retryStart(blocked) {
+            if (!playing || document.hidden || player.finished || player.attempts >= 2 ||
+                !visible(playing.stage)) return;
+            if (player.started) {
+                // If a browser rejects an unmute, never restart a paused video.
+                if (blocked && !player.quiet && player.state !== 2) setPlayerSound(true);
+                return;
+            }
+            if (player.buffering && !blocked) return;
+            cancelCheck();
+            if (blocked || player.quiet || player.attempts === 1) {
+                // Retry even when muted. A browser fallback is never saved.
+                player.attempts = 2;
+                setPlayerSound(true);
+            } else {
+                player.attempts = 1;
+            }
             command("playVideo");
+            startCheck();
         }
 
         function startCheck() {
-            clearTimeout(player.timer);
+            if (player.timer || player.started || player.buffering ||
+                player.finished || player.attempts >= 2) return;
+            const clip = playing, active = player;
             player.timer = setTimeout(() => {
-                // Some browsers block initial autoplay before event subscription.
-                if (playing && !player.started && !player.buffering) blocked();
-            }, 2200);
+                if (player !== active || playing !== clip) return;
+                player.timer = 0;
+                retryStart(false);
+            }, 750);
         }
 
         function observeSound(quiet) {
             if (quiet === player.quiet) { player.pendingUntil = 0; return; }
             // Don't mistake a late acknowledgment or a muted startup for a user action.
             if (Date.now() < player.pendingUntil) return;
-            if (!player.started && muted) { setPlayerSound(true); return; }
+            if (!player.started && player.quiet) { setPlayerSound(true); return; }
             player.quiet = quiet;
             if (player.started) remember(quiet);
             showSound();
@@ -152,13 +178,19 @@
             catch (_) { return; }
             if (!data || typeof data !== "object") return;
             const info = data.info;
+            const state = data.event === "onStateChange" ? info : info?.playerState;
+            const reported = info?.videoData?.video_id;
+            if (reported && reported !== playing.id) return;
             if (!player.ready && (data.event === "initialDelivery" || data.event === "onReady")) {
                 clearInterval(player.handshake);
                 player.ready = true;
                 command("addEventListener", "onAutoplayBlocked");
                 command("addEventListener", "onStateChange");
-                player.started = info?.playerState === 1;
-                player.buffering = info?.playerState === 3;
+                command("addEventListener", "onError");
+                player.state = state;
+                player.started = state === 1;
+                player.buffering = state === 3;
+                player.finished = state === 0;
                 if (info?.muted && !muted && player.started) {
                     // The browser already started silently. Offer a real user gesture.
                     player.quiet = true;
@@ -166,20 +198,29 @@
                 } else {
                     command(muted ? "mute" : "unMute");
                 }
-                if (!player.started && !player.buffering && info?.playerState !== 2) command("playVideo");
+                if (!player.started && !player.buffering && !player.finished &&
+                    !document.hidden && visible(playing.stage)) command("playVideo");
                 startCheck();
                 return;
             }
             if (!player.ready) return;
-            if (data.event === "onAutoplayBlocked") { blocked(); return; }
+            if (data.event === "onError") {
+                player.finished = true;
+                cancelCheck();
+                return;
+            }
+            if (data.event === "onAutoplayBlocked") { retryStart(true); return; }
             if (data.event === "infoDelivery" && typeof info?.muted === "boolean") {
                 observeSound(info.muted);
             }
-            const state = data.event === "onStateChange" ? info : info?.playerState;
-            if (state === 1) player.started = true;
             if (typeof state === "number") {
+                player.state = state;
+                if (state === 1) player.started = true;
+                if (state === 0) player.finished = true;
                 player.buffering = state === 3;
-                if (player.started || state === 0) clearTimeout(player.timer);
+                // A slow download needs time. Re-arm only if it stops before playing.
+                if (player.started || player.buffering || player.finished) cancelCheck();
+                else startCheck();
             }
         });
 
@@ -196,7 +237,7 @@
         function park() {
             if (!playing) return;
             if (!player.ready) { stop(); return; }
-            clearTimeout(player.timer);
+            cancelCheck();
             command("pauseVideo");
             player.frame.hidden = true;
             playing.stage.replaceChildren(playing.poster);
@@ -236,13 +277,16 @@
             frame.title = clip.title;
             frame.style.left = "calc(" + (current * 100) + "% + 16px)";
             frame.hidden = false;
-            player.started = player.buffering = player.retried = false;
+            player.started = player.buffering = player.finished = false;
+            player.state = -1;
+            player.attempts = 0;
             if (fresh) {
                 track.appendChild(frame);
             } else {
-                if (player.quiet !== muted) setPlayerSound(muted);
+                // One load per visible Short. Keep the browser's temporary
+                // mute until the viewer chooses sound on the existing player.
+                if (player.quiet) command("mute");
                 command("loadVideoById", clip.id);
-                if (muted) command("mute");
                 startCheck();
             }
             showSound();
@@ -265,12 +309,12 @@
 
         function details(clip) {
             previous.forEach(button => { button.disabled = current === 0; });
-            next.forEach(button => { button.disabled = current === clips.length - 1; });
+            next.forEach(button => { button.disabled = current === rows.length - 1; });
             if (!expanded) return;
             if (title.textContent !== clip.title) title.textContent = clip.title;
             const url = "https://www.youtube.com/shorts/" + clip.id;
             if (source.href !== url) source.href = url;
-            const position = (current + 1) + " / " + clips.length;
+            const position = (current + 1) + " / " + rows.length;
             if (count.textContent !== position) count.textContent = position;
         }
 
@@ -279,14 +323,24 @@
             if (!clips.length || document.hidden) { stop(); return; }
             if (document.fullscreenElement && document.fullscreenElement !== view) return;
             const width = track.clientWidth;
+            const previousIndex = current;
             current = width ? Math.max(0, Math.min(clips.length - 1,
                 Math.round(track.scrollLeft / width))) : 0;
+            if (current + 3 >= clips.length) extend(current + 10);
             const clip = clips[current];
             lastId = clip.id;
             details(clip);
             if (playing && playing !== clip) park();
             if (!visible(clip.stage)) { if (settling) park(); else stop(); return; }
-            if (playing || settling || !startAutomatically) return;
+            if (playing || !startAutomatically) return;
+            if (destination !== null && current !== destination) return;
+            // Native drags don't have a known target. Ignore a slide that
+            // flashes past for one frame, but never delay an aligned slide.
+            if (settling && destination === null && current !== previousIndex &&
+                Math.abs(track.scrollLeft - clip.el.offsetLeft) > 1) {
+                schedule();
+                return;
+            }
 
             playClip(clip);
         }
@@ -300,15 +354,27 @@
             schedule();
         }
 
+        function finishMove() {
+            clearTimeout(settling);
+            settling = 0;
+            destination = null;
+            schedule();
+        }
+
         function settle() {
             clearTimeout(settling);
-            settling = setTimeout(() => { settling = 0; schedule(); }, 100);
+            // Recovery for interrupted scrolls without scrollend. Playback
+            // runs in update() throughout the swipe, independent of this timer.
+            settling = setTimeout(finishMove, 100);
             schedule();
         }
 
         function move(direction) {
-            const target = Math.min(clips.length - 1, Math.max(0, current + direction));
-            if (target < 0 || target === current) return;
+            const from = destination ?? current;
+            const target = Math.min(rows.length - 1, Math.max(0, from + direction));
+            if (target < 0 || target === from) return;
+            if (target >= clips.length) extend(target + 10);
+            destination = target;
             startAutomatically = true;
             park();
             settle();
@@ -355,6 +421,16 @@
             for (const el of outside.splice(0)) el.inert = false;
             align();
             if (!document.hidden) track.focus({preventScroll:true});
+        }
+
+        // Add the next group before the last loaded snap point. The player
+        // remains attached, so swiping forward keeps audio and fullscreen.
+        function extend(until) {
+            while (clips.length < Math.min(rows.length, until)) {
+                const clip = slide(rows[clips.length], clips.length);
+                clips.push(clip);
+                track.appendChild(clip.el);
+            }
         }
 
         function slide(item, index) {
@@ -420,6 +496,13 @@
             e.preventDefault();
         });
         track.addEventListener("scroll", settle, {passive:true});
+        track.addEventListener("scrollend", () => {
+            if (destination === null ||
+                Math.abs(track.scrollLeft - clips[destination].el.offsetLeft) <= 1) finishMove();
+        }, {passive:true});
+        for (const event of ["touchstart", "wheel", "pointerdown"]) {
+            track.addEventListener(event, () => { destination = null; }, {passive:true});
+        }
         window.addEventListener("scroll", schedule, {passive:true});
         window.addEventListener("resize", schedule, {passive:true});
         document.addEventListener("fullscreenchange", () => {
@@ -437,12 +520,13 @@
             stop();
             clearTimeout(settling);
             settling = 0;
-            const rows = Array.isArray(feeds?.videos) ? feeds.videos.filter(
+            destination = null;
+            rows = Array.isArray(feeds?.videos) ? feeds.videos.filter(
                 v => /^[A-Za-z0-9_-]{11}$/.test(v?.youtube_id || "")
             ) : [];
-            clips = rows.map(slide);
-            showSound();
-            if (!clips.length) {
+            clips = [];
+            if (!rows.length) {
+                showSound();
                 previous.forEach(button => { button.disabled = true; });
                 next.forEach(button => { button.disabled = true; });
                 const link = empty.cloneNode(true);
@@ -450,8 +534,10 @@
                 track.replaceChildren(link);
                 return;
             }
-            track.replaceChildren(...clips.map(c => c.el));
-            current = Math.max(0, clips.findIndex(c => c.id === lastId));
+            track.replaceChildren();
+            current = Math.max(0, rows.findIndex(c => c.youtube_id === lastId));
+            extend(current + 10);
+            showSound();
             align();
         };
     }

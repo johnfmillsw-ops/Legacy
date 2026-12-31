@@ -2,7 +2,7 @@
 
 {% block head %}
 <link rel="stylesheet"
-      href="{{ url_for('static', filename='discover.css') }}?v=1">
+      href="{{ url_for('static', filename='discover.css') }}?v=video-mix-1">
 {% endblock %}
 
 {% block content %}
@@ -14,9 +14,11 @@
     </a>
 
     <header class="discover-heading">
-        <span>DISCOVER{% if items and items[0].personalized %} / FOR YOU{% endif %}</span>
+        <span>DISCOVER{% if items | selectattr("personalized") | list %} / FOR YOU{% endif %}</span>
         <h1>{{ category_name }}</h1>
-        {% if items and not items[0].personalized %}
+        {% if category == "videos" %}
+        <p>Explore your interests, popular culture and personal picks.</p>
+        {% elif items and not items[0].personalized %}
         <p>Explore the shared catalog while personalized recommendations refresh.</p>
         {% else %}
         <p>Explore a world shaped by your curiosity.</p>
@@ -31,6 +33,33 @@
         </a>
         {% endfor %}
     </nav>
+
+    {% if category == "videos" and video_choices is not none %}
+    {% if interests_saved %}
+    <p class="video-saved" role="status">Video interests saved. Your new mix is ready here and on Home.</p>
+    {% endif %}
+    <details class="video-interests">
+        <summary>Video interests</summary>
+        <p>Choose what you enjoy watching. This only changes recommendations in Videos and Home Shorts.
+           Your journal and personality scores stay the same.</p>
+        <form method="post" action="{{ url_for('video_interests') }}">
+            <input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
+            <input type="hidden" name="profile" value="{{ video_profile }}">
+            <div class="video-options">
+                {% for key, label in video_topics.items() %}
+                <label><span>{{ label }}</span>
+                    <select name="video_{{ key }}">
+                        {% for value, text in [('more', 'More'), ('auto', 'Auto'), ('hide', 'Hide')] %}
+                        <option value="{{ value }}"{% if video_choices.get(key, 'auto') == value %} selected{% endif %}>{{ text }}</option>
+                        {% endfor %}
+                    </select>
+                </label>
+                {% endfor %}
+            </div>
+            <button type="submit">Save interests</button>
+        </form>
+    </details>
+    {% endif %}
 
     <section class="discover-feed">
 
@@ -53,6 +82,7 @@
 
                 <span class="discover-type">
                     {{ item.content_type }}
+                    {% if category == "videos" and item.source_name %} · {{ item.source_name }}{% endif %}
                 </span>
 
                 <h2>{{ item.title }}</h2>

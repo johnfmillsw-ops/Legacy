@@ -836,21 +836,61 @@ def home_discover():
     if record is None:
         abort(403)
     try:
-        from discover_reader import load_home_carousels
+        from discover_reader import load_home_carousels, rotation_bucket
+        from discover_video_mix import video_feed
         with page_timing("home_discover"):
             feeds = load_home_carousels(current_user.id)
+            try:
+                feeds["videos"], _ = video_feed(current_user.id, record["id"], feeds["videos"],
+                                                rotation_bucket(), shorts_only=True)
+            except Exception as exc:
+                app.logger.warning("Discover video mix unavailable: %s", type(exc).__name__)
+                feeds["videos"] = []
             # Never return private matching inputs, profile text or scores.
             cards = {category: [
                 {"title": item["title"], "thumbnail_url": item.get("thumbnail_url"),
                  "personalized": item["personalized"]}
-                for item in feeds.get(category, ())[:8]
+                for item in feeds.get(category, ())
             ] for category in ("videos", "articles")}
             for card, item in zip(cards["videos"], feeds.get("videos", ())):
                 card["youtube_id"] = item["youtube_id"]
     except Exception as exc:
         app.logger.warning("Discover previews unavailable: %s", type(exc).__name__)
         return jsonify(available=False), 503
-    return jsonify(available=True, profile=record["id"], feeds=cards)
+    if __name__ == "__main__":
+        # Local diagnostics only. Counts precede browser image quality checks.
+        from collections import Counter
+        sample = feeds["videos"][:10]
+        lanes = Counter(row.get("video_lane", "other") for row in sample)
+        print(f"[Discover] First {len(sample)} Shorts | interests {lanes['interest']} | "
+              f"pop culture {lanes['culture']} | model {lanes['model']} | variety {lanes['variety']}",
+              flush=True)
+        counts = [f"{sum(bool(x['personalized']) for x in group)}/{len(group)} {name}"
+                  for name, group in cards.items()]
+        print("[Discover] Home | personalized candidates | " + " | ".join(counts), flush=True)
+    response = jsonify(available=True, profile=record["id"], feeds=cards)
+    response.headers["Cache-Control"] = "private, no-store"
+    return response
+
+
+@app.post("/discover/videos/interests")
+@login_required
+def video_interests():
+    from discover_video_mix import TOPICS, save_preferences
+    record = active_display_profile()
+    if not record or request.form.get("profile") != record["id"]:
+        abort(403)
+    choices = {}
+    for key in TOPICS:
+        values = request.form.getlist("video_" + key)
+        if len(values) != 1 or values[0] not in ("more", "auto", "hide"):
+            abort(400)
+        choices[key] = values[0]
+    try:
+        save_preferences(current_user.id, record["id"], choices)
+    except PermissionError:
+        abort(403)
+    return redirect(url_for("discover_page", category="videos", saved=1), code=303)
 
 
 @app.route("/discover/<category>")
@@ -867,7 +907,8 @@ def discover_page(category):
     if category not in CATEGORIES:
         abort(404)
 
-    if active_display_profile() is None:
+    profile = active_display_profile()
+    if profile is None:
         return redirect(url_for("index"))
 
     rotation = rotation_bucket(request.args.get("rotation"))
@@ -875,20 +916,26 @@ def discover_page(category):
 
     try:
         after = int(after)
-        if not 0 <= after <= 100:
+        if after < 0 or (category != 'videos' and after > 100):
             raise ValueError()
     except ValueError:
         abort(400)
 
+    video_topics, choices = {}, None
     try:
-        rows = read_recommendations(
-            current_user.id,
-            category,
-            after,
-            rotation=rotation,
-        )
-    except Exception:
-        app.logger.warning("Discover feed unavailable")
+        if category == "videos":
+            from discover_reader import load_home_carousels
+            from discover_video_mix import TOPICS, video_feed
+            catalog = load_home_carousels(current_user.id, full_videos=True)["videos"]
+            mixed, choices = video_feed(current_user.id, profile["id"], catalog,
+                                        rotation, shorts_only=False)
+            video_topics = TOPICS
+            rows = [dict(item, position=i) for i,item in
+                    enumerate(mixed[after:after + PAGE_SIZE + 1], start=after + 1)]
+        else:
+            rows = read_recommendations(current_user.id, category, after, rotation=rotation)
+    except Exception as exc:
+        app.logger.warning("Discover feed unavailable: %s", type(exc).__name__)
         rows = []
 
     items = rows[:PAGE_SIZE]
@@ -904,6 +951,8 @@ def discover_page(category):
         category=category,
         category_name=CATEGORIES[category],
         discover_categories=CATEGORIES,
+        video_topics=video_topics, video_choices=choices, video_profile=profile["id"],
+        interests_saved=(category == "videos" and request.args.get("saved") == "1"),
         items=items,
         next_position=next_position,
         rotation=rotation,
@@ -2367,10 +2416,15 @@ from display_score_mirror import start_display_score_publisher
 start_display_score_publisher()
 
 
-if __name__ == "__main__":
-    from discover_refresh import start_local_refresh
-    start_local_refresh()
+# Gunicorn imports webapp. Start after the app and its other services are ready.
+if __name__ == "__main__" or os.getenv("RENDER") == "true":
+    from discover_refresh import start_discover_refresh
+    start_discover_refresh()
+    from discover_video_trends import start as start_public_video_feeds
+    start_public_video_feeds()
 
+
+if __name__ == "__main__":
     app.run(
         host="127.0.0.1",
         port=5030,

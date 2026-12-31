@@ -45,6 +45,12 @@ def personality_texts(personality):
 
             if interpretation:
                 values.append(interpretation)
+            # Baseline-only profiles can have scores without a narrative.
+            score = trait["score"]
+            if score < 40 or score > 60 or (not interpretation and score != 50):
+                anchor = clean_text(trait.get("high" if score > 50 else "low"))
+                if anchor:
+                    values.append(anchor)
 
             patterns = trait.get("patterns") or []
 
