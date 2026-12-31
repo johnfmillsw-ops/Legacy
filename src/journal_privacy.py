@@ -167,13 +167,21 @@ def load_entries_privacy(
     profile_id,
     owner_id,
     lock=False,
+    *,
+    consent_only=False,
 ):
     """Load multiple journal entries with ownership verification."""
 
     if not entry_ids:
         return {}
 
-    query = """
+    # Eligibility reads only consent. Avoid sending the entire profile,
+    # including all interview entries, for each journal in a batch.
+    projection = (
+        "jsonb_build_object('consent', p.profile_data -> 'consent') AS profile_data"
+        if consent_only else "p.profile_data"
+    )
+    query = f"""
         SELECT
             e.id,
             e.journal_id,
@@ -183,7 +191,7 @@ def load_entries_privacy(
             e.document_id,
             j.ai_default_enabled,
             j.profile_id,
-            p.profile_data
+            {projection}
         FROM legacy30_entries e
         JOIN journals j
             ON j.id = e.journal_id

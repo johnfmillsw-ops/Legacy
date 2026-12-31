@@ -665,6 +665,31 @@ def process_synthesis(profile_id, owner_id):
         raise
 
 
+def _caught_up(profile_id, owner_id):
+    """After synchronization, avoid two source scans that cannot claim work."""
+    try:
+        with database_connection() as conn, conn.cursor() as cur:
+            cur.execute("""
+                SELECT 1 AS idle
+                FROM profiles p
+                JOIN personality_models m ON m.profile_id = p.id
+                JOIN personality_synthesis_checkpoints c ON c.profile_id = p.id
+                WHERE p.id = %s AND p.owner_id = %s
+                  AND m.status = 'ready'
+                  AND c.last_revision = m.revision
+                  AND NOT EXISTS (
+                      SELECT 1 FROM personality_jobs j
+                      WHERE j.profile_id = p.id
+                        AND j.status IN ('pending', 'retry', 'processing')
+                  )
+            """, (profile_id, owner_id))
+            return cur.fetchone() is not None
+    except Exception as error:
+        # A failed optimization must never defer real work.
+        print("[Personality] Idle check unavailable:", type(error).__name__, flush=True)
+        return False
+
+
 def process_profile(profile):
 
     profile_id = profile["id"]
@@ -679,6 +704,11 @@ def process_profile(profile):
         return
 
     if not state["available_memories"]:
+        return
+
+    # Always discover newly eligible or withdrawn memories first. Do not
+    # skip retries, lease recovery, or an outstanding synthesis revision.
+    if not state["queued"] and _caught_up(profile_id, owner_id):
         return
 
     for _ in range(MAX_BATCHES_PER_CYCLE):

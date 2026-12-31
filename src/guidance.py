@@ -509,8 +509,14 @@ def generate_guidance_response(
             if recall:
                 personality_text = timed_call("personality", trait_context, profile_id, owner_id)
             else:
+                from recall_store import OWNER_CONTEXT
+                view = build_personality_view
+                if audience is OWNER_CONTEXT:
+                    # Only the private owner can reuse their validated Identity view.
+                    from identity_display_cache import read_identity_display
+                    view = read_identity_display
                 personality_text = format_personality_context(
-                    timed_call("personality", build_personality_view, profile_id, owner_id)
+                    timed_call("personality", view, profile_id, owner_id)
                 )
 
         action_handler = None

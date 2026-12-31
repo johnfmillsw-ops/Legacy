@@ -12,6 +12,7 @@ from weakref import WeakValueDictionary
 
 from database import database_connection
 from display_profile import consent_hint
+from page_performance import page_timing, timed_call
 from personality_view import build_personality_view
 
 _LOG = logging.getLogger(__name__)
@@ -29,10 +30,9 @@ _PROFILE_LOCKS = WeakValueDictionary()
 # view checks assessment counts and source validity, not just model revision.
 _VERSION_SQL = """
 WITH p AS (
-    SELECT id,
+    SELECT id, owner_id,
            CASE WHEN (xmin::text || ':' || ctid::text) = %s::text
-                THEN %s::jsonb ELSE profile_data -> 'consent' END AS consent,
-           xmin::text || ':' || ctid::text AS ver
+                THEN %s::jsonb ELSE profile_data -> 'consent' END AS consent
     FROM profiles
     WHERE id = %s AND owner_id = %s
 ), approved AS (
@@ -57,7 +57,7 @@ WITH p AS (
                AND d.id = m.source_document_id
                AND d.profile_id = m.profile_id
 ), journal_state AS (
-    SELECT DISTINCT e.id,
+    SELECT DISTINCT e.id, e.journal_id,
            jsonb_build_array(
                e.journal_id, e.status, e.ai_preference,
                e.allow_ai_processing, e.document_id,
@@ -73,6 +73,23 @@ WITH p AS (
     UNION ALL SELECT 'document', id, ver FROM docs
     UNION ALL SELECT 'chunk', id, ver FROM chunks
     UNION ALL SELECT 'journal_privacy', id, ver FROM journal_state
+
+    -- A contextual memory also depends on the sealed dialogue, even if
+    -- the document and the journal entry themselves have not changed.
+    UNION ALL
+    SELECT DISTINCT 'guide', g.journal_id, g.xmin::text || ':' || g.ctid::text
+    FROM journal_philosophy_guides g
+    JOIN journal_state j ON j.journal_id = g.journal_id
+
+    UNION ALL
+    SELECT 'conversation', c.entry_id, c.xmin::text || ':' || c.ctid::text
+    FROM journal_philosophy_conversations c
+    JOIN journal_state j ON j.id = c.entry_id
+
+    UNION ALL
+    SELECT 'turn', t.entry_id, t.xmin::text || ':' || t.ctid::text
+    FROM journal_philosophy_turns t
+    JOIN journal_state j ON j.id = t.entry_id
 
     UNION ALL
     SELECT 'baseline', b.id, b.xmin::text || ':' || b.ctid::text
@@ -107,7 +124,10 @@ WITH p AS (
 )
 SELECT COALESCE(p.consent -> 'has_consent' = 'true'::jsonb, FALSE) AS cache_allowed,
        encode(sha256(convert_to(
-           jsonb_build_array(p.consent, p.ver, signature.inputs)::text,
+           -- A saved Guidance reply also updates profiles. The view uses
+           -- only ownership and consent from that row. Its row version
+           -- above still guards reuse of the request's consent hint.
+           jsonb_build_array(p.id, p.owner_id, p.consent, signature.inputs)::text,
            'UTF8'
        )), 'hex') AS version
 FROM p CROSS JOIN signature
@@ -171,25 +191,29 @@ def read_identity_display(profile_id, owner_id):
     """Reuse unchanged results; otherwise call the existing view verbatim."""
     key = (owner_id, profile_id)
     with _profile_lock(key):
-        before = _read_version(profile_id, owner_id)
+        with page_timing("identity_check"):
+            before = timed_call("identity_check", _read_version, profile_id, owner_id)
         saved = _cached(key, before)
         if saved is not None:
             return saved
 
-        result = build_personality_view(profile_id, owner_id)
+        with page_timing("identity_build"):
+            result = timed_call("identity_build", build_personality_view, profile_id, owner_id)
         if before is None:
             # No confirmed consent/version, or DB check failed: preserve
             # the original view's authorization and error behavior.
             return result
 
-        after = _read_version(profile_id, owner_id)
+        with page_timing("identity_recheck"):
+            after = timed_call("identity_recheck", _read_version, profile_id, owner_id)
         if after == before:
             _publish(key, before, result)
             return result
 
         # Inputs or access changed during calculation. Never publish that
         # snapshot. Use a fresh original view instead of an older cache.
-        return build_personality_view(profile_id, owner_id)
+        with page_timing("identity_rebuild"):
+            return timed_call("identity_rebuild", build_personality_view, profile_id, owner_id)
 
 
 def _verify():

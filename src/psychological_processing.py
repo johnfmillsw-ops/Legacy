@@ -115,6 +115,7 @@ def authorized_memories(
         profile_id,
         owner_id,
         lock=True,
+        consent_only=True,
     )
 
     for row in rows:

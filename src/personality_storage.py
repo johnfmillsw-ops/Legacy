@@ -37,21 +37,29 @@ def load_authorized_sources(cur, profile_id, owner_id):
 
     ids = [memory["id"] for memory in memories]
 
+    # Multiple approved memories often cite the same passage. Resolve the
+    # authorized pairs first, then open each distinct passage once in this
+    # statement. Keep the source excerpt specific to the individual memory.
     cur.execute("""
-        SELECT
-            m.id,
-            m.source_excerpt,
-            c.chunk_text AS original_passage
-        FROM legacy30_memories m
-        JOIN legacy30_chunks c
-            ON c.id = m.source_chunk_id
-        JOIN legacy30_documents d
-            ON d.id = c.document_id
-           AND d.id = m.source_document_id
-           AND d.profile_id = m.profile_id
-        WHERE m.profile_id = %s
-          AND m.id = ANY(%s)
-          AND m.status = 'approved'
+        WITH authorized AS MATERIALIZED (
+            SELECT m.id, m.source_excerpt, m.source_chunk_id
+            FROM legacy30_memories m
+            JOIN legacy30_chunks c ON c.id = m.source_chunk_id
+            JOIN legacy30_documents d
+                ON d.id = c.document_id
+               AND d.id = m.source_document_id
+               AND d.profile_id = m.profile_id
+            WHERE m.profile_id = %s
+              AND m.id = ANY(%s)
+              AND m.status = 'approved'
+        ), passages AS MATERIALIZED (
+            SELECT c.id, c.chunk_text
+            FROM legacy30_chunks c
+            JOIN (SELECT DISTINCT source_chunk_id FROM authorized) selected
+              ON selected.source_chunk_id = c.id
+        )
+        SELECT a.id, a.source_excerpt, c.chunk_text AS original_passage
+        FROM authorized a JOIN passages c ON c.id = a.source_chunk_id
     """, (profile_id, ids))
 
     excerpts = {
@@ -216,7 +224,7 @@ def synchronize_profile(profile_id, owner_id):
         with conn.cursor() as cur:
 
             cur.execute("""
-                SELECT profile_data
+                SELECT id
                 FROM profiles
                 WHERE id = %s
                   AND owner_id = %s
@@ -229,8 +237,6 @@ def synchronize_profile(profile_id, owner_id):
                 raise PermissionError(
                     "Profile access denied."
                 )
-
-            data = profile["profile_data"] or {}
 
             initialize_model(cur, profile_id)
 
