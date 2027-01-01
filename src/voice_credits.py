@@ -1,8 +1,8 @@
-"""Listener-owned monthly voice credits, independent of voice ownership.
+"""Non-expiring listener voice credits, independent of voice ownership.
 
-One Legacy pilot credit reserves one Unicode character of speech text.
+One voice credit covers one Unicode character. Legacy reply and artwork credits are separate.
 These are internal allowances, not ElevenLabs credits or dollar balances.
-Manual grants are per UTC calendar month. Nothing resets or polls in the background.
+UTC months identify grants. The separate owner usage limit remains monthly.
 """
 
 
@@ -11,7 +11,7 @@ class ListenerCreditsExceeded(Exception):
 
 
 def grant_listener_credits(connection, user_id, monthly_characters):
-    """Set this month's allocation without resetting already reserved credits."""
+    """Set this month's grant. Older grants and reservations are unchanged."""
     if type(monthly_characters) is not int or not 0 <= monthly_characters <= 1_000_000:
         raise ValueError("Invalid listener allocation.")
     row = connection.execute("""
@@ -30,27 +30,42 @@ def grant_listener_credits(connection, user_id, monthly_characters):
 
 def listener_credit_balance(connection, user_id):
     row = connection.execute("""
-        SELECT allocated_characters - reserved_characters AS remaining
+        SELECT COALESCE(SUM(allocated_characters - reserved_characters), 0) AS remaining
         FROM voice_listener_credits
-        WHERE user_id = %s
-          AND month_utc = date_trunc('month', NOW() AT TIME ZONE 'UTC')::date
+        WHERE user_id = %s AND month_utc <= date_trunc('month', NOW() AT TIME ZONE 'UTC')::date
     """, (user_id,)).fetchone()
-    return int(row["remaining"]) if row else 0
+    return int(row["remaining"])
 
 
 def reserve_listener_credits(connection, user_id, count):
     """Reserve inside the same transaction as the voice owner's usage cap."""
     if type(count) is not int or not 1 <= count <= 4000:
         raise ValueError("Invalid speech length.")
-    row = connection.execute("""
-        UPDATE voice_listener_credits
-        SET reserved_characters = reserved_characters + %s,
-            generation_requests = generation_requests + 1
-        WHERE user_id = %s
-          AND month_utc = date_trunc('month', NOW() AT TIME ZONE 'UTC')::date
-          AND allocated_characters - reserved_characters >= %s
-        RETURNING allocated_characters - reserved_characters AS remaining
-    """, (count, user_id, count)).fetchone()
-    if row is None:
+    rows = connection.execute("""
+        SELECT month_utc, allocated_characters - reserved_characters AS available
+        FROM voice_listener_credits
+        WHERE user_id = %s AND month_utc <= date_trunc('month', NOW() AT TIME ZONE 'UTC')::date
+              AND allocated_characters > reserved_characters
+        ORDER BY month_utc FOR NO KEY UPDATE
+    """, (user_id,)).fetchall()
+    total = sum(row["available"] for row in rows)
+    if total < count:
         raise ListenerCreditsExceeded("Not enough voice credits.")
-    return int(row["remaining"])
+    outstanding = count
+    for index, row in enumerate(rows):
+        amount = min(outstanding, row["available"])
+        # A request spanning multiple grants still counts only once.
+        changed = connection.execute("""
+            UPDATE voice_listener_credits
+            SET reserved_characters = reserved_characters + %s,
+                generation_requests = generation_requests + %s
+            WHERE user_id = %s AND month_utc = %s
+              AND allocated_characters - reserved_characters >= %s
+            RETURNING user_id
+        """, (amount, int(index == 0), user_id, row["month_utc"], amount)).fetchone()
+        if not changed:
+            raise RuntimeError("Voice reservation changed during debit.")
+        outstanding -= amount
+        if not outstanding:
+            return total - count
+    raise RuntimeError("Incomplete voice debit.")

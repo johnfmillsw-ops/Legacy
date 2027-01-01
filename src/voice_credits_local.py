@@ -114,8 +114,11 @@ def verify():
             VALUES (%s, (date_trunc('month', NOW() AT TIME ZONE 'UTC')
                          - interval '1 month')::date, 100)
         """, (listener,))
-        check("Last month's credits are not spent this month",
-              listener_credit_balance(conn, listener) == 0)
+        check("Prior grants remain available", listener_credit_balance(conn, listener) == 100)
+        grant_listener_credits(conn, listener, 15)
+        check("One request can use both grants", reserve_listener_credits(conn, listener, 103) == 2)
+        check("No duplicate grant on refresh", listener_credit_balance(conn, listener) == 2)
+        rejected("No overspend across grants", lambda: reserve_listener_credits(conn, listener, 3))
         conn.execute("DELETE FROM users WHERE id = %s", (listener,))
         check("Account deletion cascades listener credits",
               conn.execute("SELECT 1 FROM voice_listener_credits WHERE user_id=%s",
@@ -147,7 +150,7 @@ def main():
             if args.grant_listener:
                 grant_listener_credits(conn, row["owner_id"], args.monthly_characters)
             remaining = listener_credit_balance(conn, row["owner_id"])
-        print(f'{row["display_name"]}: {remaining} listener voice credits remaining this UTC month.')
+        print(f'{row["display_name"]}: {remaining} listener voice credits remaining.')
 
 
 if __name__ == "__main__":

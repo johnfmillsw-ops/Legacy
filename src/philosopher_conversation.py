@@ -14,6 +14,7 @@ from uuid import uuid4
 from psycopg.rows import dict_row
 from psycopg.pq import TransactionStatus
 
+from legacy_credits import credit_totals, debit_credits
 from page_performance import ai_turn, timed_call
 from philosopher_catalog import CatalogUnavailable, _approved
 from philosopher_research import HISTORY_TOOL, HistoryRequest, historical_context
@@ -129,13 +130,7 @@ def start_conversational(conn, owner_id, profile_id, entry_id, *, with_opening=T
 def credit_status(conn, owner_id):
     """Server-trusted authenticated owner only. No allocation on read."""
     with conn.cursor(row_factory=dict_row) as cur:
-        cur.execute(
-            """SELECT allocated_turns,used_turns FROM philosopher_turn_credits
-               WHERE user_id=%s AND month_utc=date_trunc('month',NOW() AT TIME ZONE 'UTC')::date""",
-            (owner_id,),
-        )
-        row = cur.fetchone() or {"allocated_turns": 0, "used_turns": 0}
-        return {**row, "remaining_turns": row["allocated_turns"] - row["used_turns"]}
+        return credit_totals(cur, owner_id)
 
 
 def _public_job(row):
@@ -218,14 +213,8 @@ def reserve_turn(conn, owner_id, profile_id, entry_id, expected_sequence, text,
                 raise JournalStateError("Previous answer is unresolved.")
         elif retry_failed:
             raise JournalStateError("No failed answer to retry.")
-        cur.execute(
-            """UPDATE philosopher_turn_credits SET used_turns=used_turns+1,updated_utc=NOW()
-               WHERE user_id=%s AND month_utc=date_trunc('month',NOW() AT TIME ZONE 'UTC')::date
-                 AND used_turns < allocated_turns RETURNING month_utc""",
-            (owner_id,),
-        )
-        credit = cur.fetchone()
-        if credit is None:
+        credit_month = debit_credits(cur, owner_id, 1)
+        if credit_month is None:
             raise CreditsUnavailable("No conversation credits remaining.")
         sequence = expected_sequence if reuse else expected_sequence + 1
         if not reuse:
@@ -234,7 +223,7 @@ def reserve_turn(conn, owner_id, profile_id, entry_id, expected_sequence, text,
             """INSERT INTO philosopher_paid_turns
                (id,user_id,month_utc,entry_id,request_token,expected_sequence,answer_sequence)
                VALUES (%s,%s,%s,%s,%s,%s,%s) RETURNING *""",
-            (uuid4().hex, owner_id, credit["month_utc"], entry_id, request_token, expected_sequence, sequence),
+            (uuid4().hex, owner_id, credit_month, entry_id, request_token, expected_sequence, sequence),
         )
         return _public_job(cur.fetchone())
 
