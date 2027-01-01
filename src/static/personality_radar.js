@@ -341,6 +341,7 @@
         details.appendChild(back);
 
         syncBrain(key);
+        return true;
     }
 
     const brain = document.getElementById("psychBrain");
@@ -360,12 +361,12 @@
             const node = event.detail;
 
             if (node.type === 2) {
-                revealTrait(node.key);
-                return;
+                if (!revealTrait(node.key)) return;
+            } else {
+                selected = node.type === 0 ? null : node.key;
+                render();
             }
-
-            selected = node.type === 0 ? null : node.key;
-            render();
+            previewInsight?.();
         });
 
         brain.addEventListener("legacy:brain-ready", () => {
@@ -529,5 +530,146 @@
         syncBrain(selected);
     }
 
+    // Use the same results in the page and the mobile sheet. Only a deliberate
+    // brain selection opens the sheet, never an initial render or a radar sync.
+    function bindInsightSheet() {
+        const panel = document.getElementById("psychInsight");
+        if (!brain || !brainStage || !panel || !window.matchMedia) return;
+
+        const mobile = window.matchMedia("(max-width: 900px)");
+        const nav = document.querySelector(".legacy-mobile-nav");
+        const tools = document.getElementById("psychSheetTools");
+        const toggle = document.getElementById("psychSheetToggle");
+        const close = document.getElementById("psychSheetClose");
+        const score = document.getElementById("psychSheetScore");
+        const preview = document.getElementById("psychSheetPreview");
+        let drag = null;
+        let swiped = false;
+
+        function sizeNav() {
+            panel.style.setProperty("--insight-nav", (nav?.offsetHeight || 0) + "px");
+        }
+
+        const navSize = nav && window.ResizeObserver ? new ResizeObserver(sizeNav) : null;
+        const visibility = window.IntersectionObserver ? new IntersectionObserver(entries => {
+            if (!entries[entries.length - 1].isIntersecting) dismiss();
+        }) : null;
+
+        function dismiss() {
+            if (!panel.dataset.sheet) return;
+            if (mobile.matches && panel.contains(document.activeElement) && !brainStage.hidden) {
+                brain.focus({preventScroll: true});
+            }
+            drag = null;
+            visibility?.disconnect();
+            navSize?.disconnect();
+            delete panel.dataset.sheet;
+            panel.style.removeProperty("--insight-nav");
+            panel.removeAttribute("role");
+            panel.removeAttribute("aria-label");
+            preview.textContent = score.textContent = "";
+            tools.hidden = score.hidden = preview.hidden = true;
+            selection.hidden = details.hidden = false;
+            toggle.setAttribute("aria-expanded", "false");
+            panel.scrollTop = 0;
+        }
+
+        // Read the existing formatted score so zero, missing scores and the
+        // extra precision on core traits agree with the full assessment.
+        function summarize(card) {
+            const value = card?.querySelector(".psych-core-score, .psych-score");
+            score.hidden = !value;
+            score.textContent = value ? value.textContent.trim() + "/100" : "";
+            let text = "";
+            if (card) {
+                const earlier = card.querySelector(".psych-detail > p:first-of-type");
+                const current = card.querySelector(".psych-interpretation");
+                const source = card.querySelector(".psych-core-source");
+                if (!value) text = "Insufficient evidence";
+                else if (current) text = current.textContent.trim();
+                else if (source && earlier) text = "Previous memory reading · " + earlier.textContent.trim();
+                else if (source) text = source.textContent.trim();
+            } else {
+                const group = groups.find(item => item.key === selected);
+                text = group?.traits.map(trait => trait.label).join(" · ") || "";
+            }
+            preview.textContent = text;
+            preview.hidden = !text;
+        }
+
+        function show(expanded) {
+            if (!mobile.matches || brainStage.hidden || !selected) return dismiss();
+            if (!panel.dataset.sheet) {
+                sizeNav();
+                if (navSize) navSize.observe(nav);
+                visibility?.observe(brain);
+                panel.setAttribute("role", "region");
+                panel.setAttribute("aria-label", "Selected personality details");
+            }
+            const card = details.querySelector(".psych-brain-trait-detail");
+            panel.dataset.sheet = expanded ? "full" : "peek";
+            tools.hidden = false;
+            toggle.textContent = expanded ? "Collapse" : "View details";
+            toggle.setAttribute("aria-expanded", String(expanded));
+            details.hidden = !expanded;
+            selection.hidden = expanded && !!card;
+            score.hidden = preview.hidden = true;
+            if (!expanded) summarize(card);
+            else preview.textContent = score.textContent = "";
+            panel.scrollTop = 0;
+        }
+
+        // Moving between a category and one of its traits inside the open sheet.
+        details.addEventListener("click", event => {
+            if (panel.dataset.sheet && event.target.closest("button")) show(true);
+        });
+        buttons.addEventListener("click", dismiss);
+        radarView?.addEventListener("click", dismiss);
+        document.getElementById("psychBrainNodes")?.addEventListener("click", dismiss);
+        close.addEventListener("click", dismiss);
+        toggle.addEventListener("click", event => {
+            if (!swiped || event.detail === 0) show(panel.dataset.sheet !== "full");
+        });
+        document.addEventListener("keydown", event => {
+            if (panel.dataset.sheet && event.key === "Escape" &&
+                (event.target === brain || panel.contains(event.target))) {
+                event.preventDefault();
+                event.stopPropagation();
+                dismiss();
+            }
+        }, true);
+        window.addEventListener("pagehide", dismiss);
+        window.addEventListener("resize", () => {
+            if (!mobile.matches) dismiss();
+            else if (panel.dataset.sheet) sizeNav();
+        });
+
+        // The full report scrolls normally. Its fixed header stays available
+        // for swipes and both actions also have keyboard-accessible buttons.
+        panel.addEventListener("pointerdown", event => {
+            swiped = false;
+            drag = null;
+            if (!panel.dataset.sheet || !event.isPrimary || event.button !== 0 ||
+                close.contains(event.target) ||
+                (panel.dataset.sheet === "full" && !tools.contains(event.target))) return;
+            drag = {id: event.pointerId, x: event.clientX, y: event.clientY};
+            event.target.setPointerCapture?.(event.pointerId);
+        });
+        panel.addEventListener("pointercancel", () => { drag = null; });
+        panel.addEventListener("pointerup", event => {
+            if (!drag || drag.id !== event.pointerId) return;
+            const dy = event.clientY - drag.y;
+            const dx = event.clientX - drag.x;
+            drag = null;
+            if (Math.abs(dy) < 30 || Math.abs(dy) <= Math.abs(dx)) return;
+            swiped = true;
+            if (dy > 0 && panel.dataset.sheet === "peek") dismiss();
+            else if (dy > 0 || panel.dataset.sheet === "peek") show(dy < 0);
+        });
+
+        return () => show(false);
+    }
+
+    const previewInsight = bindInsightSheet();
     render();
 })();

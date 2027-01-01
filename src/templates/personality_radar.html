@@ -1,5 +1,5 @@
 <link rel="stylesheet" href="{{ url_for('static', filename='personality_brain.css') }}?v=e9fb9aae6d60">
-<link rel="stylesheet" href="{{ url_for('static', filename='personality_radar.css') }}?v=cea4a9623280">
+<link rel="stylesheet" href="{{ url_for('static', filename='personality_radar.css') }}?v=0589559cc83d">
 
 <section class="psych-radar-workspace">
 
@@ -91,18 +91,27 @@
             </p>
         </div>
 
-        <div>
+        <div class="psych-insight" id="psychInsight">
+            <div class="psych-sheet-tools" id="psychSheetTools" hidden>
+                <button type="button" id="psychSheetToggle"
+                        aria-expanded="false" aria-controls="psychRadarDetails">
+                    View details
+                </button>
+                <button type="button" id="psychSheetClose"
+                        aria-label="Close details">&times;</button>
+            </div>
 
             <div id="psychRadarSelection"
                  class="psych-radar-selection">
             </div>
+            <span id="psychSheetScore" class="psych-radar-value" hidden></span>
 
             <p id="psychRadarDescription"
                class="psych-radar-subtitle">
             </p>
 
+            <p id="psychSheetPreview" hidden></p>
             <div id="psychRadarDetails"></div>
-
         </div>
 
     </div>
@@ -113,7 +122,7 @@
 {{ personality.groups | tojson }}
 </script>
 
-<script src="{{ url_for('static', filename='personality_radar.js') }}?v=859ba2a706fb"
+<script src="{{ url_for('static', filename='personality_radar.js') }}?v=dc30ad6e7d26"
         defer></script>
 
 <script defer src="{{ url_for('static', filename='personality_brain.js') }}?v=bbf85993be70"

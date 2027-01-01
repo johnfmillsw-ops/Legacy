@@ -188,6 +188,138 @@
     .psych-radar-layout {
         grid-template-columns: 1fr;
     }
+
+    /* The inline results become a nonmodal sheet while exploring the brain. */
+    .psych-insight[data-sheet] {
+        --sheet-bottom: var(--insight-nav, var(--mobile-nav-height));
+        --sheet-inset: 0px;
+        --sheet-view: 100vh;
+        position: fixed;
+        z-index: 90;
+        inset: auto 0 var(--sheet-bottom);
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) auto;
+        align-content: start;
+        align-items: center;
+        padding: 0 max(20px, env(safe-area-inset-right, 0px))
+                 calc(16px + var(--sheet-inset)) max(20px, env(safe-area-inset-left, 0px));
+        height: calc(clamp(172px, var(--sheet-view) * .22, 198px) + var(--sheet-inset));
+        max-height: calc(var(--sheet-view) - var(--sheet-bottom) - 72px);
+        overflow-y: auto;
+        overscroll-behavior-y: contain;
+        overflow-wrap: anywhere;
+        color: var(--text-primary);
+        background: var(--background);
+        border-top: 1px solid var(--border-hover);
+        border-radius: 22px 22px 0 0;
+        box-shadow: 0 -14px 38px rgba(0,0,0,.45);
+        animation: psych-sheet-enter var(--transition);
+        transition: height var(--transition), bottom var(--transition);
+    }
+
+    @supports (height: 100dvh) {
+        .psych-insight[data-sheet] { --sheet-view: 100dvh; }
+    }
+
+    .legacy-scroll-nav-hidden .psych-insight[data-sheet] {
+        --sheet-bottom: 0px;
+        --sheet-inset: env(safe-area-inset-bottom, 0px);
+    }
+
+    .psych-insight[data-sheet="full"] {
+        height: calc(var(--sheet-view) * .64);
+    }
+
+    .psych-insight[data-sheet="peek"],
+    .psych-sheet-tools {
+        touch-action: pan-x pinch-zoom;
+    }
+
+    .psych-sheet-tools,
+    .psych-insight[data-sheet] .psych-radar-subtitle,
+    #psychSheetPreview,
+    .psych-insight[data-sheet] #psychRadarDetails {
+        grid-column: 1 / -1;
+    }
+
+    .psych-sheet-tools {
+        position: sticky;
+        top: 0;
+        z-index: 1;
+        display: flex;
+        align-items: center;
+        background: var(--background);
+        user-select: none;
+        -webkit-user-select: none;
+    }
+
+    .psych-sheet-tools::before {
+        content: "";
+        position: absolute;
+        left: 50%;
+        top: 13px;
+        width: 36px;
+        height: 4px;
+        border-radius: 4px;
+        background: var(--text-primary);
+        transform: translateX(-50%);
+        pointer-events: none;
+    }
+
+    .psych-sheet-tools button {
+        min-height: 44px;
+        padding: 0;
+        border: 0;
+        background: transparent;
+        cursor: pointer;
+        color: var(--text-primary);
+    }
+
+    #psychSheetToggle {
+        flex: 1;
+        font-size: 13px;
+        text-align: left;
+        color: var(--text-secondary);
+    }
+
+    #psychSheetClose {
+        width: 44px;
+        margin-right: -10px;
+        font-size: 24px;
+        line-height: 1;
+    }
+
+    .psych-insight[data-sheet] .psych-radar-selection {
+        margin: 0;
+        font-size: clamp(21px, 5.6vw, 26px);
+        line-height: 1.22;
+    }
+
+    #psychSheetScore {
+        padding-left: 12px;
+        font-size: 16px;
+    }
+
+    .psych-insight[data-sheet] .psych-radar-subtitle {
+        margin: 4px 0 0;
+        font-size: 12px;
+        line-height: 1.45;
+    }
+
+    #psychSheetPreview {
+        margin: 9px 0 0;
+        display: -webkit-box;
+        -webkit-box-orient: vertical;
+        -webkit-line-clamp: 2;
+        overflow: hidden;
+        font-size: 14px;
+        line-height: 1.42;
+    }
+
+    @keyframes psych-sheet-enter {
+        from { transform: translateY(100%); }
+        to { transform: translateY(0); }
+    }
 }
 
 @media (max-width: 700px) {
