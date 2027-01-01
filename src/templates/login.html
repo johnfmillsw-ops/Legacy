@@ -41,7 +41,7 @@
             z-index: 1;
         }
 
-        .auth-presentation > .auth-artwork {
+        .auth-presentation > picture {
             position: absolute;
             top: 50%;
             left: 50%;
@@ -52,6 +52,11 @@
             opacity: 0.18;
             pointer-events: none;
             z-index: 0;
+        }
+
+        .auth-artwork {
+            display: block;
+            width: 100%;
         }
 
         .auth-brand {
@@ -136,7 +141,8 @@
             margin-bottom: 32px;
         }
 
-        .auth-mobile-brand .legacy-brand-mark {
+        .auth-mobile-pyramid {
+            display: block;
             width: 88px;
             aspect-ratio: 4 / 3;
             object-fit: cover;
@@ -295,7 +301,7 @@
 
 <body class="legacy-app">
 
-{% from "components/brand.html" import brand, pyramid %}
+{% from "components/brand.html" import brand, pyramid, wordmark %}
 
 <div class="auth-layout">
 
@@ -307,7 +313,11 @@
             {{ brand() }}
         </div>
 
-        {{ pyramid("auth-artwork") }}
+        <picture>
+            <source media="(min-width: 900px) and (prefers-reduced-motion: no-preference)"
+                    srcset="{{ url_for('static', filename='images/legacy/login-pyramid.webp') }}?v=e3f4ebac48e7">
+            {{ pyramid("auth-artwork") }}
+        </picture>
 
         <div class="auth-statement">
 
@@ -343,7 +353,12 @@
         <div class="auth-container">
 
             <div class="auth-brand auth-mobile-brand">
-                {{ brand() }}
+                <picture>
+                    <source media="(max-width: 899px) and (prefers-reduced-motion: no-preference)"
+                            srcset="{{ url_for('static', filename='images/legacy/login-pyramid-small.webp') }}?v=e783bc22daba">
+                    {{ pyramid("auth-mobile-pyramid") }}
+                </picture>
+                {{ wordmark() }}
             </div>
 
             <header class="auth-header">

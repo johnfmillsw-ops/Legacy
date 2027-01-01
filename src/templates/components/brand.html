@@ -5,7 +5,14 @@
          width="52" height="52" alt="">
 {%- endmacro %}
 
-{% macro brand() -%}
-    {{ pyramid("legacy-brand-mark") }}
+{% macro wordmark() -%}
     <span class="legacy-brand-name">Legacy</span>
+{%- endmacro %}
+
+{# Navbar and desktop login always use the single-frame mark. #}
+{% macro brand() -%}
+    <img class="legacy-brand-mark"
+         src="{{ url_for('static', filename='images/legacy/brand-pyramid.png') }}?v=9dbba195e3f1"
+         width="52" height="52" alt="">
+    {{ wordmark() }}
 {%- endmacro %}
