@@ -52,16 +52,6 @@
             text-align: center;
         }
 
-        .guidance-symbol {
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            border-radius: 50%;
-            border: 1px solid var(--border);
-            color: var(--accent);
-        }
-
-
         .guidance-empty h2 {
             font-family: var(--font-heading);
             font-weight: 400;
@@ -131,21 +121,6 @@
             display: flex;
             align-items: flex-start;
             min-width: 0;
-        }
-
-        .guidance-answer-avatar {
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            flex-shrink: 0;
-            color: var(--accent);
-            border: 1px solid var(--border);
-            border-radius: 50%;
-        }
-
-        .guidance-answer-avatar svg {
-            width: 22px;
-            height: 22px;
         }
 
         .guidance-answer-body {
@@ -348,17 +323,6 @@
                 padding: 16px 0;
             }
 
-            .guidance-symbol {
-                width: 62px;
-                height: 62px;
-                margin-bottom: 18px;
-            }
-
-            .guidance-symbol svg {
-                width: 36px;
-                height: 36px;
-            }
-
             .guidance-introduction {
                 margin-bottom: 20px;
                 font-size: 13px;
@@ -388,16 +352,6 @@
 
             .guidance-answer {
                 gap: 10px;
-            }
-
-            .guidance-answer-avatar {
-                width: 28px;
-                height: 28px;
-            }
-
-            .guidance-answer-avatar svg {
-                width: 18px;
-                height: 18px;
             }
 
             .guidance-answer-content {
@@ -451,18 +405,7 @@
 
 .guidance-symbol {
     width: 92px;
-    height: 92px;
     margin-bottom: 30px;
-    background: var(--surface-raised);
-    box-shadow:
-        0 0 0 9px rgba(255,255,255,.025),
-        0 0 0 18px rgba(255,255,255,.015);
-}
-
-.guidance-symbol svg {
-    width: 49px;
-    height: 49px;
-    stroke-width: 1.1;
 }
 
 .guidance-empty .legacy-eyebrow {
@@ -555,9 +498,8 @@
 }
 
 .guidance-answer-avatar {
+    flex-shrink: 0;
     width: 40px;
-    height: 40px;
-    background: var(--surface-raised);
 }
 
 .guidance-answer-heading {
@@ -645,13 +587,7 @@
 
     .guidance-symbol {
         width: 70px;
-        height: 70px;
         margin-bottom: 24px;
-    }
-
-    .guidance-symbol svg {
-        width: 38px;
-        height: 38px;
     }
 
     .guidance-empty h2 {
@@ -692,7 +628,6 @@
 
     .guidance-answer-avatar {
         width: 30px;
-        height: 30px;
     }
 
     .guidance-answer-heading strong {

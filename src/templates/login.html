@@ -41,14 +41,14 @@
             z-index: 1;
         }
 
-        .auth-artwork {
+        .auth-presentation > .auth-artwork {
             position: absolute;
             top: 50%;
             left: 50%;
             width: 85%;
             max-width: 650px;
             transform: translate(-50%, -50%);
-            color: var(--accent);
+            mix-blend-mode: screen;
             opacity: 0.18;
             pointer-events: none;
             z-index: 0;
@@ -59,15 +59,15 @@
             align-items: center;
             gap: 12px;
             color: var(--text-primary);
+            mix-blend-mode: screen;
         }
 
-        .auth-brand svg {
-            width: 32px;
-            height: 32px;
-            color: var(--accent);
+        .legacy-brand-mark {
+            display: block;
+            width: 64px;
         }
 
-        .auth-brand-name {
+        .legacy-brand-name {
             font-family: var(--font-heading);
             font-size: 32px;
             font-weight: 400;
@@ -130,7 +130,26 @@
         }
 
         .auth-mobile-brand {
-            margin-bottom: 48px;
+            width: fit-content;
+            flex-direction: column;
+            gap: 3px;
+            margin-bottom: 32px;
+        }
+
+        .auth-mobile-brand .legacy-brand-mark {
+            width: 88px;
+            aspect-ratio: 4 / 3;
+            object-fit: cover;
+        }
+
+        .auth-mobile-brand .legacy-brand-name {
+            font-family: var(--font-body);
+            font-size: 15px;
+            font-weight: 500;
+            line-height: 1.2;
+            text-transform: uppercase;
+            letter-spacing: .22em;
+            padding-inline-start: .22em;
         }
 
         .auth-header {
@@ -261,7 +280,7 @@
             }
 
             .auth-mobile-brand {
-                margin-bottom: 32px;
+                margin-bottom: 24px;
             }
 
             .auth-footer {
@@ -276,44 +295,7 @@
 
 <body class="legacy-app">
 
-{% macro brand() %}
-
-    <div class="auth-brand">
-
-        <svg viewBox="0 0 40 40"
-             fill="none"
-             stroke="currentColor"
-             stroke-width="1.2"
-             aria-hidden="true">
-
-            <circle cx="20" cy="20" r="17"/>
-
-            <ellipse cx="20"
-                     cy="20"
-                     rx="9"
-                     ry="17"/>
-
-            <ellipse cx="20"
-                     cy="20"
-                     rx="17"
-                     ry="9"/>
-
-            <circle cx="20"
-                    cy="20"
-                    r="3"
-                    fill="currentColor"
-                    stroke="none"/>
-
-        </svg>
-
-        <span class="auth-brand-name">
-            Legacy
-        </span>
-
-    </div>
-
-{% endmacro %}
-
+{% from "components/brand.html" import brand, pyramid %}
 
 <div class="auth-layout">
 
@@ -321,62 +303,11 @@
 
     <aside class="auth-presentation">
 
-        {{ brand() }}
+        <div class="auth-brand">
+            {{ brand() }}
+        </div>
 
-        <!-- Abstract memory artwork -->
-
-        <svg class="auth-artwork"
-             viewBox="0 0 500 500"
-             fill="none"
-             stroke="currentColor"
-             stroke-width="0.8"
-             aria-hidden="true">
-
-            <circle cx="250" cy="250" r="210"/>
-            <circle cx="250" cy="250" r="175"/>
-            <circle cx="250" cy="250" r="140"/>
-            <circle cx="250" cy="250" r="105"/>
-            <circle cx="250" cy="250" r="70"/>
-            <circle cx="250" cy="250" r="35"/>
-
-            <ellipse cx="250"
-                     cy="250"
-                     rx="100"
-                     ry="210"
-                     transform="rotate(45 250 250)"/>
-
-            <ellipse cx="250"
-                     cy="250"
-                     rx="100"
-                     ry="210"
-                     transform="rotate(-45 250 250)"/>
-
-            <ellipse cx="250"
-                     cy="250"
-                     rx="100"
-                     ry="210"/>
-
-            <ellipse cx="250"
-                     cy="250"
-                     rx="210"
-                     ry="100"/>
-
-            <circle cx="250" cy="40"
-                    r="4" fill="currentColor"/>
-
-            <circle cx="460" cy="250"
-                    r="4" fill="currentColor"/>
-
-            <circle cx="250" cy="460"
-                    r="4" fill="currentColor"/>
-
-            <circle cx="40" cy="250"
-                    r="4" fill="currentColor"/>
-
-            <circle cx="250" cy="250"
-                    r="5" fill="currentColor"/>
-
-        </svg>
+        {{ pyramid("auth-artwork") }}
 
         <div class="auth-statement">
 
@@ -411,7 +342,7 @@
 
         <div class="auth-container">
 
-            <div class="auth-mobile-brand">
+            <div class="auth-brand auth-mobile-brand">
                 {{ brand() }}
             </div>
 

@@ -1,15 +1,16 @@
+{% from "components/brand.html" import brand %}
+
+{% macro home_link() %}
+    <a href="{{ url_for('dashboard') }}" class="legacy-brand">
+        {{ brand() }}
+    </a>
+{% endmacro %}
+
     <!-- Desktop navigation -->
 
     <aside class="legacy-sidebar">
 
-        <a href="{{ url_for('dashboard') }}"
-           class="legacy-brand">
-
-            <span class="legacy-brand-name">
-                Legacy
-            </span>
-
-        </a>
+        {{ home_link() }}
 
         <nav class="legacy-nav"
              aria-label="Desktop navigation">
@@ -67,14 +68,7 @@
 
     <header class="legacy-mobile-header">
 
-        <a href="{{ url_for('dashboard') }}"
-           class="legacy-brand">
-
-            <span class="legacy-brand-name">
-                Legacy
-            </span>
-
-        </a>
+        {{ home_link() }}
 
         <div class="legacy-header-actions">
 

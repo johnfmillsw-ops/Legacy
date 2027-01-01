@@ -4,10 +4,12 @@
 {% block title %}Legacy — Guidance{% endblock %}
 
 {% block head %}
-<link rel="stylesheet" href="{{ url_for('static', filename='guidance_editorial.css') }}?v=df0b96b3db7b">
+<link rel="stylesheet" href="{{ url_for('static', filename='guidance_editorial.css') }}?v=9845927e3116">
 {% endblock %}
 
 {% block content %}
+
+{% from "components/brand.html" import pyramid %}
 
 {% macro guidance_icon(name) %}
 
@@ -77,15 +79,6 @@
         <path d="M19 12H5"/>
         <path d="m12 19-7-7 7-7"/>
 
-    {% elif name == "legacy" %}
-
-        <circle cx="12" cy="12" r="10"/>
-        <ellipse cx="12" cy="12" rx="5" ry="10"/>
-        <ellipse cx="12" cy="12" rx="10" ry="5"/>
-        <circle cx="12" cy="12" r="1.5"
-                fill="currentColor"
-                stroke="none"/>
-
     {% endif %}
 
 </svg>
@@ -148,11 +141,7 @@
 
                     <article class="guidance-answer" data-guidance-fallback>
 
-                        <div class="guidance-answer-avatar">
-
-                            {{ guidance_icon("legacy") }}
-
-                        </div>
+                        {{ pyramid("guidance-answer-avatar") }}
 
                         <div class="guidance-answer-body">
 
@@ -182,11 +171,7 @@
 
                     <div class="guidance-empty">
 
-                        <div class="guidance-symbol">
-
-                            {{ guidance_icon("legacy") }}
-
-                        </div>
+                        {{ pyramid("guidance-symbol") }}
 
                         <div class="legacy-eyebrow">
                             Perspective preserved
@@ -290,9 +275,7 @@
                         <div class="guidance-user-bubble" data-owner-question></div>
                     </article>
                     <article class="guidance-answer">
-                        <div class="guidance-answer-avatar">
-                            {{ guidance_icon("legacy") }}
-                        </div>
+                        {{ pyramid("guidance-answer-avatar") }}
                         <div class="guidance-answer-body">
                             <div class="guidance-answer-heading">
                                 <strong>Legacy</strong>

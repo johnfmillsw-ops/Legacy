@@ -1,0 +1,11 @@
+{# The wordmark or surrounding text supplies the accessible name. #}
+{% macro pyramid(css_class) -%}
+    <img class="{{ css_class }}"
+         src="{{ url_for('static', filename='images/legacy/dna-pyramid.webp') }}?v=aa7f251134af"
+         width="52" height="52" alt="">
+{%- endmacro %}
+
+{% macro brand() -%}
+    {{ pyramid("legacy-brand-mark") }}
+    <span class="legacy-brand-name">Legacy</span>
+{%- endmacro %}
